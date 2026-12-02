@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { verifyWebhookSignature } from "@/lib/razorpay";
+import { prisma } from "@/lib/prisma";
 import { reconcileEnrollmentFromWebhook } from "@/features/parent/server/enrollment.service";
 import { reconcileRenewalFromWebhook } from "@/features/parent/server/renewal.service";
 import {
@@ -87,6 +88,20 @@ export async function POST(req: Request) {
   }
 
   try {
+    // Fast path: every successful payment writes an Invoice keyed by the
+    // Razorpay order id. If one exists the payment was already handled
+    // (normal /verify ran, or an earlier delivery of this event), so answer
+    // 200 without calling Razorpay's API. Without this, each duplicate
+    // delivery made several orders.fetch calls and a burst hit HTTP 429.
+    const alreadyHandled = await prisma.invoice.findUnique({
+      where: { razorpayOrderId: orderId },
+      select: { id: true },
+    });
+
+    if (alreadyHandled) {
+      return NextResponse.json({ success: true, reconciled: "already_handled" });
+    }
+
     const enrollment = await reconcileEnrollmentFromWebhook(orderId, paymentId);
 
     if (enrollment) {

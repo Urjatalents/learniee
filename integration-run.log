@@ -1,0 +1,129 @@
+﻿node.exe : npm notice run learniee@0.1.0 test:integration
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\as333\AppData\Roaming\ ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm notice run ...est:integration:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm notice run vitest run --config vitest.integration.config.ts
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future 
+major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.integration.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest 
+package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90mC:/Users/as333/Desktop/learniee[39m
+
+[90mstderr[2m | tests/integration/razorpayX.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+(node:21700) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in 
+pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ [32mΓ£ô[39m tests/integration/razorpayX.test.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 3182[2mms[22m[39m
+     [33m[2mΓ£ô[22m[39m processed -> record SUCCESS, ledger PAID, UTR saved; applying twice changes nothing [33m 307[2mms[22m[39m
+     [33m[2mΓ£ô[22m[39m failed / reversed / rejected -> record FAILED and the cycle goes back to the Payment Queue [33m 359[2mms[22m[39m
+[90mstderr[2m | tests/integration/firstPayments.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+ [32mΓ£ô[39m tests/integration/firstPayments.test.ts [2m([22m[2m23 tests[22m[2m)[22m[33m 1742[2mms[22m[39m
+[90mstderr[2m | tests/integration/sessionFlowExtras.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+(node:22200) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in 
+pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ [32mΓ£ô[39m tests/integration/sessionFlowExtras.test.ts [2m([22m[2m26 tests[22m[2m)[22m[33m 3527[2mms[22m[39m
+     [33m[2mΓ£ô[22m[39m auto-accepts only classes whose window (48 h from the outcome) has passed [33m 301[2mms[22m[39m
+[90mstderr[2m | tests/integration/featureAreas.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+ [32mΓ£ô[39m tests/integration/featureAreas.test.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 2101[2mms[22m[39m
+[90mstderr[2m | tests/integration/ownership.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+ [32mΓ£ô[39m tests/integration/ownership.test.ts [2m([22m[2m18 tests[22m[2m)[22m[33m 2215[2mms[22m[39m
+     [33m[2mΓ£ô[22m[39m parent A can read their own session [33m 363[2mms[22m[39m
+     [33m[2mΓ£ô[22m[39m parent A can read their own My Classes page [33m 307[2mms[22m[39m
+[90mstderr[2m | tests/integration/sessionOutcome.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+ [32mΓ£ô[39m tests/integration/sessionOutcome.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 1806[2mms[22m[39m
+[90mstderr[2m | tests/integration/renewalReminder.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+ [32mΓ£ô[39m tests/integration/renewalReminder.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 1485[2mms[22m[39m
+[90mstderr[2m | tests/integration/certificateAutoLapse.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+(node:23284) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in 
+pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ [32mΓ£ô[39m tests/integration/certificateAutoLapse.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 1359[2mms[22m[39m
+[90mstderr[2m | tests/integration/approvalAndLeave.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+(node:22288) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in 
+pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ [32mΓ£ô[39m tests/integration/approvalAndLeave.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1457[2mms[22m[39m
+[90mstderr[2m | tests/integration/payoutLedger.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+(node:16444) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in 
+pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ [32mΓ£ô[39m tests/integration/payoutLedger.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 1927[2mms[22m[39m
+[90mstderr[2m | tests/integration/massPay.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+(node:2220) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. 
+Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ [32mΓ£ô[39m tests/integration/massPay.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1557[2mms[22m[39m
+[90mstderr[2m | tests/integration/walletReferral.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+ [32mΓ£ô[39m tests/integration/walletReferral.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1198[2mms[22m[39m
+[90mstderr[2m | tests/integration/adminDecision.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+ [32mΓ£ô[39m tests/integration/adminDecision.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1495[2mms[22m[39m
+     [33m[2mΓ£ô[22m[39m NEEDS_REVIEW -> COMPLETED: status changes, audit row written, session settled [33m 318[2mms[22m[39m
+[90mstderr[2m | tests/integration/dueDateReminder.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+ [32mΓ£ô[39m tests/integration/dueDateReminder.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1108[2mms[22m[39m
+[90mstderr[2m | tests/integration/reschedule.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+(node:21532) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in 
+pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ [32mΓ£ô[39m tests/integration/reschedule.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1370[2mms[22m[39m
+[90mstderr[2m | tests/integration/cycleCloseRelease.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+ [32mΓ£ô[39m tests/integration/cycleCloseRelease.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1443[2mms[22m[39m
+[90mstderr[2m | tests/integration/renewalWebhook.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+ [32mΓ£ô[39m tests/integration/renewalWebhook.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1389[2mms[22m[39m
+[90mstderr[2m | tests/integration/cronRoutes.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+[2m2:56:23 pm[22m [33m[1m[vite][22m[39m [33m[2m(ssr)[22m[39m [33mwarning: invalid import "../../src/app/api/cron/${name}/route". A 
+file extension must be included in the static part of the import. For example: import(`./foo/${bar}.js`).[39m
+  Plugin: [35mvite:dynamic-import-vars[39m
+  File: [36mC:/Users/as333/Desktop/learniee/tests/integration/cronRoutes.test.ts[39m
+ [32mΓ£ô[39m tests/integration/cronRoutes.test.ts [2m([22m[2m37 tests[22m[2m)[22m[33m 1370[2mms[22m[39m
+[90mstderr[2m | tests/integration/razorpayWebhookGate.test.ts
+[22m[39mΓùç injected env (12) from .env.test
+
+ [32mΓ£ô[39m tests/integration/razorpayWebhookGate.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 500[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m19 passed[39m[22m[90m (19)[39m
+[2m      Tests [22m [1m[32m230 passed[39m[22m[90m (230)[39m
+[2m   Start at [22m 14:55:46
+[2m   Duration [22m 39.81s[2m (transform 1.82s, setup 188ms, import 4.56s, tests 32.23s, environment 1ms)[22m
+
