@@ -31,11 +31,5 @@ export function matchesPeriod(value: Date | string, period: TablePeriod): boolea
   return compareDates(day, from) >= 0 && compareDates(day, today) <= 0;
 }
 
-/** Case-insensitive "does any field contain the query" check. */
-export function matchesQuery(query: string, ...fields: Array<string | null | undefined>): boolean {
-  const q = query.trim().toLowerCase();
-
-  if (!q) return true;
-
-  return fields.some((field) => (field ?? "").toLowerCase().includes(q));
-}
+/** Search rule for the Accounts tables (see `matchesSearch`). */
+export { matchesSearch as matchesQuery } from "@/lib/search";

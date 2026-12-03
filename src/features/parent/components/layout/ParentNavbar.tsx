@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { HelpCircle, LogOut, Search, User } from "lucide-react";
+import { HelpCircle, LogOut, User } from "lucide-react";
 
 import DemoCouponButton from "@/features/parent/components/layout/DemoCouponButton";
 import WalletBadge from "@/features/parent/components/layout/WalletBadge";
 import NotificationBell from "@/features/shared/components/NotificationBell";
 import { useAutoRefresh } from "@/features/shared/hooks/useAutoRefresh";
 import BrandLogo from "@/features/shared/components/BrandLogo";
+import NavbarSearch from "@/features/shared/components/NavbarSearch";
 import { getInitial } from "@/lib/initials";
 
 interface Parent {
@@ -25,7 +26,6 @@ interface ParentNavbarProps {
 export default function ParentNavbar({ onLogout }: ParentNavbarProps) {
   const router = useRouter();
 
-  const [search, setSearch] = useState("");
   const [parent, setParent] = useState<Parent | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -87,27 +87,14 @@ export default function ParentNavbar({ onLogout }: ParentNavbarProps) {
         <BrandLogo className="h-8 w-auto" priority />
       </button>
 
-      {/* Search — Enter jumps to the course catalogue with the query */}
-      <div className="relative hidden max-w-[400px] flex-1 md:block">
-        <Search
-          size={18}
-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-pd-ink3"
-        />
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              const q = search.trim();
-              router.push(q ? `/parent/courses?q=${encodeURIComponent(q)}` : "/parent/courses");
-            }
-          }}
-          placeholder="Find a course…"
-          aria-label="Find a course"
-          className="h-10 w-full rounded-[10px] border border-pd-line bg-pd-bg pl-[42px] pr-4 text-sm outline-none transition focus:border-pd-brand focus:bg-white focus:ring-4 focus:ring-pd-b100"
-        />
-      </div>
+      {/* Search — Enter opens the results; filters as you type once there */}
+      <NavbarSearch
+        resultsPath="/parent/courses"
+        resultsTab="courses"
+        isDefaultTab
+        placeholder="Find a course…"
+        label="Find a course"
+      />
 
       <div className="ml-auto flex items-center gap-1">
         <DemoCouponButton />

@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { HelpCircle, LogOut, Search, User } from "lucide-react";
+import { HelpCircle, LogOut, User } from "lucide-react";
 
 import NotificationBell from "@/features/shared/components/NotificationBell";
 import { useAutoRefresh } from "@/features/shared/hooks/useAutoRefresh";
 import BrandLogo from "@/features/shared/components/BrandLogo";
+import NavbarSearch from "@/features/shared/components/NavbarSearch";
 import { getInitial } from "@/lib/initials";
 
 interface Teacher {
@@ -24,7 +25,6 @@ interface TeacherNavbarProps {
 export default function TeacherNavbar({ onLogout }: TeacherNavbarProps) {
   const router = useRouter();
 
-  const [search, setSearch] = useState("");
   const [teacher, setTeacher] = useState<Teacher | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -86,27 +86,13 @@ export default function TeacherNavbar({ onLogout }: TeacherNavbarProps) {
         <BrandLogo className="h-8 w-auto" priority />
       </button>
 
-      {/* Search — Enter filters the Students tab by name */}
-      <div className="relative hidden max-w-[400px] flex-1 md:block">
-        <Search
-          size={18}
-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-pd-ink3"
-        />
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              const q = search.trim();
-              router.push(`/teacher/my-classes?tab=students${q ? `&q=${encodeURIComponent(q)}` : ""}`);
-            }
-          }}
-          placeholder="Find a student…"
-          aria-label="Find a student"
-          className="h-10 w-full rounded-[10px] border border-pd-line bg-pd-bg pl-[42px] pr-4 text-sm outline-none transition focus:border-pd-brand focus:bg-white focus:ring-4 focus:ring-pd-b100"
-        />
-      </div>
+      {/* Search — Enter opens the results; filters as you type once there */}
+      <NavbarSearch
+        resultsPath="/teacher/my-classes"
+        resultsTab="students"
+        placeholder="Find a student…"
+        label="Find a student"
+      />
 
       <div className="ml-auto flex items-center gap-1">
         <NotificationBell buttonClassName="relative grid size-11 place-items-center rounded-[10px] text-pd-ink2 transition-colors hover:bg-pd-b50 hover:text-pd-brand" />

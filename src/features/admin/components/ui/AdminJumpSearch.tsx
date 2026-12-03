@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Search } from "lucide-react";
 
+import { matchesSearch } from "@/lib/search";
 import { ADMIN_SEARCH_ENTRIES } from "@/features/admin/config/adminNav";
 
 /** "Jump to a screen…" box in the top bar (shown from tablet width up). */
@@ -15,11 +16,11 @@ export default function AdminJumpSearch() {
   const [open, setOpen] = useState(false);
 
   const results = useMemo(() => {
-    const q = query.toLowerCase().trim();
+    if (!query.trim()) return [];
 
-    if (!q) return [];
-
-    return ADMIN_SEARCH_ENTRIES.filter((entry) => entry.label.toLowerCase().includes(q)).slice(0, 7);
+    return ADMIN_SEARCH_ENTRIES.filter((entry) =>
+      matchesSearch(query, entry.label, entry.group),
+    ).slice(0, 7);
   }, [query]);
 
   useEffect(() => {
@@ -64,6 +65,7 @@ export default function AdminJumpSearch() {
           setQuery(event.target.value);
           setOpen(event.target.value.trim().length > 0);
         }}
+        onFocus={() => setOpen(query.trim().length > 0)}
         onKeyDown={(event) => {
           if (event.key === "Enter" && results[0]) {
             router.push(results[0].href);

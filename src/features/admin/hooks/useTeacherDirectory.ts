@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { matchesSearch } from "@/lib/search";
 import { useAutoRefresh } from "@/features/shared/hooks/useAutoRefresh";
 import { isBackgroundRefresh } from "@/lib/refreshBus";
 
@@ -66,7 +67,7 @@ export function useTeacherDirectory() {
   const filtered = useMemo(
     () =>
       teachers.filter((t) =>
-        `${t.name} ${t.email} ${t.city ?? ""}`.toLowerCase().includes(search.toLowerCase()),
+        matchesSearch(search, t.name, t.email, t.city),
       ),
     [teachers, search],
   );

@@ -6,6 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { Search, SearchX } from "lucide-react";
 
 import { useApprovedCourses } from "@/features/parent/hooks/useApprovedCourses";
+import { useUrlSearch } from "@/features/shared/hooks/useUrlSearch";
+import { matchesSearch } from "@/lib/search";
 import type { ParentCourse } from "@/features/parent/types/course";
 import { NeutralAvatar, RatingBadge, Tag } from "@/features/parent/components/home/HomeBits";
 import { SUBJECT_COLOR } from "@/features/parent/components/home/homeLogic";
@@ -122,7 +124,6 @@ const KIND_OPTIONS: { key: KindFilter; label: string }[] = [
 export default function CoursesView() {
   const { courses: allCourses, loading, error } = useApprovedCourses();
   const searchParams = useSearchParams();
-  const urlQ = searchParams.get("q") ?? "";
   const [kind, setKind] = useState<KindFilter>(searchParams.get("type") === "group" ? "group" : "all");
   const groupOnly = kind === "group";
   const courses = useMemo(
@@ -133,15 +134,15 @@ export default function CoursesView() {
     [allCourses, kind],
   );
 
-  // The top-bar search can change `?q=` while this tab is open: follow it.
-  const [query, setQuery] = useState(urlQ);
-  const [seenUrlQ, setSeenUrlQ] = useState(urlQ);
-  if (urlQ !== seenUrlQ) {
-    setSeenUrlQ(urlQ);
-    setQuery(urlQ);
-  }
-
   const [subject, setSubject] = useState("All");
+
+  // Shared with the top-bar box through `?q=`. A search typed up there clears
+  // the pills so they can't hide its matches.
+  const [query, setQuery] = useUrlSearch(true, () => {
+    setKind("all");
+    setSubject("All");
+  });
+
   const [enrolling, setEnrolling] = useState<ParentCourse | null>(null);
 
   const subjects = useMemo(
@@ -154,15 +155,9 @@ export default function CoursesView() {
   const activeSubject = subjects.includes(subject) ? subject : "All";
 
   const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
     return courses.filter((c) => {
       if (activeSubject !== "All" && c.subject !== activeSubject) return false;
-      if (!q) return true;
-      return [c.courseTitle, c.subject, c.grade, c.board, teacherDisplayName(c.teacher)]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase()
-        .includes(q);
+      return matchesSearch(query, c.courseTitle, c.subject, c.grade, c.board, teacherDisplayName(c.teacher));
     });
   }, [courses, query, activeSubject]);
 

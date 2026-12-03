@@ -3,12 +3,14 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Users } from "lucide-react";
+import { Search, Users } from "lucide-react";
 
 import ErrorBanner from "@/features/shared/components/ErrorBanner";
 import { KidAvatar, Tag } from "@/features/parent/components/home/HomeBits";
-import { PdEmpty } from "@/features/parent/components/courses/pdUi";
+import { PD_SEARCH_INPUT, PdEmpty } from "@/features/parent/components/courses/pdUi";
 import { displayName } from "@/features/shared/utils/displayName";
+import { useUrlSearch } from "@/features/shared/hooks/useUrlSearch";
+import { matchesSearch } from "@/lib/search";
 import { useTeacherEnrollments, type TeacherEnrollment } from "@/features/teacher/hooks/useEnrollments";
 import { CoursePills, TD_CARD, TD_ROW, avatarColor } from "./TeacherUi";
 
@@ -55,12 +57,15 @@ function StudentRow({ e }: { e: TeacherEnrollment }) {
   );
 }
 
-/** My classes > Students: every student with a course filter and the header search (?q=). */
+/** My classes > Students: every student, with a search box (?q=, shared with the top bar) and a course filter. */
 export default function StudentsTab() {
   const params = useSearchParams();
-  const q = (params.get("q") ?? "").trim().toLowerCase();
   const { enrollments, loading, error } = useTeacherEnrollments();
   const [picked, setPicked] = useState<string | null>(null);
+  // Shared with the top-bar box through `?q=`. A search typed up there looks
+  // across all courses, not just the picked one.
+  const [query, setQuery] = useUrlSearch(true, () => setPicked("all"));
+  const q = query.trim();
   const filter = picked ?? params.get("course") ?? "all";
 
   const roster = useMemo(() => enrollments.filter((e) => e.status in STATUS_TAG), [enrollments]);
@@ -79,14 +84,36 @@ export default function StudentsTab() {
 
   const rows = roster.filter((e) => {
     if (filter !== "all" && e.course.id !== filter) return false;
-    if (!q) return true;
-
-    return `${displayName(e.student)} ${displayName(e.parent)}`.toLowerCase().includes(q);
+    return matchesSearch(
+      q,
+      displayName(e.student),
+      displayName(e.parent),
+      e.course.courseTitle,
+      e.course.subject,
+    );
   });
 
   return (
     <div>
       {error && <div className="mt-5"><ErrorBanner>{error}</ErrorBanner></div>}
+
+      <div className="relative mt-5">
+        <Search
+          size={18}
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-pd-ink3"
+        />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          maxLength={100}
+          autoComplete="off"
+          placeholder="Search student, parent or course"
+          aria-label="Search students"
+          className={PD_SEARCH_INPUT}
+        />
+      </div>
 
       {courses.length > 1 && <CoursePills courses={courses} value={filter} onChange={setPicked} />}
       {courses.length <= 1 && <div className="h-5" />}
@@ -99,7 +126,7 @@ export default function StudentsTab() {
             <PdEmpty
               icon={Users}
               title="No students"
-              text={q ? `Nobody matches “${params.get("q")}”.` : "Nothing here yet."}
+              text={q ? `Nobody matches “${q}”.` : "Nothing here yet."}
             />
           ) : (
             rows.map((e) => <StudentRow key={e.id} e={e} />)

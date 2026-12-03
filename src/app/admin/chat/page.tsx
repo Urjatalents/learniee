@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 
+import { matchesSearch } from "@/lib/search";
 import AdminChatRoomList from "@/features/admin/components/AdminChatRoomList";
 import {
   AdminEmptyState,
@@ -21,20 +22,15 @@ export default function AdminChatPage() {
   const [search, setSearch] = useState("");
 
   const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return rooms;
-
     return rooms.filter((room) =>
-      [
+      matchesSearch(
+        search,
         displayName(room.parent),
         displayName(room.teacher),
         displayName(room.student),
-        room.course.courseTitle ?? "",
-        room.lastMessagePreview ?? "",
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(query),
+        room.course.courseTitle,
+        room.lastMessagePreview,
+      ),
     );
   }, [rooms, search]);
 

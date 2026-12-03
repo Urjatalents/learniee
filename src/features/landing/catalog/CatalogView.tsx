@@ -74,7 +74,7 @@ export default function CatalogView({
               <li>Hand-picked teachers who pass a 3% selection bar</li>
               <li>Two free demos on every account</li>
             </ul>
-            {search && <CatalogSearch defaultValue={search.q} />}
+            {search && <CatalogSearch key={search.q} defaultValue={search.q} />}
             <div className="cta">
               <Link className="btn" href="/signup">
                 Book a free demo

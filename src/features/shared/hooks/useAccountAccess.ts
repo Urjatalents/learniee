@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { matchesSearch } from "@/lib/search";
 import { useAutoRefresh } from "@/features/shared/hooks/useAutoRefresh";
 import { isBackgroundRefresh } from "@/lib/refreshBus";
 
@@ -107,9 +108,7 @@ export function useAccountAccess(apiBasePath: string) {
   }
 
   const filtered = accounts.filter((a) =>
-    `${a.firstName} ${a.lastName} ${a.email} ${a.role}`
-      .toLowerCase()
-      .includes(search.toLowerCase()),
+    matchesSearch(search, a.firstName, a.lastName, a.email, a.role),
   );
 
   return {

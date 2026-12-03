@@ -9,6 +9,8 @@ export interface FilterableCourse {
   grade: string | null;
   board: string | null;
   type: string | null;
+  /** Searched by `?q=` when the row carries it. */
+  teacherName?: string | null;
 }
 
 const regexCache = new Map<string, RegExp>();
@@ -71,6 +73,6 @@ export function matchesQuery(course: FilterableCourse, query: string): boolean {
     .filter(Boolean);
   if (words.length === 0) return true;
 
-  const text = `${haystack(course)} | ${course.grade ?? ""} | ${course.board ?? ""} | ${course.type ?? ""}`.toLowerCase();
+  const text = `${haystack(course)} | ${course.grade ?? ""} | ${course.board ?? ""} | ${course.type ?? ""} | ${course.teacherName ?? ""}`.toLowerCase();
   return words.every((w) => text.includes(w));
 }

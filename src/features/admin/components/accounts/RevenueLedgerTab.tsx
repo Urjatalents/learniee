@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 
+import { matchesSearch } from "@/lib/search";
 import type { LedgerEntry } from "@/features/accounts/hooks/useTuitionLedger";
 import { currency, formatDate } from "@/features/accounts/utils/format";
 import {
@@ -139,12 +140,8 @@ export default function RevenueLedgerTab({ entries, loading, error }: RevenueLed
   }, [entries]);
 
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-
-    if (!q) return rows;
-
     return rows.filter((r) =>
-      [r.parentName, r.childName, r.teacherName, r.subject].join(" ").toLowerCase().includes(q),
+      matchesSearch(query, r.parentName, r.childName, r.teacherName, r.subject),
     );
   }, [rows, query]);
 

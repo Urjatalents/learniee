@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BadgeCheck, Search, SearchX, Star } from "lucide-react";
 
 import { useApprovedCourses } from "@/features/parent/hooks/useApprovedCourses";
+import { matchesSearch } from "@/lib/search";
 import { Tag } from "@/features/parent/components/home/HomeBits";
 import {
   GridSkeleton,
@@ -176,12 +177,10 @@ export default function TeachersView() {
   const activeSubject = subjects.includes(subject) ? subject : "All";
 
   const list = useMemo(() => {
-    const needle = q.trim().toLowerCase();
     const l = teachers.filter(
       (t) =>
         (activeSubject === "All" || t.subjects.includes(activeSubject)) &&
-        (!needle ||
-          `${t.name} ${t.subjects.join(" ")} ${t.qualifications ?? ""}`.toLowerCase().includes(needle)),
+        matchesSearch(q, t.name, t.subjects.join(" "), t.qualifications, t.city),
     );
     const years = (t: TeacherSummary) => parseFloat(t.experience ?? "") || 0;
     return l.sort(

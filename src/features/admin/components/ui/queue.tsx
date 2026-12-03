@@ -3,6 +3,7 @@
 import { ChevronRight } from "lucide-react";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 
+import { matchesSearch } from "@/lib/search";
 import { adminTag, cx, ADMIN_CARD, ADMIN_FOCUS } from "@/features/admin/components/ui/adminStyles";
 import { AdminEmptyState, AdminSearchBox } from "@/features/admin/components/ui/design";
 
@@ -265,12 +266,11 @@ export function AdminQueue({
   }
   const activeChip = groups.has(chip) ? chip : "";
 
-  const query = search.trim().toLowerCase();
   const visible = items
     .filter(
       (item) =>
         (!activeChip || item.group === activeChip) &&
-        (!query || item.searchText.toLowerCase().includes(query)),
+        matchesSearch(search, item.searchText),
     )
     .sort((a, b) => {
       if (sort === "amt") return (b.amount ?? 0) - (a.amount ?? 0);

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { matchesSearch } from "@/lib/search";
 import RatingCell from "@/features/admin/components/RatingCell";
 import AdminReasonDialog from "@/features/admin/components/ui/AdminReasonDialog";
 import { adminBtn, adminTag } from "@/features/admin/components/ui/adminStyles";
@@ -65,17 +66,16 @@ export default function AdminLowestRatedPage() {
   const [warning, setWarning] = useState("");
   const { toast, toastNode } = usePdToast();
 
-  const q = query.trim().toLowerCase();
   const flaggedCourses = courses.filter((c) => c.flagged);
   const flaggedTeachers = teachers.filter((t) => t.flagged);
 
   const courseRows = courses.filter(
     (c) =>
       (showAll || c.flagged) &&
-      (!q || `${c.title} ${c.teacherName} ${c.subject ?? ""}`.toLowerCase().includes(q)),
+      matchesSearch(query, c.title, c.teacherName, c.subject),
   );
   const teacherRows = teachers.filter(
-    (t) => (showAll || t.flagged) && (!q || `${t.name} ${t.email}`.toLowerCase().includes(q)),
+    (t) => (showAll || t.flagged) && matchesSearch(query, t.name, t.email),
   );
 
   const rowCount = tab === "courses" ? courseRows.length : teacherRows.length;
@@ -134,7 +134,7 @@ export default function AdminLowestRatedPage() {
       ) : rowCount === 0 ? (
         <AdminEmptyState
           message={
-            showAll || q
+            showAll || query.trim()
               ? "Nothing matches."
               : "Nothing is in the bottom group yet. Use Show all to see every item."
           }

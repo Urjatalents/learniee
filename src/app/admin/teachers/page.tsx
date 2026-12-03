@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { matchesSearch } from "@/lib/search";
 import TeacherApplicationsTable from "@/features/admin/components/TeacherApplicationsTable";
 import {
   AdminEmptyState,
@@ -34,14 +35,17 @@ export default function AdminTeachersPage() {
   // Data: GET /api/admin/teachers?status=… (verified Admin auth, live refresh).
   const { teachers, counts, loading, error } = useTeachersList(status);
 
-  const query = search.trim().toLowerCase();
-  const visible = query
-    ? teachers.filter((teacher) =>
-        [teacher.firstName, teacher.lastName, teacher.visibleName, teacher.email, teacher.city]
-          .filter(Boolean)
-          .some((value) => value!.toLowerCase().includes(query)),
-      )
-    : teachers;
+  const query = search.trim();
+  const visible = teachers.filter((teacher) =>
+    matchesSearch(
+      query,
+      teacher.firstName,
+      teacher.lastName,
+      teacher.visibleName,
+      teacher.email,
+      teacher.city,
+    ),
+  );
 
   return (
     <AdminStack>

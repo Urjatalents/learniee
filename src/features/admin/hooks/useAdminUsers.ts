@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { matchesSearch } from "@/lib/search";
 import type { AdminUser } from "@/features/admin/types/user";
 import { useAutoRefresh } from "@/features/shared/hooks/useAutoRefresh";
 import { isBackgroundRefresh } from "@/lib/refreshBus";
@@ -74,10 +75,7 @@ export function useAdminUsers() {
     }
   }
 
-  const q = search.trim().toLowerCase();
-  const filtered = q
-    ? users.filter((u) => `${u.firstName} ${u.lastName} ${u.email}`.toLowerCase().includes(q))
-    : users;
+  const filtered = users.filter((u) => matchesSearch(search, u.firstName, u.lastName, u.email));
 
   return {
     users: filtered,
