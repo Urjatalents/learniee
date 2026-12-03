@@ -13,7 +13,6 @@ import { NeutralAvatar, RatingBadge, Tag } from "@/features/parent/components/ho
 import { SUBJECT_COLOR } from "@/features/parent/components/home/homeLogic";
 import { groupBookingFromCourse, groupLabel, groupRegistrationState, isGroupType } from "@/features/courses/utils/groupClass";
 import CourseCardMedia from "@/features/shared/components/CourseCardMedia";
-import CourseEnrollDialog from "@/features/parent/components/courses/CourseEnrollDialog";
 import {
   GridSkeleton,
   PD_BTN_PRI_SM,
@@ -26,7 +25,7 @@ import {
   teacherDisplayName,
 } from "@/features/parent/components/courses/pdUi";
 
-function CourseCard({ course, onEnroll }: { course: ParentCourse; onEnroll: () => void }) {
+function CourseCard({ course }: { course: ParentCourse }) {
   const subject = course.subject ?? "Course";
   const name = teacherDisplayName(course.teacher);
   const price = coursePrice(course.price);
@@ -48,6 +47,7 @@ function CourseCard({ course, onEnroll }: { course: ParentCourse; onEnroll: () =
       style={{ "--sc": SUBJECT_COLOR[subject] ?? "#5931a2" } as React.CSSProperties}
       className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-pd-line bg-white transition-colors hover:border-pd-line2"
     >
+      <Link href={`/parent/courses/${course.id}`} aria-label={course.courseTitle || subject} className="block">
       <CourseCardMedia
         thumbnailUrl={course.thumbnailUrl}
         videoUrl={course.introVideoUrl}
@@ -66,10 +66,14 @@ function CourseCard({ course, onEnroll }: { course: ParentCourse; onEnroll: () =
           <RatingBadge rating={rating != null ? Number(rating.toFixed(1)) : null} />
         </div>
       </CourseCardMedia>
+      </Link>
 
-      <div className="flex flex-1 flex-col gap-3 px-[18px] pb-[18px] pt-4">
+      <div className="relative flex flex-1 flex-col gap-3 px-[18px] pb-[18px] pt-4">
         <h3 className="font-heading text-[15px] font-semibold leading-[1.4]">
-          <Link href={`/parent/courses/${course.id}`} className="hover:text-pd-brand-d">
+          <Link
+            href={`/parent/courses/${course.id}`}
+            className="after:absolute after:inset-0 after:z-0 hover:text-pd-brand-d"
+          >
             {course.courseTitle || "Untitled course"}
           </Link>
         </h3>
@@ -94,14 +98,23 @@ function CourseCard({ course, onEnroll }: { course: ParentCourse; onEnroll: () =
             {price ? rupees(price) : "—"}
             <small className="text-xs font-bold text-pd-ink3">/session</small>
           </span>
-          <button
-            type="button"
-            onClick={onEnroll}
-            disabled={unavailable}
-            className={`${PD_BTN_PRI_SM} disabled:cursor-not-allowed disabled:opacity-40`}
-          >
-            {full ? "Full" : "Enroll"}
-          </button>
+          {unavailable ? (
+            <button
+              type="button"
+              disabled
+              className={`${PD_BTN_PRI_SM} disabled:cursor-not-allowed disabled:opacity-40`}
+            >
+              {full ? "Full" : "Enroll"}
+            </button>
+          ) : (
+            // Straight to the course page's enroll tab; the child is picked there.
+            <Link
+              href={`/parent/courses/${course.id}?mode=enroll`}
+              className={`${PD_BTN_PRI_SM} relative z-10`}
+            >
+              Enroll
+            </Link>
+          )}
         </div>
       </div>
     </article>
@@ -142,8 +155,6 @@ export default function CoursesView() {
     setKind("all");
     setSubject("All");
   });
-
-  const [enrolling, setEnrolling] = useState<ParentCourse | null>(null);
 
   const subjects = useMemo(
     () => [
@@ -241,14 +252,13 @@ export default function CoursesView() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 min-[1180px]:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
           {list.map((c) => (
-            <CourseCard key={c.id} course={c} onEnroll={() => setEnrolling(c)} />
+            <CourseCard key={c.id} course={c} />
           ))}
         </div>
       )}
 
-      {enrolling && <CourseEnrollDialog course={enrolling} onClose={() => setEnrolling(null)} />}
     </div>
   );
 }
