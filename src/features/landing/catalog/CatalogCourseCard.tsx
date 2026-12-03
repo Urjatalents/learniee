@@ -1,6 +1,7 @@
 import CourseLink from "./CourseLink";
 import type { CatalogCourseCard } from "./catalog.service";
 import { getInitial } from "@/lib/initials";
+import CourseCardMedia from "@/features/shared/components/CourseCardMedia";
 
 const PALETTE = ["#DCD1FF", "#FFD25E", "#B7A3F5", "#ECE6FF"];
 
@@ -22,15 +23,13 @@ export default function CatalogCourseCardView({ course }: { course: CatalogCours
   return (
     <article className="ccard">
       <CourseLink courseId={course.id} className="ccard-link">
-        <div className="cthumb" style={{ background: paletteFor(course.title) }}>
-          {course.thumbnailUrl ? (
-            // Short-lived presigned S3 URL, so next/image's remote-pattern allow-list does not apply.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={course.thumbnailUrl} alt="" loading="lazy" />
-          ) : (
-            <span aria-hidden="true">{getInitial(course.title, "L")}</span>
-          )}
-        </div>
+        <CourseCardMedia
+          className="cthumb"
+          style={{ background: paletteFor(course.title) }}
+          thumbnailUrl={course.thumbnailUrl}
+          videoUrl={course.introVideoUrl}
+          fallback={<span aria-hidden="true">{getInitial(course.title, "L")}</span>}
+        />
         <div className="cbody">
           <p className="cteacher">
             {course.teacherName}

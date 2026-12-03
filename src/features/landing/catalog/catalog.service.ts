@@ -29,6 +29,7 @@ export interface CatalogCourseRow extends FilterableCourse {
   language: string | null;
   price: number | null;
   thumbnailKey: string | null;
+  introVideoKey: string | null;
   teacherName: string;
 }
 
@@ -46,6 +47,8 @@ export interface CatalogCourseCard {
   rating: number | null;
   reviewCount: number;
   thumbnailUrl: string | null;
+  /** Hover preview; null when the teacher has no intro video. */
+  introVideoUrl: string | null;
 }
 
 /** Newest first. Deduped per render so several callers share one query. */
@@ -66,6 +69,7 @@ export const fetchApprovedCourses = cache(async (): Promise<CatalogCourseRow[]> 
       language: true,
       price: true,
       thumbnailKey: true,
+      introVideoKey: true,
       teacher: { select: { firstName: true, visibleName: true } },
     },
     orderBy: { createdAt: "desc" },
@@ -86,6 +90,7 @@ export const fetchApprovedCourses = cache(async (): Promise<CatalogCourseRow[]> 
     language: c.language,
     price: c.price == null ? null : Number(c.price),
     thumbnailKey: c.thumbnailKey,
+    introVideoKey: c.introVideoKey,
     teacherName: c.teacher.visibleName?.trim() || c.teacher.firstName,
   }));
 });
@@ -124,6 +129,7 @@ export async function toCourseCards(rows: CatalogCourseRow[]): Promise<CatalogCo
         rating: rating?.averageRating ?? null,
         reviewCount: rating?.totalReviews ?? 0,
         thumbnailUrl: await signThumbnail(r.thumbnailKey),
+        introVideoUrl: await signThumbnail(r.introVideoKey),
       };
     }),
   );

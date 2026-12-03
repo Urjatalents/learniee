@@ -1,6 +1,7 @@
 import { Star, BookOpen } from "lucide-react";
 import type { ParentCourse } from "@/features/parent/types/course";
 import { getInitial } from "@/lib/initials";
+import CourseCardMedia from "@/features/shared/components/CourseCardMedia";
 
 interface Props {
   course: ParentCourse;
@@ -34,21 +35,18 @@ export default function CourseCard({ course }: Props) {
 
   return (
     <div className="group bg-white border border-violet-100 rounded-3xl shadow-sm overflow-hidden flex flex-col shadow-playful-hover">
-      {/* THUMBNAIL */}
-      <div className="h-32 bg-gradient-to-br from-violet-100 to-violet-50 relative overflow-hidden flex-shrink-0">
-        {course.thumbnailUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={course.thumbnailUrl}
-            alt={course.courseTitle || "Course thumbnail"}
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-        ) : (
+      {/* THUMBNAIL — image; intro video plays on hover when the teacher uploaded one */}
+      <CourseCardMedia
+        thumbnailUrl={course.thumbnailUrl}
+        videoUrl={course.introVideoUrl}
+        alt={course.courseTitle || "Course thumbnail"}
+        className="h-32 bg-gradient-to-br from-violet-100 to-violet-50 flex-shrink-0"
+        fallback={
           <div className="absolute inset-0 flex items-center justify-center">
             <BookOpen size={30} className="text-violet-300" strokeWidth={1.5} />
           </div>
-        )}
-
+        }
+      >
         {course.subject && (
           <span
             className={`absolute top-2.5 left-2.5 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm ${chipStyleFor(
@@ -58,7 +56,7 @@ export default function CourseCard({ course }: Props) {
             {course.subject}
           </span>
         )}
-      </div>
+      </CourseCardMedia>
 
       {/* CONTENT */}
       <div className="p-4 flex flex-col flex-1">

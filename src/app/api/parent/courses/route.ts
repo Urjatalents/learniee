@@ -97,6 +97,10 @@ export async function GET(req: Request) {
           thumbnailUrl: course.thumbnailKey
             ? await createPresignedDownloadUrl(course.thumbnailKey)
             : null,
+          // Hover preview. Longer expiry so a list left open still plays.
+          introVideoUrl: course.introVideoKey
+            ? await createPresignedDownloadUrl(course.introVideoKey, 3600)
+            : null,
         };
       }),
     );

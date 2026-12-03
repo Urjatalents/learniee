@@ -144,5 +144,8 @@ async function attachThumbnail(course: OtherCourseRow, rating: TeacherRating) {
     thumbnailUrl: course.thumbnailKey
       ? await createPresignedDownloadUrl(course.thumbnailKey)
       : null,
+    introVideoUrl: course.introVideoKey
+      ? await createPresignedDownloadUrl(course.introVideoKey, 3600)
+      : null,
   };
 }

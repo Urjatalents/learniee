@@ -54,6 +54,8 @@ export interface ParentCourse {
   price: string | null;
 
   thumbnailUrl: string | null;
+  /** Presigned intro-video URL; played on card hover. Null if none. */
+  introVideoUrl?: string | null;
 
   status: "APPROVED";
 

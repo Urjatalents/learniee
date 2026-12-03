@@ -10,6 +10,7 @@ import type { ParentCourse } from "@/features/parent/types/course";
 import { NeutralAvatar, RatingBadge, Tag } from "@/features/parent/components/home/HomeBits";
 import { SUBJECT_COLOR } from "@/features/parent/components/home/homeLogic";
 import { groupBookingFromCourse, groupLabel, groupRegistrationState, isGroupType } from "@/features/courses/utils/groupClass";
+import CourseCardMedia from "@/features/shared/components/CourseCardMedia";
 import CourseEnrollDialog from "@/features/parent/components/courses/CourseEnrollDialog";
 import {
   GridSkeleton,
@@ -45,15 +46,24 @@ function CourseCard({ course, onEnroll }: { course: ParentCourse; onEnroll: () =
       style={{ "--sc": SUBJECT_COLOR[subject] ?? "#5931a2" } as React.CSSProperties}
       className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-pd-line bg-white transition-colors hover:border-pd-line2"
     >
-      <div className="relative flex h-[88px] items-start justify-between overflow-hidden bg-(--sc) p-3.5">
-        <span className="absolute -bottom-[26px] right-3.5 text-[92px] font-bold leading-none text-white/20">
-          {subject[0]}
-        </span>
-        <Tag tone="violet" className="relative bg-white/90! text-(--sc)!">
-          {subject}
-        </Tag>
-        <RatingBadge rating={rating != null ? Number(rating.toFixed(1)) : null} />
-      </div>
+      <CourseCardMedia
+        thumbnailUrl={course.thumbnailUrl}
+        videoUrl={course.introVideoUrl}
+        alt={course.courseTitle || subject}
+        className="h-[132px] bg-(--sc)"
+        fallback={
+          <span className="absolute -bottom-[26px] right-3.5 text-[92px] font-bold leading-none text-white/20">
+            {subject[0]}
+          </span>
+        }
+      >
+        <div className="flex h-full items-start justify-between p-3.5">
+          <Tag tone="violet" className="relative bg-white/90! text-(--sc)!">
+            {subject}
+          </Tag>
+          <RatingBadge rating={rating != null ? Number(rating.toFixed(1)) : null} />
+        </div>
+      </CourseCardMedia>
 
       <div className="flex flex-1 flex-col gap-3 px-[18px] pb-[18px] pt-4">
         <h3 className="font-heading text-[15px] font-semibold leading-[1.4]">
