@@ -55,6 +55,7 @@ export interface HomeChat {
   id: string;
   classId: string;
   teacherName: string;
+  teacherPhotoUrl: string | null;
   subject: string;
   kidId: string;
   /** Short date of the last message ("23 Oct"), empty if none yet. */
@@ -78,6 +79,7 @@ export interface HomeRecommendation {
   title: string;
   subject: string;
   teacherName: string;
+  teacherPhotoUrl: string | null;
   rating: number | null;
   price: number;
   kidId: string;
