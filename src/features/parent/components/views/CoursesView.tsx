@@ -52,7 +52,7 @@ function CourseCard({ course, onEnroll }: { course: ParentCourse; onEnroll: () =
         thumbnailUrl={course.thumbnailUrl}
         videoUrl={course.introVideoUrl}
         alt={course.courseTitle || subject}
-        className="h-[132px] bg-(--sc)"
+        className="bg-(--sc)"
         fallback={
           <span className="absolute -bottom-[26px] right-3.5 text-[92px] font-bold leading-none text-white/20">
             {subject[0]}

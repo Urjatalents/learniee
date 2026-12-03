@@ -21,6 +21,42 @@ interface UploadBoxProps {
 
 const MAX_FILE_MB = 50;
 
+// Course media must be 16:9 (e.g. 1920x1080, 1280x720). Small tolerance for rounding.
+const RATIO = 16 / 9;
+const RATIO_TOLERANCE = 0.03;
+
+function readDimensions(file: File, type: "image" | "video"): Promise<{ width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const cleanup = () => URL.revokeObjectURL(url);
+
+    if (type === "image") {
+      const img = new Image();
+      img.onload = () => {
+        cleanup();
+        resolve({ width: img.naturalWidth, height: img.naturalHeight });
+      };
+      img.onerror = () => {
+        cleanup();
+        reject(new Error("unreadable"));
+      };
+      img.src = url;
+    } else {
+      const video = document.createElement("video");
+      video.preload = "metadata";
+      video.onloadedmetadata = () => {
+        cleanup();
+        resolve({ width: video.videoWidth, height: video.videoHeight });
+      };
+      video.onerror = () => {
+        cleanup();
+        reject(new Error("unreadable"));
+      };
+      video.src = url;
+    }
+  });
+}
+
 function UploadBox({ label, hint, accept, file, type, onChange }: UploadBoxProps) {
   const inputId = useId();
   const [dragging, setDragging] = useState(false);
@@ -35,7 +71,7 @@ function UploadBox({ label, hint, accept, file, type, onChange }: UploadBoxProps
     };
   }, [previewUrl]);
 
-  function acceptFile(next: File | null | undefined) {
+  async function acceptFile(next: File | null | undefined) {
     if (!next) return;
 
     const allowed = accept.split(",").map((t) => t.trim());
@@ -48,6 +84,19 @@ function UploadBox({ label, hint, accept, file, type, onChange }: UploadBoxProps
     if (next.size > MAX_FILE_MB * 1024 * 1024) {
       setFileError(`That file is larger than ${MAX_FILE_MB} MB.`);
       return;
+    }
+
+    try {
+      const { width, height } = await readDimensions(next, type);
+      if (!width || !height || Math.abs(width / height - RATIO) / RATIO > RATIO_TOLERANCE) {
+        setFileError(
+          `Use a 16:9 ${type} (e.g. 1920×1080 or 1280×720). Yours is ${width}×${height}.`,
+        );
+        return;
+      }
+    } catch {
+      // Browser could not read the file (e.g. a codec it cannot decode): let the upload proceed
+      // rather than block the teacher; the card still shows it at 16:9.
     }
 
     setFileError("");
@@ -97,10 +146,10 @@ function UploadBox({ label, hint, accept, file, type, onChange }: UploadBoxProps
               <img
                 src={previewUrl}
                 alt="Course thumbnail preview"
-                className="w-full max-h-56 rounded-lg object-contain bg-gray-50"
+                className="w-full aspect-video rounded-lg object-cover bg-gray-50"
               />
             ) : (
-              <video src={previewUrl} controls className="w-full max-h-56 rounded-lg bg-black" />
+              <video src={previewUrl} controls className="w-full aspect-video rounded-lg bg-black" />
             )}
 
             <div className="mt-3 flex items-center justify-between gap-3">
@@ -133,7 +182,7 @@ function UploadBox({ label, hint, accept, file, type, onChange }: UploadBoxProps
         ) : (
           <label
             htmlFor={inputId}
-            className="flex min-h-44 cursor-pointer flex-col items-center justify-center gap-1 px-4 py-8 text-center"
+            className="flex aspect-video cursor-pointer flex-col items-center justify-center gap-1 px-4 py-8 text-center"
           >
             <span className="flex size-11 items-center justify-center rounded-full bg-violet-100 text-violet-600">
               <UploadCloud size={22} aria-hidden="true" />
@@ -161,7 +210,7 @@ export default function CourseMediaUpload({
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       <UploadBox
         label="Course thumbnail"
-        hint={`PNG or JPG, up to ${MAX_FILE_MB} MB`}
+        hint={`16:9 PNG or JPG (e.g. 1920×1080), up to ${MAX_FILE_MB} MB`}
         accept="image/png,image/jpeg"
         type="image"
         file={thumbnail}
@@ -170,7 +219,7 @@ export default function CourseMediaUpload({
 
       <UploadBox
         label="Course intro video"
-        hint={`MP4, WebM or MOV, up to ${MAX_FILE_MB} MB`}
+        hint={`16:9 MP4, WebM or MOV (e.g. 1920×1080), up to ${MAX_FILE_MB} MB`}
         accept="video/mp4,video/webm,video/quicktime"
         type="video"
         file={introVideo}

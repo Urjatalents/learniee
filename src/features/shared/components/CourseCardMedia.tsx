@@ -25,7 +25,7 @@ const FILL: CSSProperties = {
 };
 
 /**
- * Card header media: the course image always; on hover, the intro video
+ * Card header media (always 16:9): the course image always; on hover, the intro video
  * (if the teacher uploaded one) plays over it, muted. No video → image only.
  * The <video> element is not even created until the first hover, so a
  * page full of cards downloads no video data up front.
@@ -69,7 +69,7 @@ export default function CourseCardMedia({
 
   return (
     <div
-      className={`relative overflow-hidden ${className}`}
+      className={`relative aspect-video overflow-hidden ${className}`}
       style={style}
       onMouseEnter={handleEnter}
       onMouseLeave={() => setHovered(false)}

@@ -40,7 +40,7 @@ export default function CourseCard({ course }: Props) {
         thumbnailUrl={course.thumbnailUrl}
         videoUrl={course.introVideoUrl}
         alt={course.courseTitle || "Course thumbnail"}
-        className="h-32 bg-gradient-to-br from-violet-100 to-violet-50 flex-shrink-0"
+        className="bg-gradient-to-br from-violet-100 to-violet-50 flex-shrink-0"
         fallback={
           <div className="absolute inset-0 flex items-center justify-center">
             <BookOpen size={30} className="text-violet-300" strokeWidth={1.5} />

@@ -30,7 +30,7 @@ export default function CourseMediaPreview({
 }: CourseMediaPreviewProps) {
   return (
     <div
-      className="h-40 bg-gray-100 relative overflow-hidden"
+      className="aspect-video bg-gray-100 relative overflow-hidden"
       onMouseEnter={onHoverStart}
       onMouseLeave={onHoverEnd}
     >
