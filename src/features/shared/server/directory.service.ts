@@ -1,3 +1,4 @@
+import { getTeacherPhotoUrls } from "@/features/shared/server/teacherPhoto.service";
 import { prisma } from "@/lib/prisma";
 import type { TeacherApprovalStatus } from "@prisma/client";
 import { getTeacherRatingsByIds } from "@/features/shared/server/review.service";
@@ -20,6 +21,8 @@ import { displayName } from "@/features/shared/utils/displayName";
 // ---------------------------------------------------------------------------
 
 export interface TeacherDirectoryRow {
+  /** Presigned profile photo, null if none. */
+  photoUrl: string | null;
   id: string;
   name: string;
   email: string;
@@ -80,6 +83,7 @@ export async function getTeacherDirectory(): Promise<{
   ]);
 
   const ratings = await getTeacherRatingsByIds(teachers.map((t) => t.id));
+  const photos = await getTeacherPhotoUrls(teachers.map((t) => t.id));
 
   const approvalCounts = { pending: 0, approved: 0, rejected: 0 };
   for (const g of approvalGroups) {
@@ -92,6 +96,7 @@ export async function getTeacherDirectory(): Promise<{
     teachers: teachers.map((t) => ({
       id: t.id,
       name: displayName(t),
+      photoUrl: photos.get(t.id) ?? null,
       email: t.email,
       phone: t.phone,
       city: t.city,

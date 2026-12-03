@@ -269,14 +269,28 @@ export function AdminInitials({ name }: { name: string }) {
 }
 
 /** Avatar + name + one muted line, as used in the first column of tables. */
-export function AdminPerson({ name, meta }: { name: string; meta?: string | null }) {
+export function AdminPerson({
+  name,
+  meta,
+  photoUrl,
+}: {
+  name: string;
+  meta?: string | null;
+  /** Presigned profile photo (teachers); initials show when absent. */
+  photoUrl?: string | null;
+}) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3">
       <span
         aria-hidden="true"
-        className="grid size-10 shrink-0 place-items-center rounded-full bg-pd-b100 text-sm font-bold text-pd-brand-d"
+        className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-pd-b100 text-sm font-bold text-pd-brand-d"
       >
-        {getInitials(name, "?")}
+        {photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photoUrl} alt="" className="size-full object-cover" />
+        ) : (
+          getInitials(name, "?")
+        )}
       </span>
       <div className="min-w-0">
         <b className="block truncate text-[15px] font-semibold">{name}</b>

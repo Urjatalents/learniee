@@ -5,6 +5,7 @@ import { useAutoRefresh } from "@/features/shared/hooks/useAutoRefresh";
 import { isBackgroundRefresh } from "@/lib/refreshBus";
 
 export interface TeacherDirectoryRow {
+  photoUrl?: string | null;
   id: string;
   name: string;
   email: string;

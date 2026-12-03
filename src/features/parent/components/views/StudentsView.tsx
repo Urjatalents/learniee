@@ -62,7 +62,7 @@ export default function StudentsView() {
                 key={s.id}
                 className="flex items-center gap-3 border-t border-pd-line px-5 py-3.5 first:border-t-0"
               >
-                <KidAvatar name={s.firstName} color={null} size="lg" />
+                <KidAvatar name={s.firstName} color={null} size="lg" photoUrl={s.photoViewUrl} />
                 <div className="min-w-0 flex-1">
                   <b className="block truncate text-sm font-medium text-pd-ink">{name}</b>
                   <small className="block truncate text-[13px] text-pd-ink3">

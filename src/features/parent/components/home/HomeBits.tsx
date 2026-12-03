@@ -10,18 +10,26 @@ export function KidAvatar({
   name,
   color,
   size = "md",
+  photoUrl,
 }: {
   name: string;
   color: string | null;
   size?: "xs" | "md" | "lg";
+  /** Presigned student photo; the coloured initial shows when absent. */
+  photoUrl?: string | null;
 }) {
   const dim = size === "xs" ? "size-5 text-[10px]" : size === "lg" ? "size-11 text-lg" : "size-8 text-sm";
   return (
     <span
       style={kcStyle(color)}
-      className={`grid shrink-0 place-items-center rounded-full bg-(--kc) font-semibold text-white ${dim}`}
+      className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-(--kc) font-semibold text-white ${dim}`}
     >
-      {(name || "?")[0]}
+      {photoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={photoUrl} alt="" className="size-full object-cover" />
+      ) : (
+        (name || "?")[0]
+      )}
     </span>
   );
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireTeacherId } from "@/features/teacher/server/auth";
+import { getStudentPhotoUrls } from "@/features/shared/server/studentPhoto.service";
 import { getEnrollmentsForTeacher } from "@/features/shared/server/enrollmentApproval.service";
 
 /**
@@ -24,7 +25,16 @@ export async function GET(req: Request) {
 
     const enrollments = await getEnrollmentsForTeacher(teacher.teacherId);
 
-    return NextResponse.json({ success: true, enrollments });
+    // Photos only for this teacher's own students (ids come from their enrollments).
+    const photos = await getStudentPhotoUrls(enrollments.map((e) => e.student.id));
+
+    return NextResponse.json({
+      success: true,
+      enrollments: enrollments.map((e) => ({
+        ...e,
+        student: { ...e.student, photoUrl: photos.get(e.student.id) ?? null },
+      })),
+    });
   } catch (error) {
     console.error("Teacher enrollments GET error:", error);
 

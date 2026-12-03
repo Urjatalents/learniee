@@ -19,6 +19,8 @@ export interface TeacherProfileData {
   qualifications: string | null;
   overallExperience: string | null;
   approvalStatus: "PENDING" | "APPROVED" | "REJECTED";
+  /** Presigned profile-photo URL from onboarding, null if none. */
+  photoUrl?: string | null;
   /** Self-declared at onboarding, no approval gate — see schema.prisma. */
   isIITian: boolean;
   createdAt: string;
@@ -101,6 +103,7 @@ export function useProfile() {
         ...data.teacher,
         averageRating: prev?.averageRating ?? null,
         reviewCount: prev?.reviewCount ?? 0,
+        photoUrl: prev?.photoUrl ?? null,
       }));
       return true;
     } catch (err) {

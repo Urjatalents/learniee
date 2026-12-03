@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { TeacherApprovalStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { getTeacherPhotoUrls } from "@/features/shared/server/teacherPhoto.service";
 import { requireVerifiedAdminAuth } from "@/lib/verifiedAdminAuth";
 
 const STATUSES = Object.values(TeacherApprovalStatus);
@@ -63,6 +64,8 @@ export async function GET(req: Request) {
       }),
     ]);
 
+    const photos = await getTeacherPhotoUrls(teachers.map((t) => t.id));
+
     const counts = { PENDING: 0, APPROVED: 0, REJECTED: 0 };
     for (const row of grouped) {
       counts[row.approvalStatus] = row._count._all;
@@ -88,6 +91,7 @@ export async function GET(req: Request) {
         hasPan: Boolean(teacher.panCardNumber?.trim()),
         interviewScheduledAt: teacher.interviewScheduledAt,
         appealCount: teacher.appealCount,
+        photoUrl: photos.get(teacher.id) ?? null,
       })),
     });
   } catch (error) {

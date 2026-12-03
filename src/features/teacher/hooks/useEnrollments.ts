@@ -35,6 +35,8 @@ export interface TeacherEnrollment {
     firstName: string;
     lastName: string;
     visibleName: string | null;
+    /** Presigned photo, only for the teacher's own students. */
+    photoUrl?: string | null;
   };
   parent: {
     id: string;

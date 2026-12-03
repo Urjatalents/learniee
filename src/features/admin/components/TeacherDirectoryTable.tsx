@@ -34,7 +34,7 @@ export default function TeacherDirectoryTable({ teachers }: { teachers: TeacherD
         {
           label: "Teacher",
           block: true,
-          render: (teacher) => <AdminPerson name={teacher.name} meta={teacher.email} />,
+          render: (teacher) => <AdminPerson name={teacher.name} meta={teacher.email} photoUrl={teacher.photoUrl} />,
         },
         {
           label: "Location",

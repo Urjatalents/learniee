@@ -228,9 +228,14 @@ export default function ProfileView() {
       >
         <span
           aria-hidden="true"
-          className="mb-1.5 grid size-[88px] place-items-center rounded-full bg-pd-brand font-heading text-[38px] font-semibold text-white"
+          className="mb-1.5 grid size-[88px] place-items-center overflow-hidden rounded-full bg-pd-brand font-heading text-[38px] font-semibold text-white"
         >
-          {getInitial(profile.firstName)}
+          {profile.photoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={profile.photoUrl} alt="" className="size-full object-cover" />
+          ) : (
+            getInitial(profile.firstName)
+          )}
         </span>
         <h2 className="break-words font-heading text-xl font-semibold text-pd-ink">{fullName}</h2>
         {display && (

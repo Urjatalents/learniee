@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireVerifiedCognitoAuth } from "@/lib/verifiedCognitoAuth";
+import { getTeacherPhotoUrls } from "@/features/shared/server/teacherPhoto.service";
 import { getTeacherRatingSummary } from "@/features/shared/server/review.service";
 
 const PROFILE_SELECT = {
@@ -67,10 +68,12 @@ export async function GET(req: Request) {
     }
 
     const rating = await getTeacherRatingSummary(teacher.id);
+    const photos = await getTeacherPhotoUrls([teacher.id]);
 
     return NextResponse.json({
       teacher: {
         ...shapeTeacher(teacher),
+        photoUrl: photos.get(teacher.id) ?? null,
         averageRating: rating.averageRating,
         reviewCount: rating.totalReviews,
       },

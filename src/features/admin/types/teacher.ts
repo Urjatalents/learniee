@@ -21,6 +21,8 @@ export interface AdminTeacherSummary {
   /** ISO string while an interview is scheduled, else null. */
   interviewScheduledAt: string | null;
   appealCount: number;
+  /** Presigned profile photo, null if none. */
+  photoUrl?: string | null;
 }
 
 export type TeacherApprovalCounts = Record<TeacherApprovalState, number>;

@@ -14,6 +14,7 @@ interface Teacher {
   lastName: string;
   visibleName: string | null;
   email: string;
+  photoUrl?: string | null;
 }
 
 interface TeacherNavbarProps {
@@ -119,8 +120,13 @@ export default function TeacherNavbar({ onLogout }: TeacherNavbarProps) {
             aria-label="Account menu"
             className="flex items-center gap-2 rounded-full p-1 hover:bg-pd-b50"
           >
-            <span className="grid size-9 place-items-center rounded-full bg-pd-b100 font-bold text-pd-brand-d">
-              {teacherInitial}
+            <span className="grid size-9 place-items-center overflow-hidden rounded-full bg-pd-b100 font-bold text-pd-brand-d">
+              {teacher?.photoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={teacher.photoUrl} alt="" className="size-full object-cover" />
+              ) : (
+                teacherInitial
+              )}
             </span>
             <span className="hidden max-w-32 truncate pr-2 text-sm font-bold text-pd-ink sm:block">
               {teacherName || "Teacher"}

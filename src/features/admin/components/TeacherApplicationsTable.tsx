@@ -27,7 +27,7 @@ export default function TeacherApplicationsTable({ teachers, dateLabel }: Props)
     {
       label: "Teacher",
       block: true,
-      render: (teacher) => <AdminPerson name={fullName(teacher)} meta={teacher.email} />,
+      render: (teacher) => <AdminPerson name={fullName(teacher)} meta={teacher.email} photoUrl={teacher.photoUrl} />,
     },
     {
       label: "Location",

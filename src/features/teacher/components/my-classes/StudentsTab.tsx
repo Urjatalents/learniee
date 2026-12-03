@@ -38,7 +38,7 @@ function StudentRow({ e }: { e: TeacherEnrollment }) {
 
   return (
     <Link href={href} className={`${TD_ROW} transition-colors hover:bg-[#faf9fe]`}>
-      <KidAvatar name={name} color={avatarColor(name)} />
+      <KidAvatar name={name} color={avatarColor(name)} photoUrl={e.student.photoUrl} />
       <div className="min-w-0 flex-1 basis-[200px]">
         <b className="block truncate text-sm font-semibold text-pd-ink">{name}</b>
         <small className="block truncate text-xs text-pd-ink3">
