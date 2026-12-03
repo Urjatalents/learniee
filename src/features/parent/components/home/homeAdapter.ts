@@ -103,6 +103,8 @@ export function toHomeData(d: ParentDashboardData): HomeData {
       subject: r.subject,
       teacherName: r.teacherName,
       teacherPhotoUrl: r.teacherPhotoUrl,
+      thumbnailUrl: r.thumbnailUrl,
+      introVideoUrl: r.introVideoUrl,
       rating: r.rating,
       price: r.price,
       kidId: r.studentId,

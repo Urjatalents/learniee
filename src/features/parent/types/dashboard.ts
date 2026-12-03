@@ -103,6 +103,9 @@ export interface DashboardCourseRec {
   teacherName: string;
   /** Presigned teacher profile photo, null if none. */
   teacherPhotoUrl: string | null;
+  /** Presigned course image / hover intro video, null if none. */
+  thumbnailUrl: string | null;
+  introVideoUrl: string | null;
   /** Teacher's average review rating, null = new teacher. */
   rating: number | null;
   price: number;

@@ -11,6 +11,7 @@ import { getDemoJoinWindow } from "@/features/shared/utils/demoWindow";
 import { COUNTED_SESSION_STATUSES } from "@/features/shared/utils/sessionOutcome";
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
 import { isGoogleMeetEnabled } from "@/lib/googleMeet";
+import { createPresignedDownloadUrl } from "@/lib/s3";
 import { daysBetween, dateToCalendarDate, todayInPlatformTz } from "@/lib/platformTime";
 import { prisma } from "@/lib/prisma";
 import type {
@@ -225,6 +226,8 @@ export async function getParentDashboard(
         subject: true,
         grade: true,
         price: true,
+        thumbnailKey: true,
+        introVideoKey: true,
         teacherId: true,
         teacher: { select: { firstName: true, lastName: true, visibleName: true } },
       },
@@ -497,6 +500,8 @@ async function buildRecommendations(
     subject: string | null;
     grade: string | null;
     price: unknown;
+    thumbnailKey: string | null;
+    introVideoKey: string | null;
     teacherId: string;
     teacher: NameParts;
   }[],
@@ -561,6 +566,8 @@ async function buildRecommendations(
           subject: c.subject ?? "",
           teacherName: teacherName(c.teacher),
           teacherPhotoUrl: null,
+          thumbnailUrl: null,
+          introVideoUrl: null,
           rating: rating === null ? null : Math.round(rating * 10) / 10,
           price: Number(c.price ?? 0),
           studentId: kid.id,
@@ -593,8 +600,23 @@ async function buildRecommendations(
     out.map((rec) => teacherByCourse.get(rec.courseId) ?? ""),
   );
 
-  return out.map((rec) => ({
-    ...rec,
-    teacherPhotoUrl: photos.get(teacherByCourse.get(rec.courseId) ?? "") ?? null,
-  }));
+  // Course image + hover video, presigned only for the courses actually shown.
+  const courseById = new Map(courses.map((c) => [c.id, c]));
+
+  return Promise.all(
+    out.map(async (rec) => {
+      const course = courseById.get(rec.courseId);
+
+      return {
+        ...rec,
+        teacherPhotoUrl: photos.get(teacherByCourse.get(rec.courseId) ?? "") ?? null,
+        thumbnailUrl: course?.thumbnailKey
+          ? await createPresignedDownloadUrl(course.thumbnailKey).catch(() => null)
+          : null,
+        introVideoUrl: course?.introVideoKey
+          ? await createPresignedDownloadUrl(course.introVideoKey, 3600).catch(() => null)
+          : null,
+      };
+    }),
+  );
 }

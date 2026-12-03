@@ -80,6 +80,8 @@ export interface HomeRecommendation {
   subject: string;
   teacherName: string;
   teacherPhotoUrl: string | null;
+  thumbnailUrl: string | null;
+  introVideoUrl: string | null;
   rating: number | null;
   price: number;
   kidId: string;
