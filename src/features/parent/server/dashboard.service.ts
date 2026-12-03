@@ -6,6 +6,7 @@ import { getDemoCouponBalance } from "@/features/parent/server/demoCoupon/shared
 import { listPendingDemoSurveys } from "@/features/parent/server/demoFeedback.service";
 import { isRenewalWindowOpen } from "@/features/parent/server/renewal/plan";
 import { getTeacherRatingsByIds } from "@/features/shared/server/review.service";
+import { getTeacherPhotoUrls } from "@/features/shared/server/teacherPhoto.service";
 import { getDemoJoinWindow } from "@/features/shared/utils/demoWindow";
 import { COUNTED_SESSION_STATUSES } from "@/features/shared/utils/sessionOutcome";
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
@@ -196,6 +197,7 @@ export async function getParentDashboard(
         enrollmentId: true,
         studentId: true,
         lastMessageAt: true,
+        teacherId: true,
         teacher: { select: { firstName: true, lastName: true, visibleName: true } },
         course: { select: { subject: true } },
       },
@@ -346,11 +348,14 @@ export async function getParentDashboard(
     dueDate: h.dueDate ? h.dueDate.toISOString() : null,
   }));
 
+  const chatPhotos = await getTeacherPhotoUrls(chatRows.map((c) => c.teacherId));
+
   const chats: DashboardChat[] = chatRows.map((c) => ({
     roomId: c.id,
     enrollmentId: c.enrollmentId,
     studentId: c.studentId,
     teacherName: teacherName(c.teacher),
+    teacherPhotoUrl: chatPhotos.get(c.teacherId) ?? null,
     subject: c.course.subject ?? "",
     lastMessageAt: c.lastMessageAt ? c.lastMessageAt.toISOString() : null,
   }));
@@ -555,6 +560,7 @@ async function buildRecommendations(
           title: c.courseTitle as string,
           subject: c.subject ?? "",
           teacherName: teacherName(c.teacher),
+          teacherPhotoUrl: null,
           rating: rating === null ? null : Math.round(rating * 10) / 10,
           price: Number(c.price ?? 0),
           studentId: kid.id,
@@ -581,5 +587,14 @@ async function buildRecommendations(
     }
   }
 
-  return out;
+  // Photos only for the teachers actually shown.
+  const teacherByCourse = new Map(courses.map((c) => [c.id, c.teacherId]));
+  const photos = await getTeacherPhotoUrls(
+    out.map((rec) => teacherByCourse.get(rec.courseId) ?? ""),
+  );
+
+  return out.map((rec) => ({
+    ...rec,
+    teacherPhotoUrl: photos.get(teacherByCourse.get(rec.courseId) ?? "") ?? null,
+  }));
 }

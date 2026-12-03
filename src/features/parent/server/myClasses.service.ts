@@ -1,4 +1,5 @@
 import "server-only";
+import { getTeacherPhotoUrls } from "@/features/shared/server/teacherPhoto.service";
 
 import { prisma } from "@/lib/prisma";
 import { TeacherFileType, type Prisma } from "@prisma/client";
@@ -180,8 +181,11 @@ export async function getMyClassesForParent(parentId: string, now: Date = new Da
     now,
   );
 
+  const photos = await getTeacherPhotoUrls(enrollments.map((enrollment) => enrollment.teacher.id));
+
   return enrollments.map((enrollment) => ({
     ...enrollment,
+    teacher: { ...enrollment.teacher, photoUrl: photos.get(enrollment.teacher.id) ?? null },
     classSummary: summaries.get(enrollment.id) ?? null,
   }));
 }

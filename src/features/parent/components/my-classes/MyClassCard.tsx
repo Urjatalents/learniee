@@ -64,7 +64,7 @@ export default function MyClassCard({ enrollment }: Props) {
 
       <div className="flex flex-col flex-1 gap-4 p-5">
         <div className="flex items-start gap-3">
-          <ChildAvatar name={teacherName} size="sm" />
+          <ChildAvatar src={enrollment.teacher.photoUrl} name={teacherName} size="sm" />
 
           <div className="min-w-0 flex-1">
             <p className="font-heading font-bold text-gray-800 truncate">

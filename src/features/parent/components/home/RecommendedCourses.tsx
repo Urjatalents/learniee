@@ -53,7 +53,7 @@ export default function RecommendedCourses({
               </h3>
 
               <div className="flex items-center gap-2 text-[13px] font-bold text-pd-ink2">
-                <NeutralAvatar name={rec.teacherName} small />
+                <NeutralAvatar name={rec.teacherName} small photoUrl={rec.teacherPhotoUrl} />
                 <span className="truncate">{rec.teacherName}</span>
               </div>
 

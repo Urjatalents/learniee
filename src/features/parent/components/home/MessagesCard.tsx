@@ -31,7 +31,7 @@ export default function MessagesCard({ data, filter }: { data: HomeData; filter:
                 href="/parent/chat"
                 className="flex w-full items-center gap-3 rounded-xl p-2.5 text-left hover:bg-pd-bg"
               >
-                <NeutralAvatar name={c.teacherName} />
+                <NeutralAvatar name={c.teacherName} photoUrl={c.teacherPhotoUrl} />
                 <span className="flex min-w-0 flex-1 flex-col leading-[1.3]">
                   <b className="truncate text-sm font-semibold">{c.teacherName}</b>
                   <small className="truncate text-xs text-pd-ink3">

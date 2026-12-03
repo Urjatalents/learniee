@@ -35,6 +35,8 @@ export interface ParentEnrollment {
     firstName: string;
     lastName: string;
     visibleName: string | null;
+    /** Presigned profile photo (My Classes list only). */
+    photoUrl?: string | null;
   };
   /** Free-text subject typed at enrollment; the course's own subject is the fallback. */
   subject?: string | null;

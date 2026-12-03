@@ -74,6 +74,8 @@ export interface DashboardChat {
   enrollmentId: string;
   studentId: string;
   teacherName: string;
+  /** Presigned teacher profile photo, null if none. */
+  teacherPhotoUrl: string | null;
   subject: string;
   lastMessageAt: string | null;
 }
@@ -99,6 +101,8 @@ export interface DashboardCourseRec {
   title: string;
   subject: string;
   teacherName: string;
+  /** Presigned teacher profile photo, null if none. */
+  teacherPhotoUrl: string | null;
   /** Teacher's average review rating, null = new teacher. */
   rating: number | null;
   price: number;

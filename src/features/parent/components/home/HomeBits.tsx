@@ -27,14 +27,28 @@ export function KidAvatar({
 }
 
 /** Teacher/neutral avatar (no learner colour). */
-export function NeutralAvatar({ name, small = false }: { name: string; small?: boolean }) {
+export function NeutralAvatar({
+  name,
+  small = false,
+  photoUrl,
+}: {
+  name: string;
+  small?: boolean;
+  /** Presigned profile-photo URL; the initial shows when absent. */
+  photoUrl?: string | null;
+}) {
   return (
     <span
-      className={`grid shrink-0 place-items-center rounded-full bg-[#ebe9f5] font-semibold text-[#4b4575] ${
+      className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-[#ebe9f5] font-semibold text-[#4b4575] ${
         small ? "size-7 text-xs" : "size-8 text-sm"
       }`}
     >
-      {(name || "?")[0]}
+      {photoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={photoUrl} alt="" className="size-full object-cover" />
+      ) : (
+        (name || "?")[0]
+      )}
     </span>
   );
 }

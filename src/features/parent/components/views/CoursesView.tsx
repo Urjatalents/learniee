@@ -73,7 +73,7 @@ function CourseCard({ course, onEnroll }: { course: ParentCourse; onEnroll: () =
         </h3>
 
         <div className="flex min-w-0 items-center gap-2 text-[13px] font-bold text-pd-ink2">
-          <NeutralAvatar name={name} small />
+          <NeutralAvatar name={name} small photoUrl={course.teacher.photoUrl} />
           <span className="truncate">{name}</span>
         </div>
 
