@@ -10,6 +10,7 @@ import NotificationBell from "@/features/shared/components/NotificationBell";
 import { useAutoRefresh } from "@/features/shared/hooks/useAutoRefresh";
 import BrandLogo from "@/features/shared/components/BrandLogo";
 import NavbarSearch from "@/features/shared/components/NavbarSearch";
+import { useCourseSuggestions } from "@/features/parent/hooks/useCourseSuggestions";
 import { getInitial } from "@/lib/initials";
 
 interface Parent {
@@ -94,6 +95,7 @@ export default function ParentNavbar({ onLogout }: ParentNavbarProps) {
         isDefaultTab
         placeholder="Find a course…"
         label="Find a course"
+        useSuggestions={useCourseSuggestions}
       />
 
       <div className="ml-auto flex items-center gap-1">
