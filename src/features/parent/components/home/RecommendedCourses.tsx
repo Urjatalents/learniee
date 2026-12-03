@@ -37,7 +37,11 @@ export default function RecommendedCourses({
             style={{ "--sc": SUBJECT_COLOR[rec.subject] ?? "#5931a2" } as React.CSSProperties}
             className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-pd-line bg-white transition-colors hover:border-pd-line2"
           >
-            <div className="relative flex h-[88px] items-start justify-between overflow-hidden bg-(--sc) p-3.5">
+            <Link
+              href={`/parent/courses/${rec.courseId}`}
+              aria-label={rec.title}
+              className="relative flex h-[88px] items-start justify-between overflow-hidden bg-(--sc) p-3.5"
+            >
               <span className="absolute -bottom-[26px] right-3.5 text-[92px] font-bold leading-none text-white/20">
                 {rec.subject[0] ?? ""}
               </span>
@@ -45,11 +49,16 @@ export default function RecommendedCourses({
                 {rec.subject}
               </Tag>
               <RatingBadge rating={rec.rating} />
-            </div>
+            </Link>
 
-            <div className="flex flex-1 flex-col gap-3 px-[18px] pb-[18px] pt-4">
+            <div className="relative flex flex-1 flex-col gap-3 px-[18px] pb-[18px] pt-4">
               <h3 className="line-clamp-2 font-heading text-[15px] font-semibold leading-[1.4]">
-                {rec.title}
+                <Link
+                  href={`/parent/courses/${rec.courseId}`}
+                  className="after:absolute after:inset-0 after:z-0 hover:text-pd-brand-d"
+                >
+                  {rec.title}
+                </Link>
               </h3>
 
               <div className="flex items-center gap-2 text-[13px] font-bold text-pd-ink2">
@@ -72,7 +81,7 @@ export default function RecommendedCourses({
                   {inr(rec.price)}
                   <small className="text-xs font-bold text-pd-ink3">/session</small>
                 </span>
-                <Link href={rec.href} className={BTN_PRI}>
+                <Link href={rec.href} className={`${BTN_PRI} relative z-10`}>
                   Enroll
                 </Link>
               </div>

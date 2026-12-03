@@ -50,7 +50,9 @@ export default function DemoRow({ booking, meetEnabled, skewMs, nowMs }: Props) 
 
       <div className="min-w-0 flex-1">
         <b className="block truncate text-sm font-medium">
-          {booking.course.courseTitle || "Demo session"}
+          <Link href={`/parent/courses/${booking.course.id}`} className="hover:text-pd-brand-d">
+            {booking.course.courseTitle || "Demo session"}
+          </Link>
         </b>
         <small className="block text-[13px] font-normal text-pd-ink3">
           {teacherName(booking.teacher)} · {kid} ·{" "}
