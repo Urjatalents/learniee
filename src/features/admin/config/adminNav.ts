@@ -13,6 +13,7 @@ import {
   KeyRound,
   Landmark,
   LayoutDashboard,
+  Link2,
   ListChecks,
   MessageCircle,
   Megaphone,
@@ -93,6 +94,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: "Manage users", href: "/admin/users", icon: UserX },
       { label: "Staff accounts", href: "/admin/staff-accounts", icon: Building2 },
       { label: "Account access", href: "/admin/account-access", icon: KeyRound },
+      { label: "Phone & email links", href: "/admin/phone-links", icon: Link2 },
     ],
   },
   {

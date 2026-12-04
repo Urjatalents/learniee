@@ -43,9 +43,15 @@ export const RESOURCE_MAP: Record<string, ResourceRule> = {
   // People
   ParentProfile: {
     scope: "owner",
-    paths: ["/api/parent/profile", "/api/admin/directory/parents", "/api/admin/users", "/api/admin/user-details"],
+    paths: [
+      "/api/parent/profile",
+      "/api/admin/directory/parents",
+      "/api/admin/users",
+      "/api/admin/user-details",
+      "/api/admin/phone-links",
+    ],
   },
-  Admin: { scope: "all", paths: ["/api/admin/profile", "/api/admin/users"] },
+  Admin: { scope: "all", paths: ["/api/admin/profile", "/api/admin/users", "/api/admin/phone-links"] },
   Student: {
     scope: "owner",
     paths: ["/api/parent/students", "/api/admin/user-details", "/api/admin/directory/parents"],
@@ -60,6 +66,7 @@ export const RESOURCE_MAP: Record<string, ResourceRule> = {
       "/api/admin/users",
       "/api/admin/user-details",
       "/api/teacher-profiles",
+      "/api/admin/phone-links",
     ],
   },
   TeacherProfessional: {
@@ -70,8 +77,14 @@ export const RESOURCE_MAP: Record<string, ResourceRule> = {
   TeacherDocuments: { scope: "all", paths: ["/api/teacher/profile", "/api/admin/teachers"] },
   StaffAccount: {
     scope: "all",
-    paths: ["/api/admin/staff-accounts", "/api/admin/account-access", "/api/it/account-access"],
+    paths: [
+      "/api/admin/staff-accounts",
+      "/api/admin/account-access",
+      "/api/it/account-access",
+      "/api/admin/phone-links",
+    ],
   },
+  AccountPhone: { scope: "all", paths: ["/api/admin/phone-links", "/api/admin/account-access"] },
 
   // Courses, demos, enrollments
   Course: {
