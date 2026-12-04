@@ -71,14 +71,18 @@ export default function AdminPhoneLinksPage() {
         ]}
       />
 
-      <AdminSearchBox
-        value={search}
-        onChange={(value) => {
-          setSearch(value);
-          setPage(1);
-        }}
-        placeholder="Search by name, email, phone or role"
-      />
+      {/* A row wrapper: directly in the column stack, the box's 280px flex-basis
+          becomes its height and leaves a large gap above the table. */}
+      <div className="flex">
+        <AdminSearchBox
+          value={search}
+          onChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
+          placeholder="Search by name, email, phone or role"
+        />
+      </div>
 
       <AdminErrorNote>{loadError}</AdminErrorNote>
 

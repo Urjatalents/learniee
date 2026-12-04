@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 
-import { PhoneTakenError, reservePhone } from "@/features/auth/server/accountPhone.service";
+import {
+  PhoneTakenError,
+  releasePhoneForAccountEmail,
+  reservePhone,
+} from "@/features/auth/server/accountPhone.service";
 import { isPhoneHeld } from "@/features/auth/server/signupAvailability.service";
 import { getCognitoUserInfo } from "@/lib/cognitoAdmin";
 import { cognitoErrorResponse, confirmSignUpUser } from "@/lib/cognitoServer";
@@ -38,6 +42,13 @@ export async function POST(req: Request) {
     }
 
     await confirmSignUpUser(email, code);
+
+    // This account is brand new, so any link already stored for its email is a
+    // leftover of an older, deleted account. It would block the new link and
+    // let the old number log in to this account.
+    await releasePhoneForAccountEmail(email).catch((err) =>
+      console.error("Could not remove an old phone link for this email:", err),
+    );
 
     if (phone) {
       try {

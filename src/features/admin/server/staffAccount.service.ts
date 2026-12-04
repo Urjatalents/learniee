@@ -6,6 +6,7 @@ import {
   releasePhoneForAccountEmail,
   reservePhone,
 } from "@/features/auth/server/accountPhone.service";
+import { discardUnfinishedSignup } from "@/features/auth/server/signupAvailability.service";
 import { generateTempPassword } from "@/lib/otp";
 import { normalizePhone } from "@/lib/phone";
 import { sendTempPasswordEmail } from "@/lib/ses";
@@ -33,6 +34,9 @@ export async function createStaffAccount(input: CreateStaffAccountInput) {
   }
 
   const phone = normalizePhone(input.phone) ?? input.phone;
+
+  // A Parent/Teacher sign-up that was never finished does not hold the email.
+  await discardUnfinishedSignup(input.email);
 
   // One phone number per account across every role (also blocks a number a
   // Parent/Teacher already uses). The phone was OTP-verified by the route.

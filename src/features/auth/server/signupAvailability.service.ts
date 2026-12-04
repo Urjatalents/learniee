@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getCognitoUserInfo } from "@/lib/cognitoAdmin";
+import { adminDeleteCognitoUser, getCognitoUserInfo } from "@/lib/cognitoAdmin";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -61,6 +61,16 @@ export async function checkSignupAvailability(
     emailUnconfirmed: Boolean(info && !info.confirmed),
     phoneTaken,
   };
+}
+
+/**
+ * Removes an unfinished sign-up (email code never entered) holding this email,
+ * so staff creation or an email change is not blocked by it. Finished accounts
+ * are never touched.
+ */
+export async function discardUnfinishedSignup(email: string): Promise<void> {
+  const info = await getCognitoUserInfo(email);
+  if (info && !info.confirmed) await adminDeleteCognitoUser(email);
 }
 
 /** Field-level messages for the sign-up form, or null when both are free. */
