@@ -69,6 +69,7 @@ const PUBLIC_AREAS = new Set(["blog-images"]);
  * refuse unauthenticated callers. /auth/session and /auth/change-password stay protected.
  */
 const PUBLIC_ROUTES = new Set([
+  "/auth/check-availability",
   "/auth/confirm",
   "/auth/forgot-password",
   "/auth/login",

@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 
 import {
-  attachCognitoSub,
-  EmailTakenError,
-  PhoneTakenError,
-  releasePhoneForEmail,
-  reservePhone,
-} from "@/features/auth/server/accountPhone.service";
+  availabilityErrors,
+  availabilityMessage,
+  checkSignupAvailability,
+} from "@/features/auth/server/signupAvailability.service";
+import { adminDeleteCognitoUser } from "@/lib/cognitoAdmin";
 import { cognitoErrorResponse, signUpUser } from "@/lib/cognitoServer";
 import { checkVerifiedToken } from "@/lib/otp";
 import { isIndianPhone, normalizePhone, SIGNUP_PHONE_OTP_PURPOSE } from "@/lib/phone";
@@ -16,9 +15,10 @@ import { isIndianPhone, normalizePhone, SIGNUP_PHONE_OTP_PURPOSE } from "@/lib/p
  *
  * Self-registration for Parents and Teachers. An Indian (+91) phone number
  * must first be proven with the SMS OTP (`/api/auth/phone-otp/*`), and the
- * number is then linked to this account for good: no other account can use
- * it. Cognito then emails a verification code (confirmed via
- * `/api/auth/confirm`).
+ * number is linked to the account only once the email code is accepted
+ * (`/api/auth/confirm`). Nothing is reserved before that: an unfinished
+ * sign-up never blocks an email or phone, and its leftover unconfirmed
+ * Cognito user is simply replaced by the next attempt.
  *
  * `role` is whitelisted HERE, on the server. Staff roles (admin / accounts /
  * hr / it) can only be created by an Admin through `cognitoAdmin.ts`.
@@ -76,17 +76,22 @@ export async function POST(req: Request) {
   }
 
   try {
-    await reservePhone({ phone, email, role, verified: needsSmsOtp });
-  } catch (err) {
-    if (err instanceof PhoneTakenError || err instanceof EmailTakenError) {
-      return NextResponse.json({ error: err.message }, { status: 409 });
+    // Email AND phone are checked together; both problems are reported at once.
+    const availability = await checkSignupAvailability(email, phone);
+    const fieldErrors = availabilityErrors(availability);
+    if (fieldErrors) {
+      return NextResponse.json(
+        { error: availabilityMessage(fieldErrors), fieldErrors },
+        { status: 409 },
+      );
     }
-    console.error("Phone reservation failed:", err);
-    return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
-  }
 
-  try {
-    const { userSub } = await signUpUser({
+    // An abandoned, unconfirmed sign-up with this email: replace it.
+    if (availability.emailUnconfirmed) {
+      await adminDeleteCognitoUser(email);
+    }
+
+    await signUpUser({
       email,
       password,
       attributes: {
@@ -97,18 +102,8 @@ export async function POST(req: Request) {
       },
     });
 
-    if (userSub) {
-      await attachCognitoSub(email, userSub).catch((e) =>
-        console.error("Could not store the Cognito sub on AccountPhone:", e),
-      );
-    }
-
     return NextResponse.json({ success: true });
   } catch (err) {
-    // Cognito refused (email exists, weak password...): free the number again.
-    await releasePhoneForEmail(email).catch((e) =>
-      console.error("Could not release the phone reservation:", e),
-    );
     return cognitoErrorResponse(err);
   }
 }

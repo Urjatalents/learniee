@@ -1,6 +1,7 @@
 import {
   CognitoIdentityProviderClient,
   AdminDeleteUserCommand,
+  AdminGetUserCommand,
   AdminCreateUserCommand,
   AdminSetUserPasswordCommand,
   AdminUpdateUserAttributesCommand,
@@ -169,4 +170,36 @@ export async function adminUpdateAccountContact({
       UserAttributes,
     }),
   );
+}
+
+
+export interface CognitoUserInfo {
+  /** False while the sign-up email code has not been entered yet (an abandoned or in-progress sign-up). */
+  confirmed: boolean;
+  sub: string | null;
+  phone: string | null;
+  role: string | null;
+}
+
+/**
+ * Looks a login up by email. Returns null when no such user exists.
+ * Needs the IAM permission `cognito-idp:AdminGetUser`.
+ */
+export async function getCognitoUserInfo(email: string): Promise<CognitoUserInfo | null> {
+  try {
+    const res = await client.send(
+      new AdminGetUserCommand({ UserPoolId: USER_POOL_ID, Username: email }),
+    );
+    const attr = (name: string) => res.UserAttributes?.find((a) => a.Name === name)?.Value ?? null;
+
+    return {
+      confirmed: res.UserStatus !== "UNCONFIRMED",
+      sub: attr("sub"),
+      phone: attr("phone_number"),
+      role: attr("custom:role"),
+    };
+  } catch (err) {
+    if (err instanceof UserNotFoundException) return null;
+    throw err;
+  }
 }

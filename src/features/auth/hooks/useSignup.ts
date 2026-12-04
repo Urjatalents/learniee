@@ -155,11 +155,24 @@ export function useSignup() {
     }
   }
 
+  /** Shows "email already used" / "phone already used" under the right fields. */
+  function applyServerErrors(error: string, data: Record<string, unknown>) {
+    const fieldErrors = data.fieldErrors as { email?: string; phone?: string } | undefined;
+
+    if (fieldErrors) {
+      setErrors((prev) => ({ ...prev, ...fieldErrors }));
+      setSubmitError("");
+      return;
+    }
+
+    setSubmitError(error);
+  }
+
   /** Creates the account (Cognito then emails the verification code). */
   async function createAccount(phoneVerifiedToken?: string): Promise<boolean> {
     setSendingOtp(true);
 
-    const error = await postAuth("/api/auth/signup", {
+    const { error, data } = await postAuthJson("/api/auth/signup", {
       email: form.email.trim(),
       password: form.password,
       firstName: form.firstName.trim(),
@@ -172,7 +185,7 @@ export function useSignup() {
     setSendingOtp(false);
 
     if (error) {
-      setSubmitError(error);
+      applyServerErrors(error, data);
       return false;
     }
 
@@ -185,12 +198,13 @@ export function useSignup() {
 
     const { error, data } = await postAuthJson("/api/auth/phone-otp/send", {
       phone: form.phone,
+      email: form.email.trim(),
     });
 
     setSendingPhoneOtp(false);
 
     if (error || typeof data.challengeToken !== "string") {
-      setSubmitError(error ?? "Could not send the OTP. Please try again.");
+      applyServerErrors(error ?? "Could not send the OTP. Please try again.", data);
       return;
     }
 
@@ -206,6 +220,19 @@ export function useSignup() {
 
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
+      return;
+    }
+
+    // Check email AND phone together first, before any OTP is sent or account made.
+    setSendingOtp(true);
+    const availability = await postAuthJson("/api/auth/check-availability", {
+      email: form.email.trim(),
+      phone: form.phone,
+    });
+    setSendingOtp(false);
+
+    if (availability.error) {
+      applyServerErrors(availability.error, availability.data);
       return;
     }
 

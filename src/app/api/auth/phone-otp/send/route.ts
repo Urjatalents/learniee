@@ -1,21 +1,29 @@
 import { NextResponse } from "next/server";
 
-import { isPhoneTaken } from "@/features/auth/server/accountPhone.service";
+import {
+  availabilityErrors,
+  availabilityMessage,
+  checkSignupAvailability,
+} from "@/features/auth/server/signupAvailability.service";
 import { sendOtpSms } from "@/lib/fast2sms";
 import { generateOtpCode, signOtpChallenge } from "@/lib/otp";
 import { isIndianPhone, normalizePhone, SIGNUP_PHONE_OTP_PURPOSE } from "@/lib/phone";
 import { allowRequest, clientIp } from "@/lib/rateLimit";
 
 /**
- * POST { phone } - texts a 6-digit code (Fast2SMS) to a phone number that is
- * not yet linked to any account. Answers `{ challengeToken }`; the code
+ * POST { phone, email } - texts a 6-digit code (Fast2SMS), but only if neither
+ * the phone nor the email already belongs to an account. Answers `{ challengeToken }`; the code
  * itself is never returned. Indian (+91) numbers only - Fast2SMS cannot
  * reach other countries.
  */
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const phone = typeof body?.phone === "string" ? normalizePhone(body.phone) : null;
+  const email = typeof body?.email === "string" ? body.email.trim() : "";
 
+  if (!email) {
+    return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
+  }
   if (!phone) {
     return NextResponse.json({ error: "Enter a valid phone number." }, { status: 400 });
   }
@@ -38,9 +46,10 @@ export async function POST(req: Request) {
   }
 
   try {
-    if (await isPhoneTaken(phone)) {
+    const fieldErrors = availabilityErrors(await checkSignupAvailability(email, phone));
+    if (fieldErrors) {
       return NextResponse.json(
-        { error: "This phone number is already linked to another account." },
+        { error: availabilityMessage(fieldErrors), fieldErrors },
         { status: 409 },
       );
     }

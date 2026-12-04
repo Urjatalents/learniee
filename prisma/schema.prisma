@@ -2687,8 +2687,9 @@ model CommunityPollVote {
 /// number: the number is unique across ALL roles, and login by phone resolves
 /// it to `email` (the Cognito username). `verified` = proven by SMS OTP
 /// (Fast2SMS only reaches +91 numbers, so other numbers stay false).
-/// `confirmedAt` = the sign-up email code was accepted; an unconfirmed row
-/// older than 24 h no longer blocks the number.
+/// A row exists only for a COMPLETE account (`confirmedAt` = sign-up email code
+/// accepted); an unfinished sign-up holds no number. Only `verified` numbers
+/// can be used to log in.
 model AccountPhone {
   id          String    @id @default(uuid())
   phone       String    @unique
