@@ -1,6 +1,13 @@
 import { prisma } from "@/lib/prisma";
 import { adminCreateStaffCognitoUser, adminDeleteCognitoUser } from "@/lib/cognitoAdmin";
+import {
+  attachCognitoSub,
+  PhoneTakenError,
+  releasePhoneForAccountEmail,
+  reservePhone,
+} from "@/features/auth/server/accountPhone.service";
 import { generateTempPassword } from "@/lib/otp";
+import { normalizePhone } from "@/lib/phone";
 import { sendTempPasswordEmail } from "@/lib/ses";
 import type { StaffRole } from "@prisma/client";
 
@@ -25,19 +32,45 @@ export async function createStaffAccount(input: CreateStaffAccountInput) {
     throw new Error("A staff account with this email already exists.");
   }
 
+  const phone = normalizePhone(input.phone) ?? input.phone;
+
+  // One phone number per account across every role (also blocks a number a
+  // Parent/Teacher already uses). The phone was OTP-verified by the route.
+  try {
+    await reservePhone({
+      phone,
+      email: input.email,
+      role: input.role.toLowerCase(),
+      verified: true,
+      confirmed: true,
+    });
+  } catch (err) {
+    if (err instanceof PhoneTakenError) throw err;
+    throw new Error("A staff account or user with this email or phone number already exists.");
+  }
+
   const tempPassword = generateTempPassword();
 
   const cognitoRole: "hr" | "accounts" | "it" =
     input.role === "HR" ? "hr" : input.role === "IT" ? "it" : "accounts";
 
-  const { cognitoSub } = await adminCreateStaffCognitoUser({
-    email: input.email,
-    firstName: input.firstName,
-    lastName: input.lastName,
-    phone: input.phone,
-    role: cognitoRole,
-    tempPassword,
-  });
+  let cognitoSub: string;
+  try {
+    ({ cognitoSub } = await adminCreateStaffCognitoUser({
+      email: input.email,
+      firstName: input.firstName,
+      lastName: input.lastName,
+      phone,
+      role: cognitoRole,
+      tempPassword,
+    }));
+  } catch (err) {
+    await releasePhoneForAccountEmail(input.email).catch(() => undefined);
+    throw err;
+  }
+  await attachCognitoSub(input.email, cognitoSub).catch((e) =>
+    console.error("Could not store the Cognito sub on AccountPhone:", e),
+  );
 
   try {
     const account = await prisma.staffAccount.create({
@@ -47,7 +80,7 @@ export async function createStaffAccount(input: CreateStaffAccountInput) {
         firstName: input.firstName,
         lastName: input.lastName,
         email: input.email,
-        phone: input.phone,
+        phone,
         createdById: input.createdById,
       },
     });

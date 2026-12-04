@@ -5,7 +5,10 @@ import {
   AdminSetUserPasswordCommand,
   AdminUpdateUserAttributesCommand,
   UsernameExistsException,
+  UserNotFoundException,
 } from "@aws-sdk/client-cognito-identity-provider";
+
+import { releasePhoneForSub } from "@/features/auth/server/accountPhone.service";
 
 const client = new CognitoIdentityProviderClient({
   region: process.env.AWS_REGION,
@@ -14,8 +17,21 @@ const client = new CognitoIdentityProviderClient({
 const USER_POOL_ID = process.env.COGNITO_USER_POOL_ID!;
 
 export async function adminDeleteCognitoUser(username: string) {
-  await client.send(
-    new AdminDeleteUserCommand({ UserPoolId: USER_POOL_ID, Username: username })
+  try {
+    await client.send(
+      new AdminDeleteUserCommand({ UserPoolId: USER_POOL_ID, Username: username })
+    );
+  } catch (err) {
+    // A login that is already gone still frees its phone number below;
+    // any other failure leaves the account (and its number) in place.
+    if (!(err instanceof UserNotFoundException)) throw err;
+    await releasePhoneForSub(username).catch(() => undefined);
+    throw err;
+  }
+
+  // The account is gone: its phone number can be used by someone else again.
+  await releasePhoneForSub(username).catch((e) =>
+    console.error("Could not release the phone number of a deleted account:", e),
   );
 }
 

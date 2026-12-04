@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { markPhoneConfirmed } from "@/features/auth/server/accountPhone.service";
 import { cognitoErrorResponse, confirmSignUpUser } from "@/lib/cognitoServer";
 
 /** POST { email, code } - confirms the email with the code Cognito sent at sign-up. */
@@ -14,6 +15,9 @@ export async function POST(req: Request) {
 
   try {
     await confirmSignUpUser(email, code);
+    await markPhoneConfirmed(email).catch((e) =>
+      console.error("Could not mark the phone as confirmed:", e),
+    );
     return NextResponse.json({ success: true });
   } catch (err) {
     return cognitoErrorResponse(err);

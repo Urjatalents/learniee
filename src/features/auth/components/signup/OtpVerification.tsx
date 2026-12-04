@@ -5,7 +5,10 @@ import {
 } from "@/features/auth/components/shared/authStyles";
 
 interface OtpVerificationProps {
+  /** Where the code was sent: an email address or a phone number. */
   email: string;
+  /** Which channel the code went to (default: email). */
+  kind?: "email" | "phone";
   otp: string;
   otpError: string;
   verifying: boolean;
@@ -20,6 +23,7 @@ interface OtpVerificationProps {
 
 export default function OtpVerification({
   email,
+  kind = "email",
   otp,
   otpError,
   verifying,
@@ -33,7 +37,7 @@ export default function OtpVerification({
     return (
       <div className="space-y-2 pt-1">
         <p className="text-center text-sm font-bold text-[#1f8f55]">
-          Email verified successfully.
+          {kind === "phone" ? "Phone verified successfully." : "Email verified successfully."}
         </p>
       </div>
     );
@@ -42,7 +46,9 @@ export default function OtpVerification({
   return (
     <div className="space-y-3 pt-1">
       <p className="text-xs text-[#6f6a82]">
-        We emailed a verification code to {email}
+        {kind === "phone"
+          ? `We texted a verification code to ${email}`
+          : `We emailed a verification code to ${email}`}
       </p>
 
       <AuthField

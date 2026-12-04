@@ -2682,3 +2682,21 @@ model CommunityPollVote {
   @@index([pollId, parentId])
   @@index([parentId])
 }
+
+/// Phone login + uniqueness (Dec 2026). One row per account that has a phone
+/// number: the number is unique across ALL roles, and login by phone resolves
+/// it to `email` (the Cognito username). `verified` = proven by SMS OTP
+/// (Fast2SMS only reaches +91 numbers, so other numbers stay false).
+/// `confirmedAt` = the sign-up email code was accepted; an unconfirmed row
+/// older than 24 h no longer blocks the number.
+model AccountPhone {
+  id          String    @id @default(uuid())
+  phone       String    @unique
+  email       String    @unique
+  cognitoSub  String?   @unique
+  role        String
+  verified    Boolean   @default(false)
+  confirmedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}

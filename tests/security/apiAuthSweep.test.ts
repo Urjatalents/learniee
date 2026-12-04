@@ -74,6 +74,8 @@ const PUBLIC_ROUTES = new Set([
   "/auth/login",
   "/auth/logout",
   "/auth/new-password",
+  "/auth/phone-otp/send",
+  "/auth/phone-otp/verify",
   "/auth/resend-code",
   "/auth/reset-password",
   "/auth/signup",

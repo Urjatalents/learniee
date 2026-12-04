@@ -72,10 +72,10 @@ export async function signUpUser(input: {
   email: string;
   password: string;
   attributes: Record<string, string>;
-}): Promise<void> {
+}): Promise<{ userSub: string | null }> {
   const { clientId } = requireCognitoConfig();
 
-  await getClient().send(
+  const res = await getClient().send(
     new SignUpCommand({
       ClientId: clientId,
       SecretHash: await secretHashFor(input.email),
@@ -87,6 +87,8 @@ export async function signUpUser(input: {
       ],
     }),
   );
+
+  return { userSub: res.UserSub ?? null };
 }
 
 export async function confirmSignUpUser(email: string, code: string): Promise<void> {

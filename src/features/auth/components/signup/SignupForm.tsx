@@ -24,6 +24,7 @@ export default function SignupForm() {
     errors,
     submitError,
     otpError,
+    phoneOtpError,
 
     showPassword,
     showConfirmPassword,
@@ -32,6 +33,12 @@ export default function SignupForm() {
     sendingOtp,
     verifying,
     verified,
+
+    phoneOtpSent,
+    sendingPhoneOtp,
+    verifyingPhone,
+    handleResendPhoneOtp,
+    handleVerifyPhoneOtp,
 
     updateField,
     handleSendOtp,
@@ -47,8 +54,8 @@ export default function SignupForm() {
   const { signalError, signalSuccess } = useAuthStage();
   const hasFieldError = Object.values(errors).some(Boolean);
   useEffect(() => {
-    if (submitError || otpError || hasFieldError) signalError();
-  }, [submitError, otpError, hasFieldError, signalError]);
+    if (submitError || otpError || phoneOtpError || hasFieldError) signalError();
+  }, [submitError, otpError, phoneOtpError, hasFieldError, signalError]);
   useEffect(() => {
     if (verified) signalSuccess();
   }, [verified, signalSuccess]);
@@ -70,7 +77,7 @@ export default function SignupForm() {
         <RoleSelector
           role={form.role}
           onChange={(role) => updateField("role", role)}
-          disabled={otpSent}
+          disabled={otpSent || phoneOtpSent}
         />
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
@@ -78,7 +85,7 @@ export default function SignupForm() {
             placeholder="First name"
             value={form.firstName}
             onChange={(e) => updateField("firstName", e.target.value)}
-            disabled={otpSent}
+            disabled={otpSent || phoneOtpSent}
             error={errors.firstName}
             autoComplete="given-name"
           />
@@ -87,7 +94,7 @@ export default function SignupForm() {
             placeholder="Last name"
             value={form.lastName}
             onChange={(e) => updateField("lastName", e.target.value)}
-            disabled={otpSent}
+            disabled={otpSent || phoneOtpSent}
             error={errors.lastName}
             autoComplete="family-name"
           />
@@ -98,7 +105,7 @@ export default function SignupForm() {
           placeholder="Email"
           value={form.email}
           onChange={(e) => updateField("email", e.target.value)}
-          disabled={otpSent}
+          disabled={otpSent || phoneOtpSent}
           error={errors.email}
           autoComplete="email"
         />
@@ -118,7 +125,7 @@ export default function SignupForm() {
             onChange={(e) => updateField("password", e.target.value)}
             showPassword={showPassword}
             onToggle={() => setShowPassword((value) => !value)}
-            disabled={otpSent}
+            disabled={otpSent || phoneOtpSent}
             error={errors.password}
           />
 
@@ -128,7 +135,7 @@ export default function SignupForm() {
             onChange={(e) => updateField("confirmPassword", e.target.value)}
             showPassword={showConfirmPassword}
             onToggle={() => setShowConfirmPassword((value) => !value)}
-            disabled={otpSent}
+            disabled={otpSent || phoneOtpSent}
             error={errors.confirmPassword}
           />
         </div>
@@ -137,7 +144,7 @@ export default function SignupForm() {
           <TeacherConfirmationCheckbox
             checked={form.confirmedTeacherRole}
             onChange={(value) => updateField("confirmedTeacherRole", value)}
-            disabled={otpSent}
+            disabled={otpSent || phoneOtpSent}
             error={errors.confirmedTeacherRole}
           />
         )}
@@ -145,7 +152,7 @@ export default function SignupForm() {
         <TermsCheckbox
           checked={form.acceptedTerms}
           onChange={(value) => updateField("acceptedTerms", value)}
-          disabled={otpSent}
+          disabled={otpSent || phoneOtpSent}
           error={errors.acceptedTerms}
         />
 
@@ -153,15 +160,30 @@ export default function SignupForm() {
           {submitError}
         </p>
 
-        {!otpSent && (
+        {!otpSent && !phoneOtpSent && (
           <button
             type="button"
             onClick={handleSendOtp}
-            disabled={sendingOtp}
+            disabled={sendingOtp || sendingPhoneOtp}
             className={AUTH_BTN_MAIN}
           >
-            {sendingOtp ? "Sending..." : "Send OTP"}
+            {sendingOtp || sendingPhoneOtp ? "Sending..." : "Send OTP"}
           </button>
+        )}
+
+        {phoneOtpSent && !otpSent && (
+          <OtpVerification
+            kind="phone"
+            email={form.phone}
+            otp={form.phoneOtp}
+            otpError={phoneOtpError}
+            verifying={verifyingPhone}
+            sendingOtp={sendingPhoneOtp}
+            verified={false}
+            onOtpChange={(e) => updateField("phoneOtp", e.target.value)}
+            onVerify={handleVerifyPhoneOtp}
+            onResend={handleResendPhoneOtp}
+          />
         )}
 
         {otpSent && (

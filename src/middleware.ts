@@ -31,6 +31,7 @@ const API_PREFIXES_TO_SKIP = [
   "/api/auth/signup",
   "/api/auth/confirm",
   "/api/auth/resend-code",
+  "/api/auth/phone-otp/",
   "/api/auth/forgot-password",
   "/api/auth/reset-password",
   "/api/auth/logout",

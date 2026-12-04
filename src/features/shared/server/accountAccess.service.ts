@@ -5,6 +5,7 @@ import { StaffRole } from "@prisma/client";
 import { ActivityAction, ActivityActorRole } from "@prisma/client";
 import { NotificationRecipientRole, NotificationType } from "@prisma/client";
 import { adminSetAccountPassword, adminUpdateAccountContact } from "@/lib/cognitoAdmin";
+import { isPhoneTaken, syncAccountContact } from "@/features/auth/server/accountPhone.service";
 import { logActivity } from "./activityLog.service";
 import { createNotification } from "./notification.service";
 
@@ -230,6 +231,10 @@ export async function updateAccountAccess(
     }
   }
 
+  if (input.newPhone && (await isPhoneTaken(input.newPhone, targetEmail))) {
+    throw new AccountAccessError("That phone number is already linked to another account.", 409);
+  }
+
   if (input.newPassword) {
     await adminSetAccountPassword({
       cognitoUsername: account.cognitoUsername,
@@ -248,6 +253,14 @@ export async function updateAccountAccess(
     // Cognito failure never leaves the DB and Cognito disagreeing on
     // the account's email/phone.
     await updateAccountContactInDb(targetRole, account.id, input.newEmail, input.newPhone);
+    // Keep phone login and the one-number-per-account rule in step.
+    await syncAccountContact({
+      oldEmail: targetEmail,
+      newEmail: input.newEmail,
+      newPhone: input.newPhone,
+      role: targetRole,
+      cognitoSub: account.cognitoUsername,
+    });
   }
 
   await logActivity({

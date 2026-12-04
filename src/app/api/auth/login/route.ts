@@ -6,10 +6,17 @@ import {
   setChallengeCookie,
   setSessionCookies,
 } from "@/lib/authCookies";
+import { findEmailByPhone } from "@/features/auth/server/accountPhone.service";
 import { cognitoErrorResponse, loginWithPassword } from "@/lib/cognitoServer";
+import { looksLikePhone, normalizePhone } from "@/lib/phone";
 
 /**
- * POST { email, password }
+ * POST { identifier, password }   (`email` still accepted as the old name)
+ *
+ * `identifier` is an email address or the phone number linked to the account.
+ * A phone number is looked up to the account's email, which is Cognito's
+ * username; an unknown phone answers the same "Incorrect email or password"
+ * as a wrong password, so numbers cannot be probed.
  *
  * Signs in with Cognito on the server (app client secret) and stores the
  * tokens in httpOnly cookies. Answers `{ success: true, role }`, or
@@ -19,11 +26,16 @@ import { cognitoErrorResponse, loginWithPassword } from "@/lib/cognitoServer";
  */
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
-  const email = typeof body?.email === "string" ? body.email.trim() : "";
+  const identifier =
+    typeof body?.identifier === "string"
+      ? body.identifier.trim()
+      : typeof body?.email === "string"
+        ? body.email.trim()
+        : "";
   const password = typeof body?.password === "string" ? body.password : "";
 
-  if (!email) {
-    return NextResponse.json({ error: "Email is required." }, { status: 400 });
+  if (!identifier) {
+    return NextResponse.json({ error: "Email or phone number is required." }, { status: 400 });
   }
 
   if (!password) {
@@ -31,6 +43,17 @@ export async function POST(req: Request) {
   }
 
   try {
+    let email = identifier;
+
+    if (looksLikePhone(identifier)) {
+      const phone = normalizePhone(identifier);
+      const linkedEmail = phone ? await findEmailByPhone(phone) : null;
+      if (!linkedEmail) {
+        return NextResponse.json({ error: "Incorrect email or password." }, { status: 401 });
+      }
+      email = linkedEmail;
+    }
+
     const result = await loginWithPassword(email, password);
 
     if (result.kind === "newPasswordRequired") {

@@ -111,14 +111,14 @@ export default function LoginForm() {
       </p>
 
       <form onSubmit={handleLogin} className="flex flex-col gap-3.5" noValidate>
-        {/* Email */}
+        {/* Email or phone number */}
         <LoginInput
-          type="email"
-          placeholder="Email"
+          type="text"
+          placeholder="Email or phone number"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           disabled={loading}
-          autoComplete="email"
+          autoComplete="username"
         />
 
         {/* Password */}

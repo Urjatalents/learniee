@@ -17,6 +17,7 @@ export function useSignup() {
     email: "",
     phone: "",
     otp: "",
+    phoneOtp: "",
     password: "",
     confirmPassword: "",
     confirmedTeacherRole: false,
@@ -25,6 +26,7 @@ export function useSignup() {
   const [errors, setErrors] = useState<SignupFormErrors>({});
   const [submitError, setSubmitError] = useState("");
   const [otpError, setOtpError] = useState("");
+  const [phoneOtpError, setPhoneOtpError] = useState("");
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -33,6 +35,16 @@ export function useSignup() {
   const [sendingOtp, setSendingOtp] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [verified, setVerified] = useState(false);
+
+  // SMS (phone) OTP step - Indian numbers only; it runs before the account is
+  // created, then the existing email-code step follows.
+  const [phoneOtpSent, setPhoneOtpSent] = useState(false);
+  const [sendingPhoneOtp, setSendingPhoneOtp] = useState(false);
+  const [verifyingPhone, setVerifyingPhone] = useState(false);
+  const [phoneChallenge, setPhoneChallenge] = useState("");
+  // A verified phone stays valid for 15 minutes, so a failed account creation
+  // (e.g. email already used) can be retried without another SMS.
+  const [phoneProof, setPhoneProof] = useState<{ phone: string; token: string } | null>(null);
 
   function updateField<K extends keyof SignupFormData>(
     key: K,
@@ -120,16 +132,31 @@ export function useSignup() {
     }
   }
 
-  async function handleSendOtp() {
-    setSubmitError("");
-    setOtpError("");
-    const validationErrors = validateForm();
+  /** Like postAuth, but also returns the JSON body on success. */
+  async function postAuthJson(
+    path: string,
+    payload: Record<string, unknown>,
+  ): Promise<{ error: string | null; data: Record<string, unknown> }> {
+    try {
+      const res = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
 
-    if (Object.keys(validationErrors).length > 0) {
-      setErrors(validationErrors);
-      return;
+      if (res.ok) return { error: null, data };
+      return { error: data.error || "Something went wrong. Please try again.", data };
+    } catch {
+      return {
+        error: "Network error. Please check your connection and try again.",
+        data: {},
+      };
     }
+  }
 
+  /** Creates the account (Cognito then emails the verification code). */
+  async function createAccount(phoneVerifiedToken?: string): Promise<boolean> {
     setSendingOtp(true);
 
     const error = await postAuth("/api/auth/signup", {
@@ -139,16 +166,100 @@ export function useSignup() {
       lastName: form.lastName.trim(),
       phone: form.phone,
       role: form.role,
+      phoneVerifiedToken,
     });
 
     setSendingOtp(false);
 
     if (error) {
       setSubmitError(error);
-      return;
+      return false;
     }
 
     setOtpSent(true);
+    return true;
+  }
+
+  async function sendPhoneOtp(): Promise<void> {
+    setSendingPhoneOtp(true);
+
+    const { error, data } = await postAuthJson("/api/auth/phone-otp/send", {
+      phone: form.phone,
+    });
+
+    setSendingPhoneOtp(false);
+
+    if (error || typeof data.challengeToken !== "string") {
+      setSubmitError(error ?? "Could not send the OTP. Please try again.");
+      return;
+    }
+
+    setPhoneChallenge(data.challengeToken);
+    setPhoneOtpSent(true);
+  }
+
+  async function handleSendOtp() {
+    setSubmitError("");
+    setOtpError("");
+    setPhoneOtpError("");
+    const validationErrors = validateForm();
+
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+
+    // Only +91 numbers can be texted (Fast2SMS); other countries go straight on.
+    if (!form.phone.startsWith("+91")) {
+      await createAccount();
+      return;
+    }
+
+    // Phone already verified a moment ago: don't text again, just retry.
+    if (phoneProof && phoneProof.phone === form.phone) {
+      await createAccount(phoneProof.token);
+      return;
+    }
+
+    await sendPhoneOtp();
+  }
+
+  async function handleResendPhoneOtp() {
+    setPhoneOtpError("");
+    setSubmitError("");
+    await sendPhoneOtp();
+  }
+
+  async function handleVerifyPhoneOtp() {
+    setPhoneOtpError("");
+    setSubmitError("");
+
+    if (!form.phoneOtp.trim()) {
+      setPhoneOtpError("Enter the code sent to your phone");
+      return;
+    }
+
+    setVerifyingPhone(true);
+
+    const { error, data } = await postAuthJson("/api/auth/phone-otp/verify", {
+      challengeToken: phoneChallenge,
+      code: form.phoneOtp.trim(),
+    });
+
+    if (error || typeof data.verifiedToken !== "string") {
+      setVerifyingPhone(false);
+      setPhoneOtpError(error ?? "Could not verify the code. Please try again.");
+      return;
+    }
+
+    const token = data.verifiedToken;
+    setPhoneProof({ phone: form.phone, token });
+
+    // On success the email-code step takes over; on failure the form unlocks so
+    // it can be fixed and retried (the verified phone is remembered above).
+    await createAccount(token);
+    setVerifyingPhone(false);
+    setPhoneOtpSent(false);
   }
 
   async function handleResendOtp() {
@@ -200,6 +311,7 @@ export function useSignup() {
 
     submitError,
     otpError,
+    phoneOtpError,
 
     showPassword,
     showConfirmPassword,
@@ -208,6 +320,12 @@ export function useSignup() {
     sendingOtp,
     verifying,
     verified,
+
+    phoneOtpSent,
+    sendingPhoneOtp,
+    verifyingPhone,
+    handleResendPhoneOtp,
+    handleVerifyPhoneOtp,
 
     updateField,
     handleSendOtp,

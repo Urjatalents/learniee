@@ -7,6 +7,7 @@ export interface SignupFormData {
   email: string;
   phone: string;
   otp: string;
+  phoneOtp: string;
   password: string;
   confirmPassword: string;
   confirmedTeacherRole: boolean;
