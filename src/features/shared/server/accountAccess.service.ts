@@ -5,7 +5,8 @@ import { StaffRole } from "@prisma/client";
 import { ActivityAction, ActivityActorRole } from "@prisma/client";
 import { NotificationRecipientRole, NotificationType } from "@prisma/client";
 import { adminSetAccountPassword, adminUpdateAccountContact } from "@/lib/cognitoAdmin";
-import { isPhoneTaken, syncAccountContact } from "@/features/auth/server/accountPhone.service";
+import { syncAccountContact } from "@/features/auth/server/accountPhone.service";
+import { isPhoneHeld } from "@/features/auth/server/signupAvailability.service";
 import { logActivity } from "./activityLog.service";
 import { createNotification } from "./notification.service";
 
@@ -231,7 +232,7 @@ export async function updateAccountAccess(
     }
   }
 
-  if (input.newPhone && (await isPhoneTaken(input.newPhone, targetEmail))) {
+  if (input.newPhone && (await isPhoneHeld(input.newPhone, targetEmail))) {
     throw new AccountAccessError("That phone number is already linked to another account.", 409);
   }
 

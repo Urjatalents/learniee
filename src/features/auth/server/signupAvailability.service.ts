@@ -1,8 +1,43 @@
 import "server-only";
 
 import { getCognitoUserInfo } from "@/lib/cognitoAdmin";
+import { prisma } from "@/lib/prisma";
 
-import { isPhoneTaken } from "./accountPhone.service";
+/**
+ * Does a finished, working account hold this phone number? A link only counts
+ * while the account it points at still exists in Cognito and has finished
+ * sign-up. A link left behind by an account that was never completed, was
+ * deleted outside the app, or by an older version of sign-up is removed here,
+ * so a number is never blocked by an account that cannot log in.
+ * If Cognito cannot be reached the number stays held (safe default).
+ */
+export async function isPhoneHeld(phone: string, exceptEmail?: string): Promise<boolean> {
+  const row = await prisma.accountPhone.findUnique({ where: { phone } });
+  if (!row) return false;
+
+  if (!row.confirmedAt) {
+    await prisma.accountPhone.deleteMany({ where: { id: row.id } });
+
+    return false;
+  }
+  if (exceptEmail && row.email.toLowerCase() === exceptEmail.toLowerCase()) return false;
+
+  try {
+    const info =
+      (await getCognitoUserInfo(row.email)) ??
+      (row.cognitoSub ? await getCognitoUserInfo(row.cognitoSub) : null);
+    if (info?.confirmed) return true;
+  } catch (err) {
+    console.error("Could not check the account holding a phone number:", err);
+
+    return true;
+  }
+
+  // No working account behind this link: free the number.
+  await prisma.accountPhone.deleteMany({ where: { id: row.id } });
+
+  return false;
+}
 
 export interface SignupAvailability {
   emailTaken: boolean;
@@ -19,7 +54,7 @@ export async function checkSignupAvailability(
   email: string,
   phone: string,
 ): Promise<SignupAvailability> {
-  const [info, phoneTaken] = await Promise.all([getCognitoUserInfo(email), isPhoneTaken(phone)]);
+  const [info, phoneTaken] = await Promise.all([getCognitoUserInfo(email), isPhoneHeld(phone)]);
 
   return {
     emailTaken: Boolean(info?.confirmed),

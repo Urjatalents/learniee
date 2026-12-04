@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
 
-import {
-  isPhoneTaken,
-  PhoneTakenError,
-  reservePhone,
-} from "@/features/auth/server/accountPhone.service";
+import { PhoneTakenError, reservePhone } from "@/features/auth/server/accountPhone.service";
+import { isPhoneHeld } from "@/features/auth/server/signupAvailability.service";
 import { getCognitoUserInfo } from "@/lib/cognitoAdmin";
 import { cognitoErrorResponse, confirmSignUpUser } from "@/lib/cognitoServer";
 import { isIndianPhone, PHONE_E164 } from "@/lib/phone";
@@ -29,7 +26,7 @@ export async function POST(req: Request) {
     const phone = info?.phone && PHONE_E164.test(info.phone) ? info.phone : null;
 
     // Someone else finished with this number first: stop before confirming.
-    if (phone && (await isPhoneTaken(phone, email))) {
+    if (phone && (await isPhoneHeld(phone, email))) {
       return NextResponse.json(
         {
           error:

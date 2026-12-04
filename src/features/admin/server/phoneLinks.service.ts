@@ -196,7 +196,7 @@ export async function listPhoneLinks(): Promise<PhoneLinksPayload> {
       issues.push({
         code: "NO_ACCOUNT",
         severity: "problem",
-        message: "No account uses this email or login id any more. The number is still held; remove the link to free it.",
+        message: "No profile uses this email or login id: the user may not have finished onboarding, or the account was deleted. Remove the link to free the number.",
       });
     } else {
       linkedKeys.add(keyOf(account));
