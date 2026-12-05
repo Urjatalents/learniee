@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import CourseBrowser from "./CourseBrowser";
 import DemoForm from "./DemoForm";
@@ -46,11 +47,15 @@ export default async function LandingPage() {
           </div>
           <div className="stage"><span className="chip c1">2 free demos</span><span className="chip c2">4.8 ★ from 450+ students</span>
           <div className="room" aria-label="Preview of a live class">
-            <div className="screen">
-              <div className="board"><small>Maths · Grade 5 · Fractions</small>½ + ¼ = <span className="frac">¾</span><br />Same bottom number first.</div>
-              <div className="live">Live class</div>
-              <div className="tile t1">Meenakshi</div><div className="tile t2">Aarav</div>
-            </div>
+            <Image
+              className="hero-photo"
+              src="/images/hero.webp"
+              alt="A child smiling during a live online class with a teacher"
+              width={1200}
+              height={900}
+              sizes="(max-width: 920px) 92vw, 520px"
+              priority
+            />
             <div className="room-foot"><div><b>Abacus for Beginners</b><br /><span>1-to-1 · 45 minutes</span></div><span>4.8 ★</span></div>
           </div></div>
         </div>
