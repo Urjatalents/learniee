@@ -1,17 +1,13 @@
 services:
-  db:
-    image: postgres:18
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: learniee
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: learniee
-    volumes: [pgdata:/var/lib/postgresql]
   app:
     build: .
     restart: unless-stopped
     env_file: .env
-    depends_on: [db]
+  app2:
+    image: app-app
+    restart: unless-stopped
+    env_file: .env
+    depends_on: [app]
   scheduler:
     build: ./scheduler
     restart: unless-stopped
@@ -24,10 +20,9 @@ services:
     profiles: ["tools"]
     env_file: .env
     command: npx prisma migrate deploy
-    depends_on: [db]
   caddy:
     image: caddy:2
     restart: unless-stopped
     ports: ["80:80", "443:443"]
     volumes: [./Caddyfile:/etc/caddy/Caddyfile, caddy_data:/data]
-volumes: { pgdata: {}, caddy_data: {} }
+volumes: { caddy_data: {} }
