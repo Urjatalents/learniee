@@ -504,3 +504,4 @@
 
 /* Hero photo (replaces the mockup screen) */
 .lh .hero-photo{display:block;width:100%;height:auto;border-radius:18px;background:var(--lav-200)}
+.lh .demo-photo{display:block;width:100%;max-width:520px;height:auto;margin-top:28px;border-radius:22px;border:2px solid var(--ink);box-shadow:8px 8px 0 var(--sun)}

@@ -124,6 +124,14 @@ export default async function LandingPage() {
             <h2>Book a free demo class for your child</h2>
             <p className="lede">Meet a teacher, see the class, then decide. It takes two minutes.</p>
             <ul><li>Two free demos on every account</li><li>Live class with a real teacher</li><li>No card needed</li></ul>
+            <Image
+              className="demo-photo"
+              src="/images/demo.webp"
+              alt="A mother and her child smiling during a live class with a teacher on a laptop"
+              width={1200}
+              height={900}
+              sizes="(max-width: 920px) 92vw, 520px"
+            />
           </div>
           <DemoForm />
         </div>
