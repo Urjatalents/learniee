@@ -107,26 +107,14 @@ export default async function LandingPage() {
       </section>
 
       <section id="how">
-        <div className="wrap how-split">
-          <div className="how-photo">
-            <span className="chip c1">Live class, real teacher</span>
-            <Image
-              src="/images/demo.webp"
-              alt="A mother and her child smiling during a live class with a teacher on a laptop"
-              width={1200}
-              height={900}
-              sizes="(max-width: 920px) 92vw, 460px"
-            />
-          </div>
-          <div>
-            <h2>How it works</h2>
-            <ol className="steps">
+        <div className="wrap">
+          <h2>How it works</h2>
+          <ol className="steps">
             <li><h3>Sign up</h3><p>Create a parent account and add your child&apos;s details.</p></li>
             <li><h3>Try a free demo</h3><p>Book up to two free demos with the teachers you like.</p></li>
             <li><h3>Choose a schedule</h3><p>Pick weekdays and a time. Pay for the month, renew when you&apos;re ready.</p></li>
             <li><h3>Join the class</h3><p>Log in, tap Join, learn. Follow homework and progress in My Classes.</p></li>
           </ol>
-          </div>
         </div>
       </section>
 

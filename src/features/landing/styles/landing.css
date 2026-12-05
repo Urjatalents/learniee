@@ -504,12 +504,3 @@
 
 /* Hero photo (replaces the mockup screen) */
 .lh .hero-photo{display:block;width:100%;height:auto;border-radius:18px;background:var(--lav-200)}
-/* How it works: photo + steps side by side */
-.lh .how-split{display:grid;grid-template-columns:5fr 7fr;gap:56px;align-items:center}
-.lh .how-photo{position:relative}
-.lh .how-photo img{display:block;width:100%;height:auto;border-radius:24px;border:2px solid var(--ink);box-shadow:10px 10px 0 var(--lav-600);background:var(--lav-200)}
-.lh .how-photo .chip{top:-14px;left:-10px}
-.lh .how-split .steps{grid-template-columns:repeat(2,1fr);margin-top:32px}
-.lh .how-split .steps li::after{display:none}
-@media(max-width:920px){.lh .how-split{grid-template-columns:1fr;gap:40px}.lh .how-photo{max-width:520px}}
-@media(max-width:600px){.lh .how-split .steps{grid-template-columns:1fr}}
