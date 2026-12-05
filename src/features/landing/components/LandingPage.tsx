@@ -56,7 +56,7 @@ export default async function LandingPage() {
               sizes="(max-width: 920px) 92vw, 520px"
               priority
             />
-            <div className="room-foot"><div><b>Abacus for Beginners</b><br /><span>1-to-1 · 45 minutes</span></div><span>4.8 ★</span></div>
+            <div className="room-foot"><div><b>Live 1-to-1 class</b><br /><span>With an expert teacher · 45 minutes</span></div><span>4.8 ★</span></div>
           </div></div>
         </div>
       </section>
