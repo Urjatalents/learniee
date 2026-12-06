@@ -508,3 +508,5 @@
 .lh .thumb.has-photo::before,.lh .post .img.has-photo::after{display:none}
 /* Course photos: show more of the picture (less zoomed in) */
 .lh .course .thumb.has-photo{height:auto;aspect-ratio:3/2}
+/* Course photos: framed like the cards (inset, ink border, rounded) */
+.lh .course .thumb.has-photo{margin:12px 12px 0;border:2px solid var(--ink);border-radius:14px}
