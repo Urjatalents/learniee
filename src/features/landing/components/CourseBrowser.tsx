@@ -72,7 +72,7 @@ export default function CourseBrowser() {
               <h3>{c.title}</h3>
               <span className="meta">{c.meta}</span>
               <div className="row">
-                <span className="rate">{c.rate} per class</span>
+                <span className="rate">Live class</span>
                 <span>Book demo</span>
               </div>
             </div>
