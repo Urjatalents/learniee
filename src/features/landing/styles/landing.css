@@ -508,3 +508,5 @@
 .lh .thumb.has-photo::before,.lh .post .img.has-photo::after{display:none}
 /* Course photos: show more of the picture (less zoomed in) */
 .lh .course .thumb.has-photo{height:auto;aspect-ratio:3/2}
+/* Course photos: wider, shorter crop with a thin divider */
+.lh .course .thumb.has-photo{aspect-ratio:16/9;border-bottom:2px solid var(--ink)}
