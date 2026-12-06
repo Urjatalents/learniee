@@ -506,3 +506,5 @@
 .lh .hero-photo{display:block;width:100%;height:auto;border-radius:18px;background:var(--lav-200)}
 /* Photo thumbnails (course and blog cards): no dot overlay */
 .lh .thumb.has-photo::before,.lh .post .img.has-photo::after{display:none}
+/* Course photos: show more of the picture (less zoomed in) */
+.lh .course .thumb.has-photo{height:auto;aspect-ratio:3/2}

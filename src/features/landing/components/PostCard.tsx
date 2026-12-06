@@ -38,6 +38,7 @@ const BLOG_IMAGES: Record<string, string> = {
   "online-tutoring-vs-home-tuition": "/images/blog/online-vs-home.webp",
   "daily-study-routine": "/images/blog/study-routine.webp",
   "extra-academic-support": "/images/blog/parenting.webp",
+  "best-language-classes-for-students": "/images/blog/languages.webp",
 };
 
 export default function PostCard({
@@ -62,7 +63,7 @@ export default function PostCard({
             alt=""
             fill
             sizes="(max-width: 600px) 92vw, (max-width: 920px) 46vw, 360px"
-            style={{ objectFit: "cover" }}
+            style={{ objectFit: "cover", objectPosition: "50% 35%" }}
           />
         ) : (
           <svg viewBox="0 0 200 150" aria-hidden="true">
