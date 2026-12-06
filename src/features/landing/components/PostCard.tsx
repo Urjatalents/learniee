@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { formatPostDate, type BlogPost } from "../blogPosts";
 
@@ -28,6 +29,17 @@ const ART = [
   },
 ] as const;
 
+// Cover photos by post slug. Posts without an entry (including every Teacher-written
+// post) keep the illustration above.
+const BLOG_IMAGES: Record<string, string> = {
+  "public-speaking-classes-for-students": "/images/blog/public-speaking.webp",
+  "logical-reasoning-classes-for-students": "/images/blog/logical-reasoning.webp",
+  "coding-classes-for-students": "/images/blog/coding.webp",
+  "online-tutoring-vs-home-tuition": "/images/blog/online-vs-home.webp",
+  "daily-study-routine": "/images/blog/study-routine.webp",
+  "extra-academic-support": "/images/blog/parenting.webp",
+};
+
 export default function PostCard({
   post,
   index,
@@ -38,14 +50,25 @@ export default function PostCard({
   showExcerpt?: boolean;
 }) {
   const art = ART[index % ART.length];
+  const photo = BLOG_IMAGES[post.slug];
   // In-app posts have a site-relative url; the legacy demo posts point at learniee.com.
   const internal = post.url.startsWith("/");
   const body = (
     <>
-      <div className="img" style={{ background: art.bg }}>
-        <svg viewBox="0 0 200 150" aria-hidden="true">
-          {art.svg}
-        </svg>
+      <div className={photo ? "img has-photo" : "img"} style={{ background: art.bg }}>
+        {photo ? (
+          <Image
+            src={photo}
+            alt=""
+            fill
+            sizes="(max-width: 600px) 92vw, (max-width: 920px) 46vw, 360px"
+            style={{ objectFit: "cover" }}
+          />
+        ) : (
+          <svg viewBox="0 0 200 150" aria-hidden="true">
+            {art.svg}
+          </svg>
+        )}
       </div>
       <div className="b">
         <span className="tag">{post.tag}</span>

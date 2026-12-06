@@ -8,14 +8,16 @@ export interface CourseCard {
   bg: string;
   meta: string;
   rate: string;
+  /** Optional photo (site-relative). Cards without one show the symbol tile. */
+  image?: string;
 }
 
 export const COURSE_TABS: Record<string, CourseCard[]> = {
   "1-to-1 tutoring": [
-    { title: "Maths, Grade 5–7", symbol: "M", bg: "#DCD1FF", meta: "1-to-1", rate: "₹499" },
-    { title: "English Speaking", symbol: "E", bg: "#FFD25E", meta: "1-to-1", rate: "₹449" },
-    { title: "Science, Grade 8–10", symbol: "S", bg: "#B7A3F5", meta: "1-to-1", rate: "₹549" },
-    { title: "Hindi Grammar", symbol: "अ", bg: "#ECE6FF", meta: "1-to-1", rate: "₹399" },
+    { title: "Maths, Grade 5–7", symbol: "M", bg: "#DCD1FF", meta: "1-to-1", rate: "₹499", image: "/images/courses/maths.webp" },
+    { title: "English Speaking", symbol: "E", bg: "#FFD25E", meta: "1-to-1", rate: "₹449", image: "/images/courses/english.webp" },
+    { title: "Science, Grade 8–10", symbol: "S", bg: "#B7A3F5", meta: "1-to-1", rate: "₹549", image: "/images/courses/science.webp" },
+    { title: "Hindi Grammar", symbol: "अ", bg: "#ECE6FF", meta: "1-to-1", rate: "₹399", image: "/images/courses/hindi.webp" },
   ],
   "Extra academics": [
     { title: "Abacus for Beginners", symbol: "∑", bg: "#FFD25E", meta: "Group · 7 yrs+", rate: "₹299" },
