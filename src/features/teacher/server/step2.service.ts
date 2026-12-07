@@ -40,8 +40,6 @@ function buildProfessionalInfoData(input: Step2FormInput) {
     linkedin: input.linkedin || null,
     instagram: input.instagram || null,
     youtube: input.youtube || null,
-
-    notWithOtherAcademy: Boolean(input.notWithOtherAcademy),
   };
 }
 

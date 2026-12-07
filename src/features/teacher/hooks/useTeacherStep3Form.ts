@@ -59,6 +59,22 @@ export function useTeacherStep3Form() {
     }
 
     setSubmitError("");
+
+    // All three proof documents are required.
+    const missing = DOCUMENT_SLOTS.filter(({ key }) => !files[key]);
+
+    if (missing.length > 0) {
+      setFileErrors((prev) => {
+        const next = { ...prev };
+        for (const { key, label } of missing) {
+          next[key] = `${label} is required.`;
+        }
+        return next;
+      });
+      setSubmitError("Please upload all required documents before submitting.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {

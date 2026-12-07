@@ -3,7 +3,6 @@ import { Globe } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import FormSection from "@/features/parent/components/onboarding/FormSection";
 import FormField from "@/features/parent/components/onboarding/FormField";
-import CheckboxField from "@/features/teacher/components/onboarding/CheckboxField";
 import { TEXTAREA_CLASSNAME } from "@/features/teacher/components/onboarding/styles";
 import type { Step2ChangeHandler, Step2FormData } from "@/features/teacher/types/step2";
 
@@ -75,15 +74,6 @@ export default function AdditionalInfoAndSocialSection({ formData, onChange }: P
           onChange={onChange}
         />
       </FormField>
-
-      <div className="sm:col-span-2 border-t border-gray-200 pt-5">
-        <CheckboxField
-          name="notWithOtherAcademy"
-          label="I am not working with any other academy"
-          checked={formData.notWithOtherAcademy}
-          onChange={onChange}
-        />
-      </div>
     </FormSection>
   );
 }

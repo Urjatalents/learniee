@@ -47,14 +47,14 @@ export default function TeacherStep3() {
       <form onSubmit={handleSubmit} noValidate className="space-y-6">
         <FormSection
           title="Proof documents"
-          description="PNG, JPG or PDF"
+          description="All three documents are required — PNG, JPG or PDF"
           icon={FileText}
         >
           {DOCUMENT_SLOTS.map(({ key, label }) => (
             <div key={key} className="sm:col-span-2">
               <DocumentUpload
                 id={`file-${key}`}
-                label={label}
+                label={`${label} *`}
                 file={files[key]}
                 error={fileErrors[key]}
                 acceptedTypes={STEP3_ACCEPTED_TYPES}

@@ -30,7 +30,6 @@ export interface Step2FormData {
   instagram: string;
   youtube: string;
 
-  notWithOtherAcademy: boolean;
 }
 
 export const initialStep2FormData: Step2FormData = {
@@ -65,7 +64,6 @@ export const initialStep2FormData: Step2FormData = {
   instagram: "",
   youtube: "",
 
-  notWithOtherAcademy: false,
 };
 
 /** Type for the change handler shared by every Step 2 section component. */
@@ -112,7 +110,6 @@ export function mapProfessionalInfoToFormData(professionalInfo: {
   linkedin?: string | null;
   instagram?: string | null;
   youtube?: string | null;
-  notWithOtherAcademy?: boolean | null;
 }): Step2FormData {
   return {
     referredBy: professionalInfo.referredBy ?? "",
@@ -145,7 +142,5 @@ export function mapProfessionalInfoToFormData(professionalInfo: {
     linkedin: professionalInfo.linkedin ?? "",
     instagram: professionalInfo.instagram ?? "",
     youtube: professionalInfo.youtube ?? "",
-
-    notWithOtherAcademy: professionalInfo.notWithOtherAcademy ?? false,
   };
 }

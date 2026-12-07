@@ -38,6 +38,8 @@ export interface MultiFileUploadFieldProps {
   label: string;
   /** Copy inside the dashed upload box, e.g. "Click to upload certifications". */
   uploadHint?: string;
+  /** Small helper line under the label, e.g. what kind of documents to upload. */
+  helperText?: string;
   files: File[];
   existingFiles: UploadedFileMeta[];
   onChange: (files: File[]) => void;
@@ -46,10 +48,25 @@ export interface MultiFileUploadFieldProps {
   maxFileSizeBytes?: number;
 }
 
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024 * 1024) {
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function fileKindLabel(mimeType: string): string {
+  if (mimeType === "application/pdf") return "PDF";
+  if (mimeType === "image/png") return "PNG";
+  if (mimeType === "image/jpeg") return "JPG";
+  return "File";
+}
+
 export default function MultiFileUploadField({
   id,
   label,
   uploadHint,
+  helperText,
   files,
   existingFiles,
   onChange,
@@ -99,6 +116,9 @@ export default function MultiFileUploadField({
       <label className="block text-sm font-medium text-gray-700 mb-1.5">
         {label}
       </label>
+      {helperText && (
+        <p className="text-xs text-gray-500 -mt-1 mb-2">{helperText}</p>
+      )}
 
       {/* Upload box */}
       <label
@@ -123,76 +143,94 @@ export default function MultiFileUploadField({
         </p>
       </label>
 
-      {/* Newly selected files (local preview) */}
+      {/* Newly selected files — not uploaded until the form is submitted */}
       {previews.length > 0 && (
-        <div className="mt-4 space-y-4">
-          {previews.map(({ file, url }, index) => (
-            <div
-              key={`${file.name}-${index}`}
-              className="border rounded-md p-3 bg-white"
-            >
-              {(file.type === "image/png" || file.type === "image/jpeg") && (
-                <div className="mb-3">
+        <div className="mt-4">
+          <p className="text-xs font-semibold text-gray-600 mb-2">
+            Ready to upload ({previews.length})
+          </p>
+
+          <ul className="space-y-2">
+            {previews.map(({ file, url }, index) => (
+              <li
+                key={`${file.name}-${index}`}
+                className="flex items-center gap-3 border rounded-lg p-2.5 bg-white"
+              >
+                {file.type.startsWith("image/") ? (
                   <img
                     src={url}
-                    alt={file.name}
-                    className="w-full max-h-64 object-contain rounded-md border bg-gray-50"
+                    alt=""
+                    className="size-12 rounded-md border object-cover bg-gray-50 shrink-0"
                   />
-                </div>
-              )}
+                ) : (
+                  <div className="size-12 rounded-md border bg-violet-50 text-violet-600 text-xs font-semibold flex items-center justify-center shrink-0">
+                    {fileKindLabel(file.type)}
+                  </div>
+                )}
 
-              {file.type === "application/pdf" && (
-                <div className="mb-3">
-                  <iframe
-                    src={url}
-                    title={file.name}
-                    className="w-full h-64 rounded-md border"
-                  />
-                </div>
-              )}
-
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm text-violet-600 font-medium break-all">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-gray-800 truncate">
                     {file.name}
                   </p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    {(file.size / (1024 * 1024)).toFixed(2)} MB
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    {fileKindLabel(file.type)} · {formatFileSize(file.size)}
                   </p>
                 </div>
+
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs text-violet-600 hover:text-violet-800 shrink-0"
+                >
+                  View
+                </a>
 
                 <button
                   type="button"
                   onClick={() => removeFile(index)}
-                  className="text-sm text-red-600 hover:text-red-800 shrink-0"
+                  className="text-xs text-red-600 hover:text-red-800 shrink-0"
                 >
                   Remove
                 </button>
-              </div>
-            </div>
-          ))}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
       {/* Already-uploaded files */}
       {existingFiles.length > 0 && (
-        <div className="mt-5">
+        <div className="mt-4">
           <p className="text-xs font-semibold text-gray-600 mb-2">
-            Previously uploaded
+            Already uploaded ({existingFiles.length})
           </p>
 
-          <div className="space-y-2">
+          <ul className="space-y-2">
             {existingFiles.map((file) => (
-              <div key={file.id} className="border rounded-md p-3 bg-green-50">
-                <p className="text-sm text-green-700 font-medium break-all">
-                  {file.originalFileName}
-                </p>
-                <p className="text-xs text-green-600 mt-1">
-                  Previously uploaded
-                </p>
-              </div>
+              <li
+                key={file.id}
+                className="flex items-center gap-3 border border-green-200 rounded-lg p-2.5 bg-green-50"
+              >
+                <div className="size-12 rounded-md border border-green-200 bg-white text-green-700 text-xs font-semibold flex items-center justify-center shrink-0">
+                  {fileKindLabel(file.mimeType)}
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-green-800 truncate">
+                    {file.originalFileName}
+                  </p>
+                  <p className="text-xs text-green-700 mt-0.5">
+                    {fileKindLabel(file.mimeType)} · {formatFileSize(file.fileSize)}
+                  </p>
+                </div>
+
+                <span className="text-xs font-medium text-green-700 shrink-0">
+                  ✓ Uploaded
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
 

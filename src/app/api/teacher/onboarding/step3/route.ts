@@ -5,6 +5,7 @@ import {
   saveStep3FormData,
   Step3AuthorizationError,
   Step3NotFoundError,
+  Step3ValidationError,
   type Step3Input,
 } from "@/features/teacher/server/step3.service";
 
@@ -37,6 +38,9 @@ export async function POST(req: Request) {
   } catch (error) {
     if (error instanceof Step3NotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 404 });
+    }
+    if (error instanceof Step3ValidationError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
     }
     if (error instanceof Step3AuthorizationError) {
       return NextResponse.json({ error: error.message }, { status: 403 });

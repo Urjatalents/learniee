@@ -21,6 +21,7 @@ export default function AwardUpload(props: AwardUploadProps) {
     <MultiFileUploadField
       id="awards"
       label="Awards"
+      helperText="Optional — recognitions, prizes, merit certificates"
       uploadHint="Click to upload awards"
       {...props}
     />

@@ -87,7 +87,11 @@ export default function ProfessionalBackgroundSection({
           />
         </FormField>
 
-        <FormField label="Qualifications" htmlFor="qualifications">
+        <FormField
+          label="Qualifications"
+          htmlFor="qualifications"
+          helperText="Upload the matching degree certificates below"
+        >
           <Input
             id="qualifications"
             name="qualifications"
@@ -119,14 +123,15 @@ export default function ProfessionalBackgroundSection({
         </FormField>
 
         <FormField
-          label="Schools You Taught Before"
+          label="Previous Schools / Institutes (optional)"
           htmlFor="schoolsTaught"
+          helperText="Only places you taught in the past — where you teach now goes under Current work"
           fullWidth
         >
           <Input
             id="schoolsTaught"
             name="schoolsTaught"
-            placeholder="School names, separated by commas"
+            placeholder="Names, separated by commas"
             value={formData.schoolsTaught}
             onChange={onChange}
           />
@@ -134,8 +139,8 @@ export default function ProfessionalBackgroundSection({
       </FormSection>
 
       <FormSection
-        title="Certifications & awards"
-        description="Upload anything that supports your experience"
+        title="Degrees, certifications & awards"
+        description="Upload your degree certificates, diplomas, teaching certifications and any awards"
         icon={Award}
       >
         <CertificationUpload

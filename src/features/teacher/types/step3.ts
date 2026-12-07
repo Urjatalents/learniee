@@ -8,7 +8,7 @@ export interface DocumentSlot {
 export const DOCUMENT_SLOTS: DocumentSlot[] = [
   { key: "dobProof", label: "Date of Birth Proof" },
   { key: "addressProof", label: "Address Proof" },
-  { key: "qualificationProof", label: "Qualification / Course Certification" },
+  { key: "qualificationProof", label: "Highest Degree / Qualification Certificate" },
 ];
 
 export const STEP3_ACCEPTED_TYPES = ["image/png", "image/jpeg", "application/pdf"];

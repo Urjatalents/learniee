@@ -20,8 +20,9 @@ export default function CertificationUpload(props: CertificationUploadProps) {
   return (
     <MultiFileUploadField
       id="certifications"
-      label="Certifications"
-      uploadHint="Click to upload certifications"
+      label="Degrees & Certifications"
+      helperText="Degree certificates (B.Ed, B.Sc, M.Sc…), diplomas, teaching or course certifications"
+      uploadHint="Click to upload degrees & certifications"
       {...props}
     />
   );
