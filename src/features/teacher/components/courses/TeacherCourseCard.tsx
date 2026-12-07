@@ -2,6 +2,8 @@ import type { CSSProperties } from "react";
 
 import type { Course } from "@/features/courses/hooks/useTeacherCourses";
 
+import CourseCardMedia from "@/features/shared/components/CourseCardMedia";
+
 import { subjectStyle } from "@/features/teacher/components/home/teacherHomeLogic";
 
 import { groupJoinLabel, groupLabel, groupModeLabel, isGroupType } from "@/features/courses/utils/groupClass";
@@ -33,19 +35,30 @@ export default function TeacherCourseCard({ course }: { course: Course }) {
       style={{ "--sc": color } as CSSProperties}
       className="flex flex-col overflow-hidden rounded-xl border border-pd-line bg-white transition-colors hover:border-pd-line2"
     >
-      <div className="relative flex h-[88px] items-start justify-between bg-(--sc) p-3.5">
-        <span
-          aria-hidden="true"
-          className="absolute -bottom-[26px] right-3.5 text-[92px] font-bold leading-none text-white/20"
-        >
-          {(course.subject?.[0] ?? "?").toUpperCase()}
-        </span>
-        <span className={COVER_TAG}>
-          {course.subject || "Course"}
-          {group && " · Group"}
-        </span>
-        <span className={COVER_TAG}>{approved ? "Approved" : "Under review"}</span>
-      </div>
+      {/* Same 16:9 media as the Parent course card: image, intro video plays on hover.
+          Without an image it falls back to the coloured subject block. */}
+      <CourseCardMedia
+        thumbnailUrl={course.thumbnailUrl}
+        videoUrl={course.introVideoUrl}
+        alt={course.courseTitle || "Course thumbnail"}
+        className="bg-(--sc) shrink-0"
+        fallback={
+          <span
+            aria-hidden="true"
+            className="absolute -bottom-[26px] right-3.5 text-[92px] font-bold leading-none text-white/20"
+          >
+            {(course.subject?.[0] ?? "?").toUpperCase()}
+          </span>
+        }
+      >
+        <div className="flex items-start justify-between p-3">
+          <span className={COVER_TAG}>
+            {course.subject || "Course"}
+            {group && " · Group"}
+          </span>
+          <span className={COVER_TAG}>{approved ? "Approved" : "Under review"}</span>
+        </div>
+      </CourseCardMedia>
 
       <div className="flex flex-1 flex-col gap-3 px-[18px] pb-[18px] pt-4">
         <h3 className="font-heading text-[15px] font-semibold leading-[1.4] text-pd-ink [text-wrap:balance]">

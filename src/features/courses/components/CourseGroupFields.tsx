@@ -1,3 +1,5 @@
+import TimeSelect from "@/features/shared/components/TimeSelect";
+import WholeNumberInput from "@/features/courses/components/WholeNumberInput";
 import { Input } from "@/components/ui/input";
 import FormField, { controlClass } from "@/features/courses/components/FormField";
 import {
@@ -116,25 +118,27 @@ export default function CourseGroupFields({
             : undefined
         }
       >
-        <Input
+        <TimeSelect
           id="field-groupTime"
-          name="groupTime"
-          type="time"
+          ariaLabel="Class time"
           value={formData.groupTime}
-          onChange={onChange}
-          className={controlClass}
+          onChange={(time) =>
+            onChange({ target: { name: "groupTime", value: time } } as React.ChangeEvent<HTMLInputElement>)
+          }
+          min="06:00"
+          max="22:00"
+          step={15}
+          placeholder="Select time"
+          className="h-10 w-full bg-white"
         />
       </FormField>
 
       <FormField label="Student age range" htmlFor="field-groupAgeMin" required hint={`In years, ${GROUP_MIN_AGE} to ${GROUP_MAX_AGE}.`}>
         <div className="flex items-center gap-2">
-          <Input
+          <WholeNumberInput
             id="field-groupAgeMin"
             name="groupAgeMin"
-            type="number"
-            inputMode="numeric"
-            min={GROUP_MIN_AGE}
-            max={GROUP_MAX_AGE}
+            maxDigits={2}
             placeholder="From"
             aria-label="Minimum age"
             value={formData.groupAgeMin}
@@ -142,12 +146,9 @@ export default function CourseGroupFields({
             className={controlClass}
           />
           <span className="text-sm text-gray-500">to</span>
-          <Input
+          <WholeNumberInput
             name="groupAgeMax"
-            type="number"
-            inputMode="numeric"
-            min={GROUP_MIN_AGE}
-            max={GROUP_MAX_AGE}
+            maxDigits={2}
             placeholder="To"
             aria-label="Maximum age"
             value={formData.groupAgeMax}

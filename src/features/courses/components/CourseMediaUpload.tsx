@@ -21,41 +21,9 @@ interface UploadBoxProps {
 
 const MAX_FILE_MB = 50;
 
-// Course media must be 16:9 (e.g. 1920x1080, 1280x720). Small tolerance for rounding.
-const RATIO = 16 / 9;
-const RATIO_TOLERANCE = 0.03;
-
-function readDimensions(file: File, type: "image" | "video"): Promise<{ width: number; height: number }> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const cleanup = () => URL.revokeObjectURL(url);
-
-    if (type === "image") {
-      const img = new Image();
-      img.onload = () => {
-        cleanup();
-        resolve({ width: img.naturalWidth, height: img.naturalHeight });
-      };
-      img.onerror = () => {
-        cleanup();
-        reject(new Error("unreadable"));
-      };
-      img.src = url;
-    } else {
-      const video = document.createElement("video");
-      video.preload = "metadata";
-      video.onloadedmetadata = () => {
-        cleanup();
-        resolve({ width: video.videoWidth, height: video.videoHeight });
-      };
-      video.onerror = () => {
-        cleanup();
-        reject(new Error("unreadable"));
-      };
-      video.src = url;
-    }
-  });
-}
+// Any shape is accepted. Cards always show the media in a 16:9 frame and crop
+// the edges to fit, so the preview below uses the same frame (`aspect-video`,
+// `object-cover`) and shows the teacher exactly what parents will see.
 
 function UploadBox({ label, hint, accept, file, type, onChange }: UploadBoxProps) {
   const inputId = useId();
@@ -71,7 +39,7 @@ function UploadBox({ label, hint, accept, file, type, onChange }: UploadBoxProps
     };
   }, [previewUrl]);
 
-  async function acceptFile(next: File | null | undefined) {
+  function acceptFile(next: File | null | undefined) {
     if (!next) return;
 
     const allowed = accept.split(",").map((t) => t.trim());
@@ -84,19 +52,6 @@ function UploadBox({ label, hint, accept, file, type, onChange }: UploadBoxProps
     if (next.size > MAX_FILE_MB * 1024 * 1024) {
       setFileError(`That file is larger than ${MAX_FILE_MB} MB.`);
       return;
-    }
-
-    try {
-      const { width, height } = await readDimensions(next, type);
-      if (!width || !height || Math.abs(width / height - RATIO) / RATIO > RATIO_TOLERANCE) {
-        setFileError(
-          `Use a 16:9 ${type} (e.g. 1920×1080 or 1280×720). Yours is ${width}×${height}.`,
-        );
-        return;
-      }
-    } catch {
-      // Browser could not read the file (e.g. a codec it cannot decode): let the upload proceed
-      // rather than block the teacher; the card still shows it at 16:9.
     }
 
     setFileError("");
@@ -149,7 +104,7 @@ function UploadBox({ label, hint, accept, file, type, onChange }: UploadBoxProps
                 className="w-full aspect-video rounded-lg object-cover bg-gray-50"
               />
             ) : (
-              <video src={previewUrl} controls className="w-full aspect-video rounded-lg bg-black" />
+              <video src={previewUrl} controls className="w-full aspect-video rounded-lg bg-black object-cover" />
             )}
 
             <div className="mt-3 flex items-center justify-between gap-3">
@@ -210,7 +165,7 @@ export default function CourseMediaUpload({
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       <UploadBox
         label="Course thumbnail"
-        hint={`16:9 PNG or JPG (e.g. 1920×1080), up to ${MAX_FILE_MB} MB`}
+        hint={`PNG or JPG, up to ${MAX_FILE_MB} MB. Shown 16:9 — edges are cropped to fit.`}
         accept="image/png,image/jpeg"
         type="image"
         file={thumbnail}
@@ -219,7 +174,7 @@ export default function CourseMediaUpload({
 
       <UploadBox
         label="Course intro video"
-        hint={`16:9 MP4, WebM or MOV (e.g. 1920×1080), up to ${MAX_FILE_MB} MB`}
+        hint={`MP4, WebM or MOV, up to ${MAX_FILE_MB} MB. Shown 16:9 — edges are cropped to fit.`}
         accept="video/mp4,video/webm,video/quicktime"
         type="video"
         file={introVideo}

@@ -1,6 +1,6 @@
 import { Info, Lock, ShieldCheck } from "lucide-react";
 
-import { Input } from "@/components/ui/input";
+import WholeNumberInput from "@/features/courses/components/WholeNumberInput";
 import FormField, { controlClass } from "@/features/courses/components/FormField";
 import { getStandardPrice, getStandardSessionPrice } from "@/features/courses/utils/coursePricing";
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
@@ -38,13 +38,9 @@ export default function CoursePricingFields({ formData, onChange, iitianEligible
             <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-gray-500">
               ₹
             </span>
-            <Input
+            <WholeNumberInput
               id="field-price"
               name="price"
-              type="number"
-              min={1}
-              step={1}
-              inputMode="numeric"
               placeholder="Enter price"
               value={formData.price}
               onChange={onChange}
@@ -80,13 +76,9 @@ export default function CoursePricingFields({ formData, onChange, iitianEligible
           <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-gray-500">
             ₹
           </span>
-          <Input
+          <WholeNumberInput
             id="field-price"
             name="price"
-            type="number"
-            min={1}
-            step={1}
-            inputMode="numeric"
             placeholder="Enter price"
             value={formData.price}
             onChange={onChange}

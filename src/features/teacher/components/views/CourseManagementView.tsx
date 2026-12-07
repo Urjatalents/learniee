@@ -21,7 +21,7 @@ export default function CourseManagementView() {
   if (loading) {
     return (
       <div className="mt-6">
-        <GridSkeleton count={3} height={236} />
+        <GridSkeleton count={3} height={320} />
       </div>
     );
   }

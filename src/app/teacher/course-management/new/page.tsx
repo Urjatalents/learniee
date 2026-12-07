@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ChevronRight, Loader2, Sparkles } from "lucide-react";
 
@@ -10,12 +10,15 @@ import CourseSection from "@/features/courses/components/CourseSection";
 import CourseFormSidebar, { CourseSectionPills } from "@/features/courses/components/CourseFormSidebar";
 import { useCreateCourse } from "@/features/courses/hooks/useCreateCourse";
 import CourseAvailabilityNotice from "@/features/courses/components/CourseAvailabilityNotice";
+import PdDialog from "@/features/shared/components/PdDialog";
 import ErrorBanner from "@/features/shared/components/ErrorBanner";
 
 export default function NewCoursePage() {
   const {
     formData,
-    setFormData,
+    handleFormChange,
+    draftRestored,
+    discardDraftAndLeave,
     thumbnail,
     setThumbnail,
     introVideo,
@@ -32,6 +35,8 @@ export default function NewCoursePage() {
     availabilityLoadFailed,
     canCreate,
   } = useCreateCourse();
+
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   // Validation messages arrive after the teacher has scrolled down the long
   // form, so bring them into view.
@@ -86,6 +91,13 @@ export default function NewCoursePage() {
         </div>
       </header>
 
+      {draftRestored && (
+        <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          We restored the form you were filling in. Add your course image and intro video again — files
+          can&apos;t be saved. To start over, press <strong>Cancel</strong> at the bottom.
+        </div>
+      )}
+
       {classRequestId && (
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-violet-200 bg-violet-50 p-4 text-sm text-violet-900">
           <Sparkles size={18} className="mt-0.5 shrink-0 text-violet-600" aria-hidden="true" />
@@ -111,7 +123,7 @@ export default function NewCoursePage() {
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem] gap-8 items-start">
           <div className="space-y-6 min-w-0">
             <CreateCourseForm
-              onChange={setFormData}
+              onChange={handleFormChange}
               initialValues={initialValues}
               pricingLocked={pricingLocked}
               availability={availabilitySlots}
@@ -135,7 +147,7 @@ export default function NewCoursePage() {
           <div className="flex items-center justify-end gap-3">
             <button
               type="button"
-              onClick={goToCourseManagement}
+              onClick={() => setConfirmCancel(true)}
               disabled={saving}
               className="rounded-lg border border-gray-200 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60"
             >
@@ -153,6 +165,33 @@ export default function NewCoursePage() {
           </div>
         </div>
       </form>
+
+      {confirmCancel && (
+        <PdDialog
+          title="Cancel course creation?"
+          onClose={() => setConfirmCancel(false)}
+          footer={
+            <>
+              <button
+                type="button"
+                onClick={() => setConfirmCancel(false)}
+                className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                No, keep editing
+              </button>
+              <button
+                type="button"
+                onClick={discardDraftAndLeave}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+              >
+                Yes, cancel
+              </button>
+            </>
+          }
+        >
+          <p>Are you sure you want to cancel? Everything you entered for this course will be deleted.</p>
+        </PdDialog>
+      )}
     </div>
   );
 }

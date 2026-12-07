@@ -42,6 +42,9 @@ export interface Course {
 
   thumbnailKey: string | null;
   introVideoKey: string | null;
+  /** Presigned image / intro-video URLs added by GET /api/teacher/course. */
+  thumbnailUrl?: string | null;
+  introVideoUrl?: string | null;
 
   createdAt: string;
   updatedAt: string;

@@ -18,6 +18,8 @@ interface Props {
   includeEndOfDay?: boolean;
   placeholder?: string;
   ariaLabel?: string;
+  /** id for the button, so a <label htmlFor> can focus it. */
+  id?: string;
   className?: string;
 }
 
@@ -38,6 +40,7 @@ export default function TimeSelect({
   includeEndOfDay = false,
   placeholder = "Select time",
   ariaLabel,
+  id,
   className = "",
 }: Props) {
   const [open, setOpen] = useState(false);
@@ -130,6 +133,7 @@ export default function TimeSelect({
     <>
       <button
         ref={buttonRef}
+        id={id}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}

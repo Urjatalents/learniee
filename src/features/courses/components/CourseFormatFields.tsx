@@ -1,4 +1,4 @@
-import { Input } from "@/components/ui/input";
+import WholeNumberInput from "@/features/courses/components/WholeNumberInput";
 import SelectField from "@/features/shared/components/SelectField";
 import FormField, { controlClass } from "@/features/courses/components/FormField";
 import {
@@ -47,14 +47,10 @@ export default function CourseFormatFields({ formData, onChange }: Props) {
           htmlFor="field-groupMaxStudents"
           hint="There is no minimum — the group runs even with one student."
         >
-          <Input
+          <WholeNumberInput
             id="field-groupMaxStudents"
             name="groupMaxStudents"
-            type="number"
-            inputMode="numeric"
-            min={GROUP_MIN_STUDENTS}
-            max={GROUP_MAX_STUDENTS_LIMIT}
-            step={1}
+            maxDigits={String(GROUP_MAX_STUDENTS_LIMIT).length}
             placeholder={`e.g. ${GROUP_MIN_STUDENTS + 3}`}
             value={formData.groupMaxStudents}
             onChange={onChange}
@@ -73,14 +69,10 @@ export default function CourseFormatFields({ formData, onChange }: Props) {
             : `Whole number, ${MIN_SESSIONS_PER_WEEK} to ${MAX_SESSIONS_PER_WEEK}.`
         }
       >
-        <Input
+        <WholeNumberInput
           id="field-frequency"
           name="frequency"
-          type="number"
-          inputMode="numeric"
-          min={MIN_SESSIONS_PER_WEEK}
-          max={MAX_SESSIONS_PER_WEEK}
-          step={1}
+          maxDigits={1}
           placeholder="e.g. 3"
           value={formData.frequency}
           onChange={onChange}
@@ -94,11 +86,9 @@ export default function CourseFormatFields({ formData, onChange }: Props) {
             placeholder="Select modules" options={MODULE_OPTIONS} className={controlClass} />
 
           {formData.modules === CUSTOM_OPTION && (
-            <Input
+            <WholeNumberInput
               name="moduleCustom"
-              type="number"
-              min={1}
-              max={50}
+              maxDigits={2}
               placeholder="Number of modules"
               value={formData.moduleCustom}
               onChange={onChange}

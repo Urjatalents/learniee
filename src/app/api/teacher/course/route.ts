@@ -13,6 +13,7 @@ import { isGroupType, parseGroupMaxStudents, parseGroupSchedule } from "@/featur
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
 
 import { prisma } from "@/lib/prisma";
+import { createPresignedDownloadUrl } from "@/lib/s3";
 import {
   AVAILABILITY_MISMATCH_CODE,
   checkCourseAgainstAvailability,
@@ -59,9 +60,24 @@ export async function GET(req: Request) {
 
     const courses = await getTeacherCoursesWithActiveCounts(teacher.id);
 
+    // Same as the Parent course list: presigned image URL, plus a longer-lived
+    // intro-video URL for the hover preview. A failed signature only drops
+    // that one media item, never the whole list.
+    const coursesWithMedia = await Promise.all(
+      courses.map(async (course) => ({
+        ...course,
+        thumbnailUrl: course.thumbnailKey
+          ? await createPresignedDownloadUrl(course.thumbnailKey).catch(() => null)
+          : null,
+        introVideoUrl: course.introVideoKey
+          ? await createPresignedDownloadUrl(course.introVideoKey, 3600).catch(() => null)
+          : null,
+      })),
+    );
+
     return NextResponse.json({
       success: true,
-      courses,
+      courses: coursesWithMedia,
     });
   } catch (error) {
     console.error("Teacher courses GET error:", error);

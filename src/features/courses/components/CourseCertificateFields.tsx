@@ -1,4 +1,4 @@
-import { Input } from "@/components/ui/input";
+import WholeNumberInput from "@/features/courses/components/WholeNumberInput";
 import FormField, { controlClass } from "@/features/courses/components/FormField";
 import type { CourseFormData } from "@/features/courses/types/course";
 
@@ -57,12 +57,10 @@ export default function CourseCertificateFields({ formData, onChange, onToggle }
           hint="Set once when you create the course — it can't be changed later."
           className="max-w-xs"
         >
-          <Input
+          <WholeNumberInput
             id="field-certificateSessionThreshold"
-            type="number"
             name="certificateSessionThreshold"
-            min={1}
-            step={1}
+            maxDigits={3}
             value={formData.certificateSessionThreshold}
             onChange={onChange}
             placeholder="e.g. 12"

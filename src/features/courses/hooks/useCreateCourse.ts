@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { uploadFileToS3 } from "@/lib/uploadFileToS3";
 import { LANGUAGE_OPTIONS, SUBJECT_OPTIONS } from "@/features/courses/constants/courseOptions";
@@ -10,6 +10,12 @@ import { initialCourseFormData, type CourseFormData } from "@/features/courses/t
 import { useTeacherAvailability } from "@/features/teacher/hooks/useAvailability";
 import { formatFrequency, parseSessionsPerWeek } from "@/features/courses/utils/courseInput";
 import { checkCourseAgainstAvailability } from "@/features/courses/utils/courseAvailability";
+import {
+  clearCourseDraft,
+  courseDraftKey,
+  loadCourseDraft,
+  saveCourseDraft,
+} from "@/features/courses/utils/courseDraft";
 import { GROUP_CLASS_TYPE, isGroupType, parseGroupMaxStudents, parseGroupSchedule } from "@/features/courses/utils/groupClass";
 
 export function useCreateCourse() {
@@ -27,6 +33,10 @@ export function useCreateCourse() {
   // True when the vacancy fixes the price/grade (course form then locks them).
   const [pricingLocked, setPricingLocked] = useState(false);
   const [initialValues, setInitialValues] = useState<Partial<CourseFormData> | undefined>();
+  // Unsaved-form cache (see courseDraft.ts). Only used for a normal / group course,
+  // never for a vacancy listing, which is prefilled from the request instead.
+  const draftKey = useRef<string | null>(null);
+  const [draftRestored, setDraftRestored] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -34,9 +44,17 @@ export function useCreateCourse() {
 
     // "Create group class" links here with ?type=group: start with Class type = Group.
     if (!id) {
-      if (params.get("type")?.toLowerCase() === "group") {
-        setInitialValues({ type: GROUP_CLASS_TYPE });
+      const group = params.get("type")?.toLowerCase() === "group";
+      const key = courseDraftKey(group ? "group" : "course");
+      const draft = loadCourseDraft(key);
+
+      draftKey.current = key;
+
+      if (draft || group) {
+        setInitialValues({ ...(group ? { type: GROUP_CLASS_TYPE } : {}), ...(draft ?? {}) });
       }
+
+      if (draft) setDraftRestored(true);
 
       return;
     }
@@ -108,6 +126,18 @@ export function useCreateCourse() {
 
   function goToCourseManagement() {
     router.push("/teacher/course-management");
+  }
+
+  // Every change to the form is cached, so Back / refresh never loses it.
+  const handleFormChange = useCallback((data: CourseFormData) => {
+    setFormData(data);
+    if (draftKey.current) saveCourseDraft(draftKey.current, data);
+  }, []);
+
+  /** "Cancel" after the teacher confirmed: throw the draft away and leave. */
+  function discardDraftAndLeave() {
+    if (draftKey.current) clearCourseDraft(draftKey.current);
+    goToCourseManagement();
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -209,7 +239,8 @@ export function useCreateCourse() {
         throw new Error(responseData.error || "Failed to create course.");
       }
 
-      // 4. Success.
+      // 4. Success: the draft is no longer needed.
+      if (draftKey.current) clearCourseDraft(draftKey.current);
       goToCourseManagement();
     } catch (err) {
       console.error("Create course error:", err);
@@ -221,7 +252,9 @@ export function useCreateCourse() {
 
   return {
     formData,
-    setFormData,
+    handleFormChange,
+    draftRestored,
+    discardDraftAndLeave,
     thumbnail,
     setThumbnail,
     introVideo,
