@@ -24,6 +24,9 @@ import {
   EnrollmentStatus,
   HomeworkSubmissionStatus,
   LedgerPayoutStatus,
+  NotificationRecipientRole,
+  NotificationType,
+  RescheduleRequestedBy,
   RescheduleRequestStatus,
 } from "@prisma/client";
 import "server-only";
@@ -37,6 +40,9 @@ import "server-only";
  * nothing. Every query is scoped by `teacherId` — that `where` is the access
  * rule.
  */
+
+/** How long a cancellation / decline stays on the dashboard. */
+const CLOSED_NEWS_DAYS = 7;
 
 /** Same statuses the Teacher's enrollment list shows. */
 const LISTED: EnrollmentStatus[] = [
@@ -91,6 +97,9 @@ export async function getTeacherHome(
     outstandingRows,
     bankAccount,
     blogCount,
+    unreadChats,
+    closedEnrollments,
+    closedReschedules,
   ] = await Promise.all([
     prisma.teacher.findUnique({
       where: { id: teacherId },
@@ -175,6 +184,67 @@ export async function getTeacherHome(
       select: { id: true },
     }),
     prisma.blogPost.count({ where: { teacherId } }),
+    // Unread "new message" notifications (the parent wrote in an enrollment chat).
+    prisma.notification.findMany({
+      where: {
+        recipientId: teacherId,
+        recipientRole: NotificationRecipientRole.TEACHER,
+        type: NotificationType.CHAT_MESSAGE,
+        isRead: false,
+      },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: { link: true, message: true },
+    }),
+    // Enrollments that ended without the teacher doing it: the parent declined
+    // the teacher's proposed change or cancelled, or Admin rejected / a refund.
+    prisma.enrollment.findMany({
+      where: {
+        teacherId,
+        updatedAt: { gte: new Date(now.getTime() - CLOSED_NEWS_DAYS * 24 * 3_600_000) },
+        OR: [
+          { status: EnrollmentStatus.CANCELLED },
+          {
+            status: EnrollmentStatus.REJECTED,
+            // `not` alone would also drop rows where rejectedBy is null.
+            OR: [{ rejectedBy: null }, { rejectedBy: { not: "TEACHER" } }],
+          },
+        ],
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 10,
+      select: {
+        id: true,
+        status: true,
+        student: { select: { firstName: true, visibleName: true } },
+        course: { select: { courseTitle: true } },
+      },
+    }),
+    // Reschedules that did not go through: the parent rejected a move the
+    // teacher proposed, or the parent withdrew their own request.
+    prisma.rescheduleRequest.findMany({
+      where: {
+        teacherId,
+        respondedAt: { gte: new Date(now.getTime() - CLOSED_NEWS_DAYS * 24 * 3_600_000) },
+        OR: [
+          {
+            requestedBy: RescheduleRequestedBy.TEACHER,
+            status: RescheduleRequestStatus.REJECTED,
+          },
+          {
+            requestedBy: RescheduleRequestedBy.PARENT,
+            status: RescheduleRequestStatus.CANCELLED,
+          },
+        ],
+      },
+      orderBy: { respondedAt: "desc" },
+      take: 10,
+      select: {
+        id: true,
+        requestedBy: true,
+        parent: { select: { firstName: true, visibleName: true } },
+      },
+    }),
   ]);
 
   /* ---- students ---- */
@@ -338,6 +408,69 @@ export async function getTeacherHome(
       button: "Decide",
       href: "/teacher/my-classes?tab=certificates",
       tone: "violet",
+    });
+  }
+
+  if (unreadChats.length) {
+    const rooms = new Set(unreadChats.map((n) => n.link ?? ""));
+    const one = rooms.size === 1 ? unreadChats[0].link : null;
+
+    attention.push({
+      key: "chat",
+      priority: 2,
+      title:
+        unreadChats.length > 1
+          ? `${unreadChats.length} new messages from parents`
+          : "A new message from a parent",
+      sub: unreadChats[0].message,
+      button: "Open chat",
+      href: one || "/teacher/my-classes?tab=chat",
+      tone: "violet",
+    });
+  }
+
+  if (closedEnrollments.length) {
+    const first1 = closedEnrollments[0];
+    const course = first1.course.courseTitle || "an enrollment";
+    const who = first(nameOf(first1.student));
+
+    attention.push({
+      key: "enrollment-closed",
+      priority: 2,
+      title:
+        closedEnrollments.length > 1
+          ? `${closedEnrollments.length} enrollments were cancelled`
+          : "Enrollment cancelled",
+      sub:
+        closedEnrollments.length > 1
+          ? `${who} and others — the parent declined a change or the enrollment was cancelled.`
+          : `${who} · "${course}" — the parent declined the change or the enrollment was cancelled.`,
+      button: "View",
+      href: "/teacher/requests?tab=enrollments",
+      tone: "amber",
+    });
+  }
+
+  if (closedReschedules.length) {
+    const r = closedReschedules[0];
+    const who = r.parent ? nameOf(r.parent) : "The parent";
+
+    attention.push({
+      key: "reschedule-closed",
+      priority: 3,
+      title:
+        closedReschedules.length > 1
+          ? `${closedReschedules.length} reschedules were declined or cancelled`
+          : r.requestedBy === RescheduleRequestedBy.TEACHER
+            ? "Your reschedule was declined"
+            : "A reschedule request was cancelled",
+      sub:
+        r.requestedBy === RescheduleRequestedBy.TEACHER
+          ? `${who} declined the new time you proposed. The class stays as scheduled.`
+          : `${who} cancelled their request to move a class. It stays as scheduled.`,
+      button: "View",
+      href: "/teacher/requests?tab=reschedules",
+      tone: "amber",
     });
   }
 

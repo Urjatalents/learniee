@@ -1,3 +1,4 @@
+import { notifyRescheduleCancelled } from "@/features/shared/server/notificationTriggers.service";
 import { prisma } from "@/lib/prisma";
 import {
     RescheduleRequestedBy,
@@ -41,11 +42,16 @@ export async function cancelRescheduleRequest(input: CancelRescheduleInput) {
     );
   }
 
-  return prisma.rescheduleRequest.update({
+  const cancelled = await prisma.rescheduleRequest.update({
     where: { id: request.id },
     data: { status: RescheduleRequestStatus.CANCELLED, respondedAt: new Date() },
     include: requestInclude,
   });
+
+  // Never throws; the other side learns the request was withdrawn.
+  await notifyRescheduleCancelled(cancelled.id);
+
+  return cancelled;
 }
 /** Every reschedule request involving this Teacher — awaiting their response, or raised by/resolved for them. */
 export async function listRescheduleRequestsForTeacher(teacherId: string) {

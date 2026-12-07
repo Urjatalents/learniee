@@ -126,18 +126,26 @@ export function useAutoRefresh(
     }
 
     function onChanged(event: Event) {
-      const { prefixes, at } = (event as CustomEvent<DataChangedDetail>).detail ?? {
+      const { prefixes, at, source } = (event as CustomEvent<DataChangedDetail>).detail ?? {
         prefixes: [],
         at: 0,
+        source: undefined,
       };
 
       const affected = watched.some((path) =>
         prefixes.some((prefix) => pathsOverlap(path, prefix)),
       );
 
-      // Already refetched after that write (e.g. the hook reloads itself
-      // after its own action)? Then nothing to do.
-      if (!affected || latestFetchAt(watched) >= at) {
+      if (!affected) {
+        return;
+      }
+
+      // Already refetched after that LOCAL write (e.g. the hook reloads
+      // itself after its own action)? Then nothing to do. Changes announced
+      // by the live-update stream are never skipped, and one hook's refetch
+      // never makes another hook skip (that left e.g. the enrollment list
+      // stale while the sidebar badge updated).
+      if (source !== "realtime" && Math.max(lastRun, latestFetchAt(watched)) >= at) {
         return;
       }
 

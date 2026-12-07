@@ -7,6 +7,8 @@ import {
   listMessages,
   sendMessage,
 } from "@/features/chat/server/chat.service";
+import { markChatNotificationsRead } from "@/features/shared/server/notification.service";
+import { NotificationRecipientRole } from "@prisma/client";
 
 /**
  * GET ?after=<ISO timestamp>
@@ -35,6 +37,18 @@ export async function GET(
       after ? new Date(after) : undefined,
       { viewer: { role: "TEACHER", id: teacher.teacherId } },
     );
+
+    // Opening the room = the messages were seen; clears the dashboard card.
+    // Best effort: never fail the message load because of it.
+    try {
+      await markChatNotificationsRead(
+        teacher.teacherId,
+        NotificationRecipientRole.TEACHER,
+        roomId,
+      );
+    } catch (markError) {
+      console.error("Mark chat notifications read error:", markError);
+    }
 
     return NextResponse.json({ success: true, messages });
   } catch (error) {

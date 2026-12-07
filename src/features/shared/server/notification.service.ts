@@ -208,3 +208,28 @@ export async function markAllNotificationsRead(
     data: { isRead: true, readAt: new Date() },
   });
 }
+
+/**
+ * Marks the unread "new message" notifications of one chat room read for this
+ * recipient — called when they open the room, so the dashboard's "new message"
+ * card goes away once the message has actually been seen. Matches on the link
+ * the notification was created with (`/<role>/chat/<roomId>`).
+ */
+export async function markChatNotificationsRead(
+  recipientId: string,
+  recipientRole: NotificationRecipientRole,
+  roomId: string,
+) {
+  const rolePath = recipientRole === NotificationRecipientRole.TEACHER ? "teacher" : "parent";
+
+  await prisma.notification.updateMany({
+    where: {
+      recipientId,
+      recipientRole,
+      type: NotificationType.CHAT_MESSAGE,
+      isRead: false,
+      link: `/${rolePath}/chat/${roomId}`,
+    },
+    data: { isRead: true, readAt: new Date() },
+  });
+}

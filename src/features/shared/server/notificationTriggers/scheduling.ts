@@ -247,3 +247,40 @@ export function notifyLeaveRequestResponded(teacherId: string, approved: boolean
     });
   });
 }
+
+/**
+ * The side that proposed a reschedule withdrew it before it was answered —
+ * tell the other side so a request they were about to answer does not
+ * silently vanish. Reuses RESCHEDULE_REJECTED (no new enum value needed).
+ */
+export function notifyRescheduleCancelled(requestId: string) {
+  return safe("reschedule cancelled", async () => {
+    const request = await prisma.rescheduleRequest.findUnique({
+      where: { id: requestId },
+      select: {
+        requestedBy: true,
+        parentId: true,
+        teacherId: true,
+        enrollment: { select: { course: { select: { courseTitle: true } } } },
+      },
+    });
+    if (!request) return;
+
+    const courseTitle = request.enrollment.course.courseTitle || "the class";
+
+    // Tell whoever the request was addressed to (the other side).
+    const toTeacher = request.requestedBy === "PARENT";
+    const recipientId = toTeacher ? request.teacherId : request.parentId;
+    const recipientRole = toTeacher ? R.TEACHER : R.PARENT;
+    const proposer = toTeacher ? "The parent" : "The teacher";
+
+    await createNotification({
+      recipientId,
+      recipientRole,
+      type: T.RESCHEDULE_REJECTED,
+      title: "Reschedule request cancelled",
+      message: `${proposer} cancelled the proposed reschedule for "${courseTitle}".`,
+      link: toTeacher ? "/teacher/reschedule" : "/parent/reschedule",
+    });
+  });
+}

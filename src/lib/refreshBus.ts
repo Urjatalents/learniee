@@ -18,6 +18,12 @@ export interface DataChangedDetail {
   prefixes: string[];
   /** When the latest write in this batch finished (ms since epoch). */
   at: number;
+  /**
+   * "realtime" = announced by the live-update stream (a change made by
+   * someone else, or by the server). Those are never skipped as "already
+   * fresh": a fetch that started before the commit cannot contain it.
+   */
+  source?: "realtime";
 }
 
 // ── Background-refresh flag (no spinner flicker) ───────────────────
@@ -218,7 +224,10 @@ export function installMutationNotifier(): void {
       // Unparseable URL — just pass the call through untouched.
     }
 
-    if (apiPath && method === "GET") {
+    // A silent refetch run by `useAutoRefresh` must not mark the path "fresh"
+    // for OTHER hooks watching it — each hook tracks its own last run — or
+    // the first hook to refetch makes every sibling skip the same change.
+    if (apiPath && method === "GET" && !isBackgroundRefresh()) {
       lastGetAt.set(normalizePath(apiPath), Date.now());
     }
 

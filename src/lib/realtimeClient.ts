@@ -52,7 +52,7 @@ function emit(prefixes: string[]) {
 
   prefixes.forEach((prefix) => expandInvalidations(prefix).forEach((item) => expanded.add(item)));
 
-  const detail: DataChangedDetail = { prefixes: [...expanded], at: Date.now() };
+  const detail: DataChangedDetail = { prefixes: [...expanded], at: Date.now(), source: "realtime" };
 
   window.dispatchEvent(new CustomEvent<DataChangedDetail>(DATA_CHANGED_EVENT, { detail }));
 }

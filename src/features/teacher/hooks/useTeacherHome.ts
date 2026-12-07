@@ -95,6 +95,8 @@ export function useTeacherHome() {
       "/api/teacher/bank-account",
       "/api/teacher/blogs",
       "/api/teacher/profile",
+      // "New message" and similar cards come from the notification feed.
+      "/api/notifications",
     ],
   });
 
