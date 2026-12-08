@@ -11,7 +11,6 @@ export type { Step2FormInput } from "@/features/teacher/types/step2";
 function buildProfessionalInfoData(input: Step2FormInput) {
   return {
     referredBy: input.referredBy || null,
-    qualifications: input.qualifications || null,
     overallExperience: input.overallExperience || null,
     comfortableLanguage: input.comfortableLanguage || null,
     schoolsTaught: input.schoolsTaught || null,
@@ -45,7 +44,7 @@ function buildProfessionalInfoData(input: Step2FormInput) {
 
 /**
  * Loads a teacher along with Step 2 professional info and existing
- * certification/award files.
+ * award files.
  */
 export async function getTeacherWithProfessionalInfo(cognitoSub: string) {
   return prisma.teacher.findUnique({
@@ -53,7 +52,7 @@ export async function getTeacherWithProfessionalInfo(cognitoSub: string) {
     include: {
       professionalInfo: true,
       files: {
-        where: { type: { in: ["CERTIFICATION", "AWARD"] } },
+        where: { type: "AWARD" },
         orderBy: { createdAt: "desc" },
       },
     },
@@ -80,9 +79,8 @@ export async function saveStep2FormData(
     data: { currentStep: 2, onboardingStatus: "IN_PROGRESS" },
   });
 
-  // Certifications/awards are multi-file slots — existing files are never
+  // Awards are a multi-file slot — existing files are never
   // deleted, each save just adds any newly-uploaded ones.
-  await createTeacherFiles(teacherId, "CERTIFICATION", input.certifications);
   await createTeacherFiles(teacherId, "AWARD", input.awards);
 
   return professionalInfo;

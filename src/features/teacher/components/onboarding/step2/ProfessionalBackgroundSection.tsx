@@ -11,7 +11,6 @@ import type {
   Step2FormData,
 } from "@/features/teacher/types/step2";
 
-import CertificationUpload from "@/features/teacher/components/onboarding/step2/CertificationUpload";
 import AwardUpload from "@/features/teacher/components/onboarding/step2/AwardUpload";
 
 export interface ExistingTeacherFile {
@@ -25,16 +24,12 @@ interface Props {
   formData: Step2FormData;
   onChange: Step2ChangeHandler;
 
-  certificationFiles: File[];
   awardFiles: File[];
 
-  existingCertificationFiles: ExistingTeacherFile[];
   existingAwardFiles: ExistingTeacherFile[];
 
-  onCertificationChange: (files: File[]) => void;
   onAwardChange: (files: File[]) => void;
 
-  certificationError?: string;
   awardError?: string;
 }
 
@@ -57,23 +52,19 @@ export default function ProfessionalBackgroundSection({
   formData,
   onChange,
 
-  certificationFiles,
   awardFiles,
 
-  existingCertificationFiles,
   existingAwardFiles,
 
-  onCertificationChange,
   onAwardChange,
 
-  certificationError,
   awardError,
 }: Props) {
   return (
     <>
       <FormSection
         title="Professional background"
-        description="Your qualifications and teaching experience"
+        description="Your teaching experience"
         icon={Briefcase}
       >
         <FormField label="Referred By" htmlFor="referredBy">
@@ -83,20 +74,6 @@ export default function ProfessionalBackgroundSection({
             value={formData.referredBy}
             placeholder="How did you hear about us?"
             options={REFERRED_BY_OPTIONS}
-            onChange={onChange}
-          />
-        </FormField>
-
-        <FormField
-          label="Qualifications"
-          htmlFor="qualifications"
-          helperText="Upload the matching degree certificates below"
-        >
-          <Input
-            id="qualifications"
-            name="qualifications"
-            placeholder="e.g. B.Ed, M.Sc Mathematics"
-            value={formData.qualifications}
             onChange={onChange}
           />
         </FormField>
@@ -139,17 +116,10 @@ export default function ProfessionalBackgroundSection({
       </FormSection>
 
       <FormSection
-        title="Degrees, certifications & awards"
-        description="Upload your degree certificates, diplomas, teaching certifications and any awards"
+        title="Awards"
+        description="Upload any teaching or academic awards (optional)"
         icon={Award}
       >
-        <CertificationUpload
-          files={certificationFiles}
-          existingFiles={existingCertificationFiles}
-          onChange={onCertificationChange}
-          error={certificationError}
-        />
-
         <AwardUpload
           files={awardFiles}
           existingFiles={existingAwardFiles}

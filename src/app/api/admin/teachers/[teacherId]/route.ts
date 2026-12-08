@@ -40,6 +40,7 @@ export async function GET(
       teacher.files.map(async (file) => ({
         id: file.id,
         type: file.type,
+        title: file.title,
         s3Key: file.s3Key,
         originalFileName: file.originalFileName,
         mimeType: file.mimeType,

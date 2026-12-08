@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, FileText, CreditCard } from "lucide-react";
+import { ArrowLeft, FileText, CreditCard, GraduationCap, Plus } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import FormSection from "@/features/parent/components/onboarding/FormSection";
@@ -12,14 +12,28 @@ import DocumentUpload from "@/features/teacher/components/onboarding/step3/Docum
 import { useTeacherStep3Form } from "@/features/teacher/hooks/useTeacherStep3Form";
 import {
   DOCUMENT_SLOTS,
+  MAX_ADDITIONAL_DEGREES,
+  MAX_DEGREE_NAME_LENGTH,
   STEP3_ACCEPTED_TYPES,
   STEP3_MAX_FILE_SIZE_MB,
+  type DocumentKey,
 } from "@/features/teacher/types/step3";
+import { PAN_LENGTH } from "@/features/teacher/utils/pan";
 
 export default function TeacherStep3() {
   const {
     panCardNumber,
     setPanCardNumber,
+    panError,
+    validatePan,
+    highestQualification,
+    setHighestQualification,
+    qualificationError,
+    degrees,
+    addDegree,
+    removeDegree,
+    updateDegree,
+    handleDegreeFile,
     files,
     fileErrors,
     handleFileSelect,
@@ -27,6 +41,24 @@ export default function TeacherStep3() {
     submitError,
     handleSubmit,
   } = useTeacherStep3Form();
+
+  function renderDocument(key: DocumentKey) {
+    const slot = DOCUMENT_SLOTS.find((item) => item.key === key);
+
+    return (
+      <div className="sm:col-span-2">
+        <DocumentUpload
+          id={`file-${key}`}
+          label={`${slot?.label} *`}
+          file={files[key]}
+          error={fileErrors[key]}
+          acceptedTypes={STEP3_ACCEPTED_TYPES}
+          maxFileSizeMB={STEP3_MAX_FILE_SIZE_MB}
+          onChange={(file) => handleFileSelect(key, file)}
+        />
+      </div>
+    );
+  }
 
   return (
     <>
@@ -47,34 +79,96 @@ export default function TeacherStep3() {
       <form onSubmit={handleSubmit} noValidate className="space-y-6">
         <FormSection
           title="Proof documents"
-          description="All three documents are required — PNG, JPG or PDF"
+          description="Required — PNG, JPG or PDF"
           icon={FileText}
         >
-          {DOCUMENT_SLOTS.map(({ key, label }) => (
-            <div key={key} className="sm:col-span-2">
+          {renderDocument("dobProof")}
+          {renderDocument("addressProof")}
+        </FormSection>
+
+        <FormSection
+          title="Degrees"
+          description="Each degree needs a name and a photo — PNG, JPG or PDF"
+          icon={GraduationCap}
+        >
+          <div className="sm:col-span-2">
+            <FormField label="Highest qualification *" htmlFor="highestQualification">
+              <Input
+                id="highestQualification"
+                placeholder="e.g. M.Sc Mathematics"
+                maxLength={MAX_DEGREE_NAME_LENGTH}
+                value={highestQualification}
+                onChange={(e) => setHighestQualification(e.target.value)}
+              />
+            </FormField>
+            {qualificationError && (
+              <p className="text-xs text-red-600 mt-1">{qualificationError}</p>
+            )}
+          </div>
+          {renderDocument("qualificationProof")}
+
+          {degrees.map((degree, index) => (
+            <div key={degree.id} className="sm:col-span-2 space-y-3 border-t border-gray-100 pt-4">
+              <FormField label={`Degree ${index + 2} name *`} htmlFor={`degree-name-${degree.id}`}>
+                <Input
+                  id={`degree-name-${degree.id}`}
+                  placeholder="e.g. B.Ed"
+                  maxLength={MAX_DEGREE_NAME_LENGTH}
+                  value={degree.name}
+                  onChange={(e) => updateDegree(degree.id, { name: e.target.value, nameError: "" })}
+                />
+              </FormField>
+              {degree.nameError && <p className="text-xs text-red-600">{degree.nameError}</p>}
               <DocumentUpload
-                id={`file-${key}`}
-                label={`${label} *`}
-                file={files[key]}
-                error={fileErrors[key]}
+                id={`degree-file-${degree.id}`}
+                label="Degree photo *"
+                file={degree.file}
+                error={degree.fileError}
                 acceptedTypes={STEP3_ACCEPTED_TYPES}
                 maxFileSizeMB={STEP3_MAX_FILE_SIZE_MB}
-                onChange={(file) => handleFileSelect(key, file)}
+                onChange={(file) => handleDegreeFile(degree.id, file)}
               />
+              <button
+                type="button"
+                onClick={() => removeDegree(degree.id)}
+                className="text-sm text-red-600 hover:text-red-700"
+              >
+                Remove degree
+              </button>
             </div>
           ))}
+
+          {degrees.length < MAX_ADDITIONAL_DEGREES && (
+            <div className="sm:col-span-2">
+              <button
+                type="button"
+                onClick={addDegree}
+                className="inline-flex items-center gap-1 text-sm font-medium text-violet-600 hover:text-violet-700"
+              >
+                <Plus className="size-4" />
+                Add another degree
+              </button>
+            </div>
+          )}
         </FormSection>
 
         <FormSection title="Tax details" icon={CreditCard}>
-          <FormField label="PAN Card Number" htmlFor="panCardNumber">
-            <Input
-              id="panCardNumber"
-              name="panCardNumber"
-              placeholder="Enter PAN card number"
-              value={panCardNumber}
-              onChange={(e) => setPanCardNumber(e.target.value.toUpperCase())}
-            />
-          </FormField>
+          <div className="sm:col-span-2">
+            <FormField label="PAN Card Number *" htmlFor="panCardNumber">
+              <Input
+                id="panCardNumber"
+                name="panCardNumber"
+                placeholder="AAAAA9999A"
+                maxLength={PAN_LENGTH}
+                autoComplete="off"
+                value={panCardNumber}
+                onChange={(e) => setPanCardNumber(e.target.value)}
+                onBlur={() => panCardNumber && validatePan()}
+              />
+            </FormField>
+            {panError && <p className="text-xs text-red-600 mt-1">{panError}</p>}
+          </div>
+          {renderDocument("panProof")}
         </FormSection>
 
         {submitError && <FormErrorBanner message={submitError} />}

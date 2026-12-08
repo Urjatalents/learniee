@@ -22,16 +22,12 @@ export default function TeacherStep2() {
     handleChange,
     handleSubmit,
 
-    certificationFiles,
     awardFiles,
 
-    existingCertificationFiles,
     existingAwardFiles,
 
-    setCertificationFiles,
     setAwardFiles,
 
-    certificationError,
     awardError,
   } = useTeacherStep2Form();
 
@@ -67,13 +63,9 @@ export default function TeacherStep2() {
         <ProfessionalBackgroundSection
           formData={formData}
           onChange={handleChange}
-          certificationFiles={certificationFiles}
           awardFiles={awardFiles}
-          existingCertificationFiles={existingCertificationFiles}
           existingAwardFiles={existingAwardFiles}
-          onCertificationChange={setCertificationFiles}
           onAwardChange={setAwardFiles}
-          certificationError={certificationError}
           awardError={awardError}
         />
 

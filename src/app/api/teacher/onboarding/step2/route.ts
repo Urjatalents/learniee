@@ -8,7 +8,7 @@ import {
 
 /**
  * GET — used when the Step 2 page loads. Returns teacher info,
- * professional info, and existing certifications/awards.
+ * professional info, and existing awards.
  */
 export async function GET(req: Request) {
   try {
@@ -23,7 +23,6 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: "Teacher not found." }, { status: 404 });
     }
 
-    const certifications = teacher.files.filter((file) => file.type === "CERTIFICATION");
     const awards = teacher.files.filter((file) => file.type === "AWARD");
 
     return NextResponse.json({
@@ -33,7 +32,7 @@ export async function GET(req: Request) {
       onboardingStatus: teacher.onboardingStatus,
       approvalStatus: teacher.approvalStatus,
       professionalInfo: teacher.professionalInfo,
-      files: { certifications, awards },
+      files: { awards },
     });
   } catch (error) {
     console.error("Teacher Step 2 GET Error:", error);
@@ -46,7 +45,7 @@ export async function GET(req: Request) {
 
 /**
  * POST — saves Step 2 professional information plus any uploaded
- * certification/award file metadata.
+ * award file metadata.
  */
 export async function POST(req: Request) {
   try {

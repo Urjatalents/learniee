@@ -14,7 +14,7 @@ export const COURSE_SECTIONS: CourseSectionMeta[] = [
   { id: "basics", label: "Course basics", description: "What the course is about, in your own words.", icon: BookOpen },
   { id: "audience", label: "Subject & learners", description: "Who the course is for and what it covers.", icon: GraduationCap },
   { id: "format", label: "Lecture format", description: "How long, how often and how it is taught.", icon: Clock },
-  { id: "pricing", label: "Pricing", description: "The price parents pay per lecture.", icon: IndianRupee },
+  { id: "pricing", label: "Pricing", description: "The fee parents pay per session.", icon: IndianRupee },
   { id: "certificate", label: "Certificate", description: "Reward students who complete enough sessions.", icon: Award, optional: true },
   { id: "media", label: "Course media", description: "A thumbnail and a short intro video.", icon: ImagePlus },
 ];

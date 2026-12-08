@@ -109,7 +109,11 @@ export interface AdminTeacher {
     | "AWARD"
     | "DOB_PROOF"
     | "ADDRESS_PROOF"
-    | "QUALIFICATION_PROOF";
+    | "QUALIFICATION_PROOF"
+    | "DEGREE_PROOF"
+    | "PAN_PROOF";
+
+  title: string | null;
 
   s3Key: string;
   originalFileName: string;

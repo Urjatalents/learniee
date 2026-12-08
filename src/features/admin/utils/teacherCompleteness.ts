@@ -14,8 +14,9 @@ const CHECKLIST: Array<{ key: string; label: string; required: boolean }> = [
   { key: "INTRO_VIDEO", label: "Video introduction", required: true },
   { key: "DOB_PROOF", label: "Date of birth proof", required: true },
   { key: "ADDRESS_PROOF", label: "Address proof", required: true },
-  { key: "QUALIFICATION_PROOF", label: "Qualification proof", required: true },
+  { key: "QUALIFICATION_PROOF", label: "Highest qualification photo", required: true },
   { key: "PAN", label: "PAN card number", required: true },
+  { key: "PAN_PROOF", label: "PAN card photo", required: true },
   { key: "PROFILE_PHOTO", label: "Profile photo", required: false },
 ];
 

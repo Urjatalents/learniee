@@ -160,7 +160,7 @@ export default function CourseFormSidebar({ formData, hasThumbnail, hasIntroVide
       </nav>
 
       <div className="rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-600 to-violet-800 p-4 text-white shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-wide text-violet-200">Price per session</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-violet-200">Parent fee per session</p>
         <p className="mt-1 text-3xl font-bold">{price != null ? `₹${price}` : "—"}</p>
         <p className="mt-2 text-xs text-violet-100">
           {minutes}-minute lecture

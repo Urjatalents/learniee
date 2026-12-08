@@ -231,6 +231,8 @@ model TeacherFile {
   originalFileName String
   mimeType         String
   fileSize         Int
+  /// Degree name, only for `DEGREE_PROOF` rows.
+  title            String?
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
   teacher          Teacher         @relation(fields: [teacherId], references: [id], onDelete: Cascade)
@@ -249,7 +251,6 @@ model TeacherDocuments {
   dobProofKey           String?
   addressProofKey       String?
   qualificationProofKey String?
-  panCardNumber         String?
   Teacher               Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
 }
 
@@ -1726,6 +1727,8 @@ enum TeacherFileType {
   DOB_PROOF
   ADDRESS_PROOF
   QUALIFICATION_PROOF
+  DEGREE_PROOF
+  PAN_PROOF
 }
 
 enum CourseStatus {

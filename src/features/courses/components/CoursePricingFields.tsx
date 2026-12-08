@@ -1,5 +1,6 @@
 import { Info, Lock, ShieldCheck } from "lucide-react";
 
+import CoursePriceHints from "@/features/courses/components/CoursePriceHints";
 import WholeNumberInput from "@/features/courses/components/WholeNumberInput";
 import FormField, { controlClass } from "@/features/courses/components/FormField";
 import { getStandardPrice, getStandardSessionPrice } from "@/features/courses/utils/coursePricing";
@@ -33,7 +34,7 @@ export default function CoursePricingFields({ formData, onChange, iitianEligible
   if (isGroupType(formData.type)) {
     return (
       <>
-        <FormField label="Price per session" htmlFor="field-price" required hint="What each student pays for one session of this group class. Parents are charged this for every session in their cycle.">
+        <FormField label="Parent fee per session" htmlFor="field-price" required hint="What each student pays for one session of this group class. Parents are charged this for every session in their cycle.">
           <div className="relative max-w-xs">
             <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-gray-500">
               ₹
@@ -49,6 +50,8 @@ export default function CoursePricingFields({ formData, onChange, iitianEligible
           </div>
         </FormField>
 
+        <CoursePriceHints grade={formData.grade} price={formData.price} isGroup />
+
         <div className="flex items-start gap-3 rounded-xl border border-violet-100 bg-violet-50 p-4 text-sm text-violet-800">
           <Info size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
           <p>Admin approval is still required before the group class goes live.</p>
@@ -59,19 +62,19 @@ export default function CoursePricingFields({ formData, onChange, iitianEligible
 
   const tone = "bg-violet-50 text-violet-800 border-violet-100";
   let Icon = Info;
-  let message = "Set the price per session you want to charge. Admin approval is still required before the course goes live.";
+  let message = "Set the parent fee per session. Admin approval is still required before the course goes live.";
 
   if (priceLocked) {
     Icon = Lock;
     message = `This course is for a parent's class request, so the price is fixed by grade at ₹${hourlyRate ?? "-"}/hour — ₹${standardPrice ?? formData.price}/session for a ${lectureMinutes}-minute lecture. It can't be changed.`;
   } else if (iitianEligible) {
     Icon = ShieldCheck;
-    message = "Your profile is marked as an IITian, so this course is listed as an IITian course. Set the price per session you want to charge.";
+    message = "Your profile is marked as an IITian, so this course is listed as an IITian course. Set the parent fee per session.";
   }
 
   return (
     <>
-      <FormField label="Price per session" htmlFor="field-price" required>
+      <FormField label="Parent fee per session" htmlFor="field-price" required>
         <div className="relative max-w-xs">
           <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-gray-500">
             ₹
@@ -87,6 +90,8 @@ export default function CoursePricingFields({ formData, onChange, iitianEligible
           />
         </div>
       </FormField>
+
+      <CoursePriceHints grade={formData.grade} price={formData.price} isGroup={false} />
 
       <div className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${tone}`}>
         <Icon size={18} className="mt-0.5 shrink-0" aria-hidden="true" />

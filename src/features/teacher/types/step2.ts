@@ -1,6 +1,5 @@
 export interface Step2FormData {
   referredBy: string;
-  qualifications: string;
   overallExperience: string;
   comfortableLanguage: string;
   schoolsTaught: string;
@@ -34,7 +33,6 @@ export interface Step2FormData {
 
 export const initialStep2FormData: Step2FormData = {
   referredBy: "",
-  qualifications: "",
   overallExperience: "",
   comfortableLanguage: "",
   schoolsTaught: "",
@@ -77,7 +75,6 @@ export type Step2ChangeHandler = (
  * list, which used to be duplicated verbatim in step2.service.ts.
  */
 export interface Step2FormInput extends Step2FormData {
-  certifications?: import("@/features/teacher/server/teacherFile.service").TeacherFileInput[];
   awards?: import("@/features/teacher/server/teacherFile.service").TeacherFileInput[];
 }
 
@@ -88,7 +85,6 @@ export interface Step2FormInput extends Step2FormData {
  */
 export function mapProfessionalInfoToFormData(professionalInfo: {
   referredBy?: string | null;
-  qualifications?: string | null;
   overallExperience?: string | null;
   comfortableLanguage?: string | null;
   schoolsTaught?: string | null;
@@ -113,7 +109,6 @@ export function mapProfessionalInfoToFormData(professionalInfo: {
 }): Step2FormData {
   return {
     referredBy: professionalInfo.referredBy ?? "",
-    qualifications: professionalInfo.qualifications ?? "",
     overallExperience: professionalInfo.overallExperience ?? "",
     comfortableLanguage: professionalInfo.comfortableLanguage ?? "",
     schoolsTaught: professionalInfo.schoolsTaught ?? "",

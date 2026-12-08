@@ -8,7 +8,7 @@ export default function TeacherProfessionalSection({ teacher }: { teacher: Admin
     <>
       <Section title="Professional Information">
         <InfoField label="Referred By" value={info?.referredBy} />
-        <InfoField label="Qualifications" value={info?.qualifications} />
+        <InfoField label="Highest qualification" value={info?.qualifications} />
         <InfoField label="Overall Experience" value={info?.overallExperience} />
         <InfoField label="Comfortable Language" value={info?.comfortableLanguage} />
 

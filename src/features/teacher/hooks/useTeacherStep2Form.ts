@@ -40,17 +40,13 @@ export function useTeacherStep2Form() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const [certificationFiles, setCertificationFiles] = useState<File[]>([]);
   const [awardFiles, setAwardFiles] = useState<File[]>([]);
-  const [existingCertificationFiles, setExistingCertificationFiles] =
-    useState<UploadedFileMeta[]>([]);
   const [existingAwardFiles, setExistingAwardFiles] = useState<UploadedFileMeta[]>([]);
 
-  // Validation errors surfaced on the certification/award upload fields
-  // themselves (MultiFileUploadField already validates type/size per
+  // Validation errors surfaced on the award upload field
+  // itself (MultiFileUploadField already validates type/size per
   // file client-side — these are reserved for any future server-echoed
   // errors, e.g. a rejected upload after the fact).
-  const [certificationError, setCertificationError] = useState("");
   const [awardError, setAwardError] = useState("");
 
   useEffect(() => {
@@ -80,7 +76,6 @@ export function useTeacherStep2Form() {
         const data = await res.json();
 
         if (data.files) {
-          setExistingCertificationFiles(data.files.certifications ?? []);
           setExistingAwardFiles(data.files.awards ?? []);
         }
 
@@ -125,19 +120,14 @@ export function useTeacherStep2Form() {
       const currentTeacherId = data.teacherId;
       localStorage.setItem("teacherId", currentTeacherId);
 
-      // 2. Upload certifications/awards to S3.
-      const certificationMetadata = await uploadTeacherFiles(
-        certificationFiles,
-        currentTeacherId,
-      );
+      // 2. Upload awards to S3.
       const awardMetadata = await uploadTeacherFiles(awardFiles, currentTeacherId);
 
       // 3. Save the uploaded files' metadata, if any were uploaded.
-      if (certificationMetadata.length > 0 || awardMetadata.length > 0) {
+      if (awardMetadata.length > 0) {
         await postStep2({
           teacherId: currentTeacherId,
           ...formData,
-          certifications: certificationMetadata,
           awards: awardMetadata,
         });
       }
@@ -162,16 +152,12 @@ export function useTeacherStep2Form() {
 
     goBack: () => router.back(),
 
-    certificationFiles,
     awardFiles,
 
-    existingCertificationFiles,
     existingAwardFiles,
 
-    setCertificationFiles,
     setAwardFiles,
 
-    certificationError,
     awardError,
   };
 }

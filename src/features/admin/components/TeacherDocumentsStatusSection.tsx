@@ -8,6 +8,7 @@ function FilePreview({
     originalFileName: string;
     mimeType: string;
     viewUrl: string;
+    title?: string | null;
   };
 }) {
   if (file.mimeType.startsWith("image/")) {
@@ -93,10 +94,12 @@ function FileGroup({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {files.map((file) => (
-          <FilePreview
-            key={file.id}
-            file={file}
-          />
+          <div key={file.id}>
+            {file.title && (
+              <p className="text-sm font-medium text-gray-700 mb-1">{file.title}</p>
+            )}
+            <FilePreview file={file} />
+          </div>
         ))}
       </div>
     </div>
@@ -136,6 +139,14 @@ export default function TeacherDocumentsStatusSection({
 
   const qualificationProof = files.filter(
     (file) => file.type === "QUALIFICATION_PROOF",
+  );
+
+  const degreeProofs = files.filter(
+    (file) => file.type === "DEGREE_PROOF",
+  );
+
+  const panProof = files.filter(
+    (file) => file.type === "PAN_PROOF",
   );
 
   return (
@@ -178,8 +189,18 @@ export default function TeacherDocumentsStatusSection({
         />
 
         <FileGroup
-          title="Qualification Proof"
+          title="Highest Qualification"
           files={qualificationProof}
+        />
+
+        <FileGroup
+          title="Other Degrees"
+          files={degreeProofs}
+        />
+
+        <FileGroup
+          title="PAN Card"
+          files={panProof}
         />
 
       </Section>

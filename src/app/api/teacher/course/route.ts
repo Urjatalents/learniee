@@ -253,7 +253,7 @@ export async function POST(req: Request) {
 
     if (!Number.isFinite(price) || price <= 0) {
       return NextResponse.json(
-        { error: "Enter a price per session greater than 0." },
+        { error: "Enter a parent fee per session greater than 0." },
         { status: 400 },
       );
     }
