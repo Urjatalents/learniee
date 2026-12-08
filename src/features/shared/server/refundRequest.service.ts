@@ -5,6 +5,7 @@ import {
 import { applyRefundToCommunityInTx } from "@/features/community/server/communityRefund.service";
 import { closeCycleIfDue } from "@/features/shared/server/cycleClose.service";
 import { applyRefundToEnrollmentInTx } from "@/features/shared/server/refundEnrollment.service";
+import { INSTANT_REFUND_REFERENCE_TYPE } from "@/features/shared/server/enrollmentApproval/instantRefund";
 import { creditWalletInTx } from "@/features/shared/server/wallet.service";
 import { prisma } from "@/lib/prisma";
 import {
@@ -64,7 +65,30 @@ async function approvedTotal(tx: Prisma.TransactionClient, invoiceId: string, ex
     _sum: { approvedAmount: true },
   });
 
-  return money(agg._sum.approvedAmount);
+  return money(agg._sum.approvedAmount) + (await instantRefundTotal(tx, invoiceId));
+}
+
+/**
+ * Wallet credited automatically when an enrollment was rejected / declined /
+ * timed out (`enrollmentApproval/instantRefund.ts`). Counts as refunded, so
+ * the same payment cannot be refunded again through a request.
+ */
+async function instantRefundTotal(tx: Prisma.TransactionClient, invoiceId: string) {
+  const invoice = await tx.invoice.findUnique({
+    where: { id: invoiceId },
+    select: { type: true, referenceId: true },
+  });
+
+  if (!invoice || invoice.type !== InvoiceType.ENROLLMENT_PAYMENT) {
+    return 0;
+  }
+
+  const agg = await tx.walletTransaction.aggregate({
+    where: { referenceType: INSTANT_REFUND_REFERENCE_TYPE, referenceId: invoice.referenceId },
+    _sum: { amount: true },
+  });
+
+  return money(agg._sum.amount);
 }
 
 /* ------------------------------------------------------------------ */
@@ -201,6 +225,32 @@ export async function listRefundRequestsForAdmin() {
     : [];
 
   const refundedByInvoice = new Map(approved.map((a) => [a.invoiceId, money(a._sum.approvedAmount)]));
+
+  // Automatic (instant) Wallet refunds count as refunded too.
+  const pendingInvoices = pendingInvoiceIds.length
+    ? await prisma.invoice.findMany({
+        where: { id: { in: pendingInvoiceIds }, type: InvoiceType.ENROLLMENT_PAYMENT },
+        select: { id: true, referenceId: true },
+      })
+    : [];
+  const instant = pendingInvoices.length
+    ? await prisma.walletTransaction.groupBy({
+        by: ["referenceId"],
+        where: {
+          referenceType: INSTANT_REFUND_REFERENCE_TYPE,
+          referenceId: { in: pendingInvoices.map((i) => i.referenceId) },
+        },
+        _sum: { amount: true },
+      })
+    : [];
+  const instantByReference = new Map(instant.map((i) => [i.referenceId, money(i._sum.amount)]));
+
+  for (const inv of pendingInvoices) {
+    refundedByInvoice.set(
+      inv.id,
+      (refundedByInvoice.get(inv.id) ?? 0) + (instantByReference.get(inv.referenceId) ?? 0),
+    );
+  }
 
   return rows.map((r) => ({
     id: r.id,

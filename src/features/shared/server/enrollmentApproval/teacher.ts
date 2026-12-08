@@ -8,6 +8,7 @@ import { EnrollmentStatus } from "@prisma/client";
 import { EnrollmentApprovalError, SCHEDULE_TIME_PATTERN, START_PASSED_MESSAGE, cycleStartHasPassed, loadOwnedByTeacher } from './base';
 import { reviseCycleEnrollment } from './cycleRevise';
 import { assertProposalFitsAvailability } from './availabilityCheck';
+import { refundEnrollmentToWallet } from './instantRefund';
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
 
 /** Teacher approves the enrollment exactly as the Parent paid for it. */
@@ -201,16 +202,25 @@ export async function teacherRejectEnrollment(
     );
   }
 
-  const updated = await prisma.enrollment.update({
-    where: { id: enrollmentId },
-    data: {
-      status: EnrollmentStatus.REJECTED,
-      rejectedBy: "TEACHER",
-      rejectionReason: reason?.trim().slice(0, 1000) || null,
-    },
+  // Instant, full Wallet refund — no Admin step.
+  const refund = await refundEnrollmentToWallet({
+    enrollmentId,
+    trigger: "TEACHER_REJECT",
+    allowedStatuses: [
+      EnrollmentStatus.PENDING_TEACHER_APPROVAL,
+      EnrollmentStatus.PENDING_PARENT_RECONFIRMATION,
+    ],
+    rejectionReason: reason,
   });
 
-  await notifyEnrollmentRejected(enrollmentId, "TEACHER");
+  if (!refund) {
+    throw new EnrollmentApprovalError(
+      "This enrollment isn't waiting on you anymore.",
+      409,
+    );
+  }
 
-  return updated;
+  await notifyEnrollmentRejected(enrollmentId, "TEACHER", refund.amount);
+
+  return refund.enrollment;
 }

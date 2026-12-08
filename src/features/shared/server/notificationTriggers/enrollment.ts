@@ -122,6 +122,8 @@ export function notifyEnrollmentRevisionDeclined(enrollmentId: string) {
 export function notifyEnrollmentRejected(
   enrollmentId: string,
   rejectedBy: "TEACHER" | "ADMIN",
+  /** Rupees already credited to the Parent's Wallet (Teacher rejects only). */
+  refundedAmount = 0,
 ) {
   return safe("enrollment rejected", async () => {
     const e = await loadEnrollmentContext(enrollmentId);
@@ -135,7 +137,11 @@ export function notifyEnrollmentRejected(
       recipientRole: R.PARENT,
       type: T.ENROLLMENT_REJECTED,
       title: "Enrollment rejected",
-      message: `Your enrollment in "${courseTitle}" was rejected by ${by}.`,
+      message: `Your enrollment in "${courseTitle}" was rejected by ${by}.${
+        refundedAmount > 0
+          ? ` ₹${refundedAmount.toLocaleString("en-IN")} has been added to your wallet.`
+          : ""
+      }`,
       link: "/parent/enrollments",
     });
 
@@ -149,6 +155,36 @@ export function notifyEnrollmentRejected(
         link: "/teacher/enrollments",
       });
     }
+  });
+}
+export function notifyEnrollmentTimedOut(enrollmentId: string, refundedAmount: number) {
+  return safe("enrollment timed out", async () => {
+    const e = await loadEnrollmentContext(enrollmentId);
+    if (!e) return;
+
+    const courseTitle = e.course.courseTitle || "your enrollment";
+    const refundText =
+      refundedAmount > 0
+        ? ` ₹${refundedAmount.toLocaleString("en-IN")} has been added to your wallet.`
+        : "";
+
+    await createNotification({
+      recipientId: e.parentId,
+      recipientRole: R.PARENT,
+      type: T.GENERIC,
+      title: "Enrollment cancelled — not approved in time",
+      message: `Your enrollment in "${courseTitle}" was not approved in time and has been cancelled.${refundText}`,
+      link: "/parent/wallet",
+    });
+
+    await createNotification({
+      recipientId: e.teacherId,
+      recipientRole: R.TEACHER,
+      type: T.GENERIC,
+      title: "Enrollment cancelled — not approved in time",
+      message: `An enrollment in "${courseTitle}" was cancelled because it was not approved in time.`,
+      link: "/teacher/enrollments",
+    });
   });
 }
 export function notifyEnrollmentActivated(enrollmentId: string) {

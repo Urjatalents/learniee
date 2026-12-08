@@ -5,3 +5,5 @@ export * from './enrollmentApproval/teacher';
 export * from './enrollmentApproval/cycleRevise';
 export * from './enrollmentApproval/parent';
 export * from './enrollmentApproval/admin';
+export * from './enrollmentApproval/instantRefund';
+export * from './enrollmentApproval/timeout';

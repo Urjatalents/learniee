@@ -3,18 +3,19 @@ import type { LegalDocument } from "./types";
 
 export const REFUNDS: LegalDocument = {
   title: "Refund & Cancellation Policy",
-  subtitle: "No refund is paid until an admin approves it. Here are the rules and the cases in which you can ask for one.",
-  lastUpdated: "12 October 2026",
+  subtitle: "If an enrollment is rejected, declined or not approved in time, you get your money back in your Wallet instantly. Every other refund is decided by an admin and paid by bank transfer.",
+  lastUpdated: "8 December 2026",
   sections: [
     {
       id: "overview",
       title: "Overview",
       clauses: [
         { text: "Learniee sells live classes in Cycles (a month, or a week for weekly plans). You pay for each Cycle in advance, after choosing your class days and start date. An Educator sets aside time for every booked class, whether or not the Learner attends." },
-        { lead: "Admin approval.", text: "**We do not refund anything until it has been approved by a Learniee admin.** Every refund starts as a request you send from the Payments page in your account, against the payment you want refunded. The admin decides whether to refund and how much. Meeting a condition in this policy makes you eligible to ask; it is not a promise of payment until the admin approves." },
-        { lead: "Paid to your Wallet.", text: "An approved refund is added to your Learniee Wallet. **We do not make refunds by bank transfer, card, UPI or any other method.**" },
+        { lead: "Instant Wallet refund.", text: "**When an enrollment you paid for is rejected by the Educator, when you decline a change the Educator proposes, or when it is not approved in time, the full amount you paid is added to your Learniee Wallet straight away.** You do not need to ask, and no admin has to approve it." },
+        { lead: "Every other refund goes through an admin.", text: "**For any other refund we do not pay anything until a Learniee admin has approved it.** You send a request from the Payments page in your account, against the payment you want refunded. The admin decides whether to refund and how much. Meeting a condition in this policy makes you eligible to ask; it is not a promise of payment until the admin approves." },
+        { lead: "Paid by bank transfer.", text: "A refund approved by an admin is paid by **bank transfer, arranged through the admin**. We may ask you for your bank details to send it." },
         { lead: "General rule.", text: "**We generally do not refund once classes have started.** The fee for a Cycle that has started is not refundable, and there is no part-Cycle cancellation." },
-        { lead: "Exceptions.", text: "We do refund in the cases listed in this policy: before the Cycle starts, when a class you paid for was not delivered because of the Educator or Learniee, and when a payment goes wrong. The admin still has to approve each one." },
+        { lead: "Exceptions.", text: "We do refund in the cases listed in this policy: before the Cycle starts, when a class you paid for was not delivered because of the Educator or Learniee, and when a payment goes wrong. Except for the instant Wallet refund above, the admin has to approve each one." },
         { text: "This policy is part of our [[Terms & Conditions|/terms]]. All amounts are in Indian rupees (INR)." },
       ],
     },
@@ -43,11 +44,12 @@ export const REFUNDS: LegalDocument = {
       id: "before-approval",
       title: "Before Your Enrollment Is Approved",
       clauses: [
-        { text: "You pay when you book, but the Enrollment starts only when both the Educator and Learniee approve it. In the cases below you are eligible to ask for a **full refund** of the amount you paid, including any international surcharge. Refunds are paid only after admin approval." },
-        { lead: "Rejected Enrollment.", text: "The Educator or Learniee rejects your Enrollment." },
-        { lead: "Changes you do not agree to.", text: "The Educator proposes a different start date or schedule that changes the fee, or that you do not want, and you decline it." },
-        { lead: "Not approved in time.", text: "The start date passes before the Enrollment is approved and it cannot be revised to a date that suits you." },
-        { lead: "You change your mind.", text: "You ask to cancel before the Enrollment is approved." },
+        { text: "You pay when you book, but the Enrollment starts only when both the Educator and Learniee approve it. In the first three cases below, **the full amount you paid, including GST, any international surcharge and any UPI charge, is added to your Wallet instantly**, with no request and no admin approval." },
+        { lead: "Educator rejects your Enrollment.", text: "The Enrollment is cancelled and the full amount is credited to your Wallet at once." },
+        { lead: "You decline a change.", text: "The Educator proposes a different start date or schedule and you decline it. The Enrollment is cancelled and the full amount is credited to your Wallet at once." },
+        { lead: "Not approved in time.", text: "The Enrollment is cancelled and refunded in full to your Wallet if the start date passes before it is approved, or if the Educator, or you on a proposed change, have not answered within 7 days. This runs automatically once a day, so the credit can arrive up to a day later." },
+        { lead: "Admin rejects your Enrollment.", text: "Send a refund request from the Payments page. The admin decides it, and an approved refund is paid by bank transfer." },
+        { lead: "You change your mind.", text: "If you ask to cancel before the Enrollment is approved, send a refund request. The admin decides it, and an approved refund is paid by bank transfer." },
       ],
     },
     {
@@ -89,25 +91,25 @@ export const REFUNDS: LegalDocument = {
       clauses: [
         { text: "A renewal pays for the next Cycle. Once that Cycle has started, the same rules apply as for a new Enrollment." },
         { text: "You can renew from 7 days before the current Cycle ends. If you ask to cancel a renewal at least 24 hours before its first class, and no class has been held, you are eligible to ask for a full refund, subject to admin approval." },
-        { text: "If a renewal payment succeeds but your next Cycle is not created (for example because the page closed or the Enrollment had already ended), send a refund request or contact support with your payment ID. We will complete the renewal or, if the admin approves, credit your Wallet in full." },
+        { text: "If a renewal payment succeeds but your next Cycle is not created (for example because the page closed or the Enrollment had already ended), send a refund request or contact support with your payment ID. We will complete the renewal or, if the admin approves, refund you in full by bank transfer." },
       ],
     },
     {
       id: "payment-problems",
       title: "Payment Problems",
       clauses: [
-        { text: "For these you can ask for a full refund at any time, because the class was never properly booked or the charge was wrong. As with every refund, it is paid to your Wallet after an admin approves it." },
+        { text: "For these you can ask for a full refund at any time, because the class was never properly booked or the charge was wrong. As with every refund that is not instant, it is paid by bank transfer after an admin approves it." },
         { lead: "Booking failed.", text: "If your money was taken but the booking failed, any amount that your bank or the payment processor reverses on its own is between you and them and is not a Learniee refund. If it is not reversed, send a refund request with your payment ID." },
-        { lead: "Price changed while you paid.", text: "If the amount you paid no longer matches the current price, the booking may not go through. Send a refund request with your payment ID. If the admin approves it we credit your Wallet in full, or we complete the booking at the correct price, as you choose." },
-        { lead: "Double charge.", text: "If you are charged twice for the same booking, send a refund request with both payment IDs. If the admin approves it, the extra payment is credited to your Wallet in full." },
+        { lead: "Price changed while you paid.", text: "If the amount you paid no longer matches the current price, the booking may not go through. Send a refund request with your payment ID. If the admin approves it we refund you in full by bank transfer, or we complete the booking at the correct price, as you choose." },
+        { lead: "Double charge.", text: "If you are charged twice for the same booking, send a refund request with both payment IDs. If the admin approves it, the extra payment is refunded to you in full by bank transfer." },
       ],
     },
     {
       id: "wallet",
       title: "Wallet & Referral Rewards",
       clauses: [
-        { text: "Refunds are paid into your Learniee Wallet as credit, and are shown in your Wallet history. Wallet credit is not paid out to your bank, card or UPI." },
-        { text: "Money you add to your Wallet yourself is also credit for use on Learniee and is not refundable to your bank. If you added money by mistake or were charged twice, send a refund request." },
+        { text: "Instant refunds (a rejected, declined or timed-out Enrollment) are paid into your Learniee Wallet as credit and shown in your Wallet history. You can use that credit on Learniee. Wallet credit is not paid out to your bank, card or UPI by itself; if you would rather have the money back in your bank, send a refund request." },
+        { text: "Money you add to your Wallet yourself is also credit for use on Learniee. If you added money by mistake or were charged twice, send a refund request." },
         { text: "Referral rewards are Wallet credit only. They have no cash value. If the Enrollment that earned a reward is fully refunded, we may reverse the reward." },
       ],
     },
@@ -116,17 +118,18 @@ export const REFUNDS: LegalDocument = {
       title: "How to Ask for a Refund",
       clauses: [
         { text: "Open **Payments** in your Parent account, choose **Request refund** next to the payment, and tell us why. You can withdraw a request any time before the admin decides." },
-        { text: "Ask within 7 days of the payment for refunds before approval, before the first class and for payment problems. For classes not delivered, ask within 7 days after the Cycle closes, because we can only tell then whether a make-up was possible. We will still look at later requests where the delay was not your fault." },
+        { text: "Ask within 7 days of the payment for refunds before the first class and for payment problems, and within 7 days of an admin rejecting your Enrollment. For classes not delivered, ask within 7 days after the Cycle closes, because we can only tell then whether a make-up was possible. We will still look at later requests where the delay was not your fault." },
         { text: `If you cannot use the Payments page, write to ${LEGAL_CONTACT.email} or message us on WhatsApp at ${LEGAL_CONTACT.whatsapp} with your registered e-mail or phone number, the Learner's name, the course and your payment ID or invoice number. We will raise the request for you.` },
-        { text: "An admin reviews every request. The admin may approve the full amount, approve a smaller amount, or decline, and you will see the decision and any note next to the payment and in a notification. We aim to decide within 3 working days." },
+        { text: "An admin reviews every request. The admin may approve the full amount, approve a smaller amount, or decline, and you will see the decision and any note next to the payment and in a notification. You do not need to send a request for an instant Wallet refund. We aim to decide within 3 working days." },
       ],
     },
     {
       id: "how-refunded",
       title: "How and When You Are Refunded",
       clauses: [
-        { text: "When the admin approves, the amount is added to your Wallet straight away. It is not sent to your bank account, card or UPI, and there is no cash-out." },
-        { text: "The refund can never be more than you paid for that payment, minus any refund already approved for it." },
+        { lead: "Instant refunds.", text: "A rejected, declined or timed-out Enrollment is credited to your Wallet in full the moment it is cancelled. You will get a notification and see it in your Wallet history." },
+        { lead: "Admin-approved refunds.", text: "When the admin approves, the refund is paid by bank transfer, arranged through the admin. We will tell you when it is sent and may ask you for your bank details first. Bank transfers can take a few working days to reach your account." },
+        { text: "The refund can never be more than you paid for that payment, minus any refund already paid or approved for it, including an instant Wallet refund." },
         { text: "If the admin declines, no money moves. You will be told why, and you can write to us if you think we got it wrong." },
       ],
     },

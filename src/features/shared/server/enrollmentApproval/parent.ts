@@ -5,6 +5,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import { EnrollmentStatus } from "@prisma/client";
 import { EnrollmentApprovalError } from './base';
+import { refundEnrollmentToWallet } from './instantRefund';
 
 async function loadOwnedByParent(enrollmentId: string, parentId: string) {
   const enrollment = await prisma.enrollment.findFirst({
@@ -60,12 +61,21 @@ export async function parentDeclineRevision(
     );
   }
 
-  const updated = await prisma.enrollment.update({
-    where: { id: enrollmentId },
-    data: { status: EnrollmentStatus.CANCELLED },
+  // Instant, full Wallet refund — no Admin step.
+  const refund = await refundEnrollmentToWallet({
+    enrollmentId,
+    trigger: "PARENT_DECLINE",
+    allowedStatuses: [EnrollmentStatus.PENDING_PARENT_RECONFIRMATION],
   });
+
+  if (!refund) {
+    throw new EnrollmentApprovalError(
+      "There's no pending revision to decline on this enrollment.",
+      409,
+    );
+  }
 
   await notifyEnrollmentRevisionDeclined(enrollmentId);
 
-  return updated;
+  return refund.enrollment;
 }

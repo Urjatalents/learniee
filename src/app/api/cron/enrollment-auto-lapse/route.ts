@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireCronAuth } from "@/lib/cronAuth";
 
 import { runEnrollmentAutoLapse } from "@/features/shared/server/enrollmentAutoLapse.service";
+import { runEnrollmentApprovalTimeout } from "@/features/shared/server/enrollmentApproval/timeout";
 
 /**
  * GET /api/cron/enrollment-auto-lapse
@@ -29,7 +30,18 @@ export async function GET(req: Request) {
 
     const result = await runEnrollmentAutoLapse();
 
-    return NextResponse.json({ success: true, ...result });
+    // Same daily slot: refund paid enrollments nobody approved in time
+    // (instant, full Wallet credit). Its own try/catch so a failure here
+    // never hides the auto-lapse result.
+    let approvalTimeout: Awaited<ReturnType<typeof runEnrollmentApprovalTimeout>> | null = null;
+
+    try {
+      approvalTimeout = await runEnrollmentApprovalTimeout();
+    } catch (err) {
+      console.error("Enrollment approval timeout sweep error:", err);
+    }
+
+    return NextResponse.json({ success: true, ...result, approvalTimeout });
   } catch (error) {
     console.error("Enrollment auto-lapse cron error:", error);
 

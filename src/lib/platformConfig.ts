@@ -95,6 +95,19 @@ export const SESSION_POLICY = {
 } as const;
 
 /**
+ * Paid enrollments waiting for an answer. When one is refunded to the Wallet
+ * automatically ("timeout"), see `enrollmentApproval/timeout.ts`.
+ */
+export const ENROLLMENT_APPROVAL_POLICY = {
+  /**
+   * A paid enrollment still waiting on the Teacher, or on the Parent to
+   * reconfirm a Teacher's change, this many days after its last update is
+   * refunded in full to the Parent's Wallet and cancelled.
+   */
+  timeoutDays: 7,
+} as const;
+
+/**
  * Fallback session length (minutes) when a Course has no usable
  * `duration` (the field is optional free text — see
  * `parseSessionLengthMinutes`). Flagged assumption: confirm 60.
