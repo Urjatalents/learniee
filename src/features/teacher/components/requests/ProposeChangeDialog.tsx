@@ -1,11 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 
 import CustomDatePicker from "@/features/shared/components/CustomDatePicker";
 import PdDialog from "@/features/shared/components/PdDialog";
-import { shiftCustomDateKeys } from "@/features/shared/utils/cyclePlan";
-import { WEEKDAY_LABELS, toggleWeekday } from "@/features/shared/utils/weekdays";
+import {
+  availableWeekdays,
+  commonStartTimes,
+  daysOutsideAvailability,
+  formatSlotRange,
+  formatTime12,
+  type AvailabilitySlot,
+} from "@/features/shared/utils/availability";
+import { shiftCustomDateKeys, weekdaysOfDateKeys, type PlanType } from "@/features/shared/utils/cyclePlan";
+import { WEEKDAY_LABELS, WEEKDAY_LABELS_FULL, toggleWeekday } from "@/features/shared/utils/weekdays";
 import {
   PD_BTN_PRI,
   PD_BTN_SEC,
@@ -13,6 +22,7 @@ import {
   pillFilter,
 } from "@/features/parent/components/courses/pdUi";
 import { TD_TEXTAREA } from "@/features/teacher/components/my-classes/TeacherUi";
+import { parseDateKey, weekdayOf } from "@/lib/platformTime";
 import type { RevisionInput } from "@/features/teacher/components/enrollments/RevisionForm";
 import { Field } from "./RequestsUi";
 
@@ -23,6 +33,13 @@ interface Props {
   currentStartDate: string;
   currentCustomDates: string[];
   minStartDate: string;
+  planType: PlanType;
+  currentDays: number[];
+  currentTime: string;
+  lengthMinutes: number;
+  /** A group has a fixed slot: keeping it unchanged is always allowed. */
+  isGroup: boolean;
+  serverError?: string;
   busy?: boolean;
   onSubmit: (input: RevisionInput) => void;
   onClose: () => void;
@@ -35,13 +52,22 @@ export default function ProposeChangeDialog({
   currentStartDate,
   currentCustomDates,
   minStartDate,
+  planType,
+  currentDays,
+  currentTime,
+  lengthMinutes,
+  isGroup,
+  serverError,
   busy = false,
   onSubmit,
   onClose,
 }: Props) {
   const [date, setDate] = useState("");
-  const [days, setDays] = useState<number[]>([]);
-  const [time, setTime] = useState("");
+  const [days, setDays] = useState<number[]>(currentDays);
+  const [time, setTime] = useState(currentTime);
+  // null = still loading.
+  const [slots, setSlots] = useState<AvailabilitySlot[] | null>(null);
+  const [slotsError, setSlotsError] = useState("");
   const [sessions, setSessions] = useState("");
   const [customDates, setCustomDates] = useState<string[] | null>(null);
   const [note, setNote] = useState("");
@@ -52,8 +78,77 @@ export default function ProposeChangeDialog({
   const shownDates =
     customDates ??
     (date && currentStartDate
-      ? shiftCustomDateKeys(currentCustomDates, currentStartDate, date)
+      ? shiftCustomDateKeys(currentCustomDates, currentStartDate, date, planType)
       : currentCustomDates);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function load() {
+      try {
+        const res = await fetch("/api/teacher/availability", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.error || "Failed to load availability.");
+
+        setSlots(data.slots ?? []);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        console.error(err);
+        setSlotsError("We couldn’t load your availability. Close this and try again.");
+      }
+    }
+
+    load();
+
+    return () => controller.abort();
+  }, []);
+
+  const openDays = availableWeekdays(slots ?? []);
+  const proposedDays = isCustomPlan ? weekdaysOfDateKeys(shownDates) : [...days].sort((a, b) => a - b);
+  const timeOptions = commonStartTimes(slots ?? [], proposedDays, lengthMinutes);
+  const unchangedGroupSlot =
+    isGroup &&
+    time === currentTime &&
+    proposedDays.join(",") === [...currentDays].sort((a, b) => a - b).join(",");
+  const outsideDays =
+    slots && time ? daysOutsideAvailability(slots, proposedDays, time, lengthMinutes) : [];
+  // Keeps a fitting current time selectable even if it isn't on the 30-minute grid.
+  if (time && proposedDays.length > 0 && outsideDays.length === 0 && !timeOptions.includes(time)) {
+    timeOptions.push(time);
+    timeOptions.sort();
+  }
+
+  const noAvailability = slots !== null && slots.length === 0;
+
+  let scheduleProblem = "";
+
+  if (slots && !unchangedGroupSlot) {
+    if (noAvailability) {
+      scheduleProblem = "You haven’t set your weekly availability yet.";
+    } else if (proposedDays.length === 0) {
+      scheduleProblem = isCustomPlan ? "Pick at least one class date." : "Pick at least one day.";
+    } else if (timeOptions.length === 0) {
+      scheduleProblem = "No time in your availability works on all of these days. Change the days.";
+    } else if (!time) {
+      scheduleProblem = "Pick a class time.";
+    } else if (outsideDays.length > 0) {
+      scheduleProblem = `${formatTime12(time)} is outside your availability on ${outsideDays
+        .map((d) => WEEKDAY_LABELS_FULL[d])
+        .join(", ")}. Pick another time or remove those days.`;
+    }
+  }
+
+  const blocked = !slots || !!scheduleProblem;
+
+  function isDateUnavailable(key: string) {
+    const parsed = parseDateKey(key);
+
+    return !!slots && !!parsed && !openDays.includes(weekdayOf(parsed));
+  }
 
   function toggleDate(key: string) {
     setCustomDates(
@@ -62,6 +157,8 @@ export default function ProposeChangeDialog({
   }
 
   function submit() {
+    if (blocked) return;
+
     if (note.trim().length < 5) {
       setNoteError("Please explain the change.");
       return;
@@ -71,7 +168,7 @@ export default function ProposeChangeDialog({
       note: note.trim(),
       cycleStartDate: date || undefined,
       sessionsPerMonth: isLegacy && sessions ? Number(sessions) : undefined,
-      scheduleDays: isCustomPlan ? undefined : days.length ? days : undefined,
+      scheduleDays: isCustomPlan ? undefined : proposedDays.length ? proposedDays : undefined,
       scheduleTime: time || undefined,
       // Only sent when the teacher changed the dates; otherwise the server keeps them.
       customDates: isCustomPlan && customDates ? customDates : undefined,
@@ -87,7 +184,7 @@ export default function ProposeChangeDialog({
           <button type="button" className={PD_BTN_SEC} onClick={onClose} disabled={busy}>
             Cancel
           </button>
-          <button type="button" className={PD_BTN_PRI} onClick={submit} disabled={busy}>
+          <button type="button" className={PD_BTN_PRI} onClick={submit} disabled={busy || blocked}>
             {busy ? "Sending…" : "Send to parent"}
           </button>
         </>
@@ -95,8 +192,29 @@ export default function ProposeChangeDialog({
     >
       <p className="text-[13px] text-pd-ink3">
         Suggest a new start date or weekly schedule. The session count and price are recalculated
-        (minimum 4 sessions). Times are IST.
+        (minimum {planType === "WEEKLY" ? "1 session" : "4 sessions"}). Times are IST.
       </p>
+
+      {slotsError ? (
+        <p role="alert" className="text-xs font-bold text-pd-red">
+          {slotsError}
+        </p>
+      ) : !slots ? (
+        <p className="text-[13px] text-pd-ink3">Loading your availability…</p>
+      ) : (
+        <div className="rounded-xl bg-pd-bg px-4 py-3 text-[13px] text-pd-ink2">
+          <b className="block text-pd-ink">Your availability (IST)</b>
+          {openDays.map((day) => (
+            <span key={day} className="block">
+              {WEEKDAY_LABELS[day]}: {slots.filter((s) => s.dayOfWeek === day).map(formatSlotRange).join(", ")}
+            </span>
+          ))}
+          {noAvailability && <span className="block">Not set.</span>}
+          <Link href="/teacher/calendar" className="font-semibold underline">
+            Edit availability
+          </Link>
+        </div>
+      )}
 
       <Field id="pd-date" label="New start date">
         <input
@@ -125,7 +243,13 @@ export default function ProposeChangeDialog({
 
       {isCustomPlan ? (
         <Field label={`Class dates (${shownDates.length} selected)`}>
-          <CustomDatePicker startDateKey={windowStart} selected={shownDates} onToggle={toggleDate} />
+          <CustomDatePicker
+            startDateKey={windowStart}
+            planType={planType}
+            selected={shownDates}
+            onToggle={toggleDate}
+            isDisabled={isDateUnavailable}
+          />
         </Field>
       ) : (
         <Field label="Weekly days">
@@ -135,7 +259,9 @@ export default function ProposeChangeDialog({
                 key={label}
                 type="button"
                 aria-pressed={days.includes(day)}
-                className={pillFilter(days.includes(day))}
+                // A selected day stays clickable so it can be removed.
+                disabled={!!slots && !openDays.includes(day) && !days.includes(day)}
+                className={`${pillFilter(days.includes(day))} disabled:cursor-not-allowed disabled:opacity-40`}
                 onClick={() => setDays((c) => toggleWeekday(c, day))}
               >
                 {label}
@@ -145,8 +271,28 @@ export default function ProposeChangeDialog({
         </Field>
       )}
 
-      <Field id="pd-time" label="Class time">
-        <input id="pd-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} className={PD_INPUT} />
+      <Field id="pd-time" label="Class time" error={scheduleProblem}>
+        <select
+          id="pd-time"
+          value={timeOptions.includes(time) || unchangedGroupSlot ? time : ""}
+          disabled={timeOptions.length === 0 && !unchangedGroupSlot}
+          aria-invalid={!!scheduleProblem}
+          onChange={(e) => setTime(e.target.value)}
+          className={PD_INPUT}
+        >
+          <option value="" disabled>
+            Select a time
+          </option>
+          {timeOptions.map((t) => (
+            <option key={t} value={t}>
+              {formatTime12(t)}
+            </option>
+          ))}
+          {/* Unchanged group slot outside availability: still show it. */}
+          {unchangedGroupSlot && time && !timeOptions.includes(time) && (
+            <option value={time}>{formatTime12(time)}</option>
+          )}
+        </select>
       </Field>
 
       <Field id="pd-note" label="Note to the parent (required)" error={noteError}>
@@ -162,6 +308,12 @@ export default function ProposeChangeDialog({
           className={TD_TEXTAREA}
         />
       </Field>
+
+      {serverError && (
+        <p role="alert" className="text-xs font-bold text-pd-red">
+          {serverError}
+        </p>
+      )}
     </PdDialog>
   );
 }

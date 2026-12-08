@@ -19,6 +19,8 @@ interface Props {
   selected: string[];
   onToggle: (dateKey: string) => void;
   onClear?: () => void;
+  /** Dates that can't be picked. An already selected date can still be removed. */
+  isDisabled?: (dateKey: string) => boolean;
 }
 
 /**
@@ -35,6 +37,7 @@ export default function CustomDatePicker({
   selected,
   onToggle,
   onClear,
+  isDisabled,
 }: Props) {
   const cycleWindow = useMemo(
     () => buildCyclePlan(startDateKey, [], planType),
@@ -96,15 +99,17 @@ export default function CustomDatePicker({
         {cells.map(({ date, key }, index) => {
           const active = selectedSet.has(key);
           const showMonth = index === 0 || date.day === 1;
+          const blocked = !active && !!isDisabled?.(key);
 
           return (
             <button
               key={key}
               type="button"
               onClick={() => onToggle(key)}
+              disabled={blocked}
               aria-pressed={active}
               aria-label={formatDayMonth(date)}
-              className={`flex flex-col items-center justify-center rounded-lg border py-1 text-xs font-bold transition-colors ${
+              className={`flex flex-col items-center justify-center rounded-lg border py-1 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
                 active
                   ? "bg-brand text-white border-brand"
                   : "bg-white text-gray-600 border-violet-100 hover:border-brand/40"

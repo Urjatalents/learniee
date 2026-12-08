@@ -130,6 +130,16 @@ export function availableHours(
   return hours;
 }
 
+/** Weekdays on which a class at `startTime` does NOT sit inside the availability. */
+export function daysOutsideAvailability(
+  slots: AvailabilitySlot[],
+  days: number[],
+  startTime: string,
+  lengthMinutes: number,
+): number[] {
+  return days.filter((day) => !fitsAvailability(slots, day, startTime, lengthMinutes));
+}
+
 export function availableWeekdays(slots: AvailabilitySlot[]): number[] {
   return [...new Set(slots.map((s) => s.dayOfWeek))].sort((a, b) => a - b);
 }

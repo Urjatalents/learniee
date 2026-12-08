@@ -11,11 +11,14 @@ import {
   rupees,
 } from "@/features/parent/components/courses/pdUi";
 import { Tag } from "@/features/parent/components/home/HomeBits";
+import { isGroupType } from "@/features/courses/utils/groupClass";
 import { buildCyclePlan, formatCycleRange, isStartDateInPast } from "@/features/shared/utils/cyclePlan";
+import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
 import { formatSchedule } from "@/features/shared/utils/weekdays";
 import { ConfirmDialog, useNotice } from "@/features/teacher/components/my-classes/TeacherUi";
 import { useTeacherEnrollments, type TeacherEnrollment } from "@/features/teacher/hooks/useEnrollments";
 import { toDateKey, todayInPlatformTz } from "@/lib/platformTime";
+import EnrollmentDetailsDialog from "./EnrollmentDetailsDialog";
 import ProposeChangeDialog from "./ProposeChangeDialog";
 import { RequestsError, RequestsSkeleton } from "./RequestsUi";
 
@@ -47,11 +50,13 @@ function statusTag(status: string) {
 
 function EnrollmentCard({
   e,
+  onDetails,
   onApprove,
   onPropose,
   onReject,
 }: {
   e: TeacherEnrollment;
+  onDetails: () => void;
   onApprove: () => void;
   onPropose: () => void;
   onReject: () => void;
@@ -108,6 +113,10 @@ function EnrollmentCard({
         </p>
       )}
 
+      <button type="button" className={`${PD_BTN_SEC_SM} self-start`} onClick={onDetails}>
+        View details and class dates
+      </button>
+
       {review || canPropose ? (
         <div className="flex flex-wrap gap-2">
           {review && (
@@ -146,7 +155,7 @@ function EnrollmentCard({
 /** Requests > Enrollments: everything waiting on the teacher, the parent or Admin. */
 export default function EnrollmentRequestsTab() {
   const { enrollments, loading, error, reload, approve, reject, revise } = useTeacherEnrollments();
-  const [dialog, setDialog] = useState<{ kind: "reject" | "propose"; e: TeacherEnrollment } | null>(null);
+  const [dialog, setDialog] = useState<{ kind: "details" | "reject" | "propose"; e: TeacherEnrollment } | null>(null);
   const [busy, setBusy] = useState(false);
   const notice = useNotice();
 
@@ -186,6 +195,7 @@ export default function EnrollmentRequestsTab() {
             <EnrollmentCard
               key={e.id}
               e={e}
+              onDetails={() => setDialog({ kind: "details", e })}
               onApprove={() => run(approve(e.id), "Approved — sent to Admin")}
               onPropose={() => setDialog({ kind: "propose", e })}
               onReject={() => setDialog({ kind: "reject", e })}
@@ -193,6 +203,10 @@ export default function EnrollmentRequestsTab() {
           ))
         )}
       </div>
+
+      {dialog?.kind === "details" && target && (
+        <EnrollmentDetailsDialog enrollmentId={target.id} onClose={() => setDialog(null)} />
+      )}
 
       {dialog?.kind === "reject" && target && (
         <ConfirmDialog
@@ -216,6 +230,12 @@ export default function EnrollmentRequestsTab() {
           currentStartDate={target.cycleStartDate.slice(0, 10)}
           currentCustomDates={(target.cycles?.[0]?.customDates ?? []).map((d) => d.slice(0, 10))}
           minStartDate={toDateKey(todayInPlatformTz())}
+          planType={target.planType ?? "MONTHLY"}
+          currentDays={target.scheduleDays ?? []}
+          currentTime={target.scheduleTime ?? ""}
+          lengthMinutes={target.sessionLengthMinutes ?? sessionLengthForCourse(target.course.duration)}
+          isGroup={isGroupType(target.course.type ?? null)}
+          serverError={error}
           busy={busy}
           onSubmit={(input) => run(revise(target.id, input), "Proposal sent to the parent")}
           onClose={() => setDialog(null)}

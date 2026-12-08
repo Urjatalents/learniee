@@ -74,7 +74,7 @@ export const enrollmentListInclude = {
     select: { id: true, firstName: true, lastName: true, visibleName: true },
   },
   course: {
-    select: { id: true, courseTitle: true, subject: true, type: true, groupMaxStudents: true },
+    select: { id: true, courseTitle: true, subject: true, type: true, groupMaxStudents: true, duration: true },
   },
   chatRoom: { select: { id: true } },
   // Newest cycle only — the approval screens need its hand-picked dates

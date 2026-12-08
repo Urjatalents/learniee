@@ -21,6 +21,8 @@ import {
 import { isGroupType } from "@/features/courses/utils/groupClass";
 import { prisma } from "@/lib/prisma";
 import { CycleStatus, EnrollmentStatus, type Enrollment } from "@prisma/client";
+import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
+import { assertProposalFitsAvailability } from './availabilityCheck';
 import { EnrollmentApprovalError, cycleStartHasPassed } from './base';
 import { TeacherReviseInput } from './teacher';
 
@@ -141,12 +143,29 @@ export async function reviseCycleEnrollment(
   // A one-time group stops on the teacher's end date (same cap as pricing).
   const groupCourse = await prisma.course.findUnique({
     where: { id: enrollment.courseId },
-    select: { type: true, groupEndDate: true },
+    select: { type: true, groupEndDate: true, duration: true },
   });
   const groupEndKey =
     groupCourse && isGroupType(groupCourse.type) && groupCourse.groupEndDate
       ? toDateKey(dateToCalendarDate(groupCourse.groupEndDate))
       : null;
+
+  // The proposed schedule must sit inside the Teacher's availability. A group
+  // class has its own fixed slot, so an unchanged group schedule is left alone.
+  const unchangedGroupSlot =
+    !!groupCourse &&
+    isGroupType(groupCourse.type) &&
+    scheduleTime === enrollment.scheduleTime &&
+    scheduleDays.join(",") === [...enrollment.scheduleDays].sort((a, b) => a - b).join(",");
+
+  if (!unchangedGroupSlot) {
+    await assertProposalFitsAvailability(
+      enrollment.teacherId,
+      scheduleDays,
+      scheduleTime,
+      enrollment.sessionLengthMinutes ?? sessionLengthForCourse(groupCourse?.duration),
+    );
+  }
 
   const plan = buildCyclePlan(
     startKey,

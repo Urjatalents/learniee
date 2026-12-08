@@ -22,6 +22,7 @@ export interface TeacherEnrollment {
   /** True for enrollments created before the cycle model (old months x sessions pricing, editable schedule). */
   isLegacy: boolean;
   planType?: "MONTHLY" | "WEEKLY";
+  sessionLengthMinutes?: number | null;
   /**
    * Newest cycle only. `customDates` (ISO strings) is non-empty on the
    * "Complete month plan" — the parent picked exact dates instead of weekdays.
@@ -46,7 +47,13 @@ export interface TeacherEnrollment {
     email: string;
     phone: string;
   };
-  course: { id: string; courseTitle: string | null; subject: string | null };
+  course: {
+    id: string;
+    courseTitle: string | null;
+    subject: string | null;
+    type?: string | null;
+    duration?: string | null;
+  };
   chatRoom: { id: string } | null;
 }
 

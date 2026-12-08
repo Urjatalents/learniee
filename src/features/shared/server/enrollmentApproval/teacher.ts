@@ -7,6 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { EnrollmentStatus } from "@prisma/client";
 import { EnrollmentApprovalError, SCHEDULE_TIME_PATTERN, START_PASSED_MESSAGE, cycleStartHasPassed, loadOwnedByTeacher } from './base';
 import { reviseCycleEnrollment } from './cycleRevise';
+import { assertProposalFitsAvailability } from './availabilityCheck';
+import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
 
 /** Teacher approves the enrollment exactly as the Parent paid for it. */
 export async function teacherApproveEnrollment(
@@ -154,6 +156,23 @@ export async function teacherReviseEnrollment(
     }
 
     data.scheduleTime = input.scheduleTime;
+  }
+
+  const finalDays = (data.scheduleDays as number[] | undefined) ?? enrollment.scheduleDays;
+  const finalTime = input.scheduleTime || enrollment.scheduleTime;
+
+  if (finalDays.length > 0 && finalTime) {
+    const course = await prisma.course.findUnique({
+      where: { id: enrollment.courseId },
+      select: { duration: true },
+    });
+
+    await assertProposalFitsAvailability(
+      teacherId,
+      finalDays,
+      finalTime,
+      sessionLengthForCourse(course?.duration),
+    );
   }
 
   const updated = await prisma.enrollment.update({
