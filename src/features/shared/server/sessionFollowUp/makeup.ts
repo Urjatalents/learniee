@@ -134,6 +134,7 @@ async function findGroupMakeupSlot(
   const occupied = new Set<string>();
   const busy: SlotContext["busy"][number][] = [];
   let leaves: SlotContext["leaves"] = [];
+  let heldBlocks: SlotContext["heldBlocks"];
 
   for (const member of members) {
     const context = await loadSlotContext(tx, {
@@ -147,6 +148,8 @@ async function findGroupMakeupSlot(
     context.occupiedDateKeys.forEach((key) => occupied.add(key));
     busy.push(...context.busy);
     leaves = context.leaves;
+    // Same for every member (the teacher's held time, the group's own slot left out).
+    heldBlocks = context.heldBlocks;
   }
 
   return findNextFreeSlot({
@@ -156,7 +159,7 @@ async function findGroupMakeupSlot(
     scheduleDays: session.enrollment.scheduleDays,
     time,
     lengthMinutes,
-    context: { occupiedDateKeys: occupied, leaves, busy },
+    context: { occupiedDateKeys: occupied, leaves, busy, heldBlocks },
   });
 }
 

@@ -19,6 +19,7 @@ import {
     RescheduleRequestStatus,
 } from "@prisma/client";
 import "server-only";
+import { assertRescheduleTimeFree } from './freeTime';
 import {
     assertCycleSlotAllowed,
     assertNotOnTeacherLeave,
@@ -123,6 +124,21 @@ export async function rescheduleGroupClass(input: {
       409,
     );
   }
+
+  // Patch 5: the whole group moves into time the teacher is free (the group's
+  // own slot and its own classes don't count against it).
+  await assertRescheduleTimeFree(
+    {
+      id: input.session.id,
+      teacherId,
+      enrollmentId: members[0].enrollmentId,
+      lengthMinutes: longest,
+      enrollment: input.session.enrollment,
+    },
+    dateKey,
+    time,
+    { memberIds, lengthMinutes: longest },
+  );
 
   const sameDay = await prisma.classSession.findFirst({
     where: {

@@ -1,4 +1,5 @@
 import {
+  fitsAvailability,
   minutesToTime,
   timeToMinutes,
   type AvailabilitySlot,
@@ -195,4 +196,29 @@ export function heldTimesRemoved(
   }
 
   return [...found.values()];
+}
+
+/** Gap between the start times offered when a class is moved. */
+export const RESCHEDULE_START_STEP_MINUTES = 30;
+
+/**
+ * Start times ("HH:mm") on one weekday at which a class of `lengthMinutes`
+ * fits completely inside a free window. Used to offer a moved class only
+ * times the teacher is really free.
+ */
+export function freeStartTimes(
+  slots: AvailabilitySlot[],
+  dayOfWeek: number,
+  lengthMinutes: number,
+  stepMinutes = RESCHEDULE_START_STEP_MINUTES,
+): string[] {
+  const times: string[] = [];
+
+  for (let m = 0; m < 24 * 60; m += stepMinutes) {
+    const time = minutesToTime(m);
+
+    if (fitsAvailability(slots, dayOfWeek, time, lengthMinutes)) times.push(time);
+  }
+
+  return times;
 }

@@ -52,6 +52,10 @@ export interface FreeTimeOptions {
   date?: CalendarDate;
   /** Ignore this enrollment's own slot (a teacher revising it, say). */
   excludeEnrollmentId?: string;
+  /** Ignore this group course's own weekly block (its students moving a class of it). */
+  excludeGroupCourseId?: string;
+  /** Classes being moved: they must not block their own new time. */
+  excludeSessionIds?: string[];
   /** Test hook / clock override. */
   now?: Date;
 }
@@ -59,9 +63,10 @@ export interface FreeTimeOptions {
 async function loadWeeklyBlocks(
   teacherId: string,
   excludeEnrollmentId?: string,
+  excludeGroupCourseId?: string,
 ): Promise<WeeklyBusyBlock[]> {
   // One shared rule (Patch 2): held bookings + live group classes.
-  return loadHeldWeeklyBlocks(prisma, teacherId, { excludeEnrollmentId });
+  return loadHeldWeeklyBlocks(prisma, teacherId, { excludeEnrollmentId, excludeGroupCourseId });
 }
 
 /** Minute ranges (since IST midnight of `date`) taken by one-off things on that date. */
@@ -69,6 +74,7 @@ async function loadDateSpecificRanges(
   teacherId: string,
   date: CalendarDate,
   now: Date,
+  excludeSessionIds: string[] = [],
 ): Promise<{ onLeave: boolean; ranges: MinuteRange[] }> {
   const dayStart = platformWallClockToUtc(date, "00:00");
   const dayEnd = platformWallClockToUtc(addDays(date, 1), "00:00");
@@ -96,6 +102,7 @@ async function loadDateSpecificRanges(
       where: {
         teacherId,
         status: ClassSessionStatus.SCHEDULED,
+        ...(excludeSessionIds.length > 0 ? { id: { notIn: excludeSessionIds } } : {}),
         startsAt: { lt: dayEnd },
         endsAt: { gt: dayStart },
       },
@@ -137,7 +144,11 @@ export async function loadTeacherFreeTime(
 
   if (windows.length === 0) return { hasWindows: false, slots: [] };
 
-  const blocks = await loadWeeklyBlocks(teacherId, options.excludeEnrollmentId);
+  const blocks = await loadWeeklyBlocks(
+    teacherId,
+    options.excludeEnrollmentId,
+    options.excludeGroupCourseId,
+  );
 
   if (!options.date) {
     return { hasWindows: true, slots: subtractWeeklyBusy(windows, blocks) };
@@ -149,6 +160,7 @@ export async function loadTeacherFreeTime(
     teacherId,
     options.date,
     options.now ?? new Date(),
+    options.excludeSessionIds,
   );
 
   if (onLeave) return { hasWindows: true, slots: [] };

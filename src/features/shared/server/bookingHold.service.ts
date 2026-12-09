@@ -117,6 +117,8 @@ export async function loadHeldWeeklyBlocks(
   teacherId: string,
   options: {
     excludeEnrollmentId?: string;
+    /** Leave this group course's own block out (its students moving or making up a class of it). */
+    excludeGroupCourseId?: string;
     /** Only bookings that beat this one: already approved, or paid earlier. */
     onlyBeating?: { id: string; createdAt: Date };
     now?: Date;
@@ -193,6 +195,7 @@ export async function loadHeldWeeklyBlocks(
   for (const g of groups) {
     if (!g.groupTime || g.groupDays.length === 0) continue;
     if (!stillHolding.has(g.id)) continue;
+    if (g.id === options.excludeGroupCourseId) continue;
 
     blocks.push({
       days: g.groupDays,

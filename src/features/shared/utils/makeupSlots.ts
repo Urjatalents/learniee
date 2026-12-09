@@ -1,3 +1,5 @@
+import { slotConflictDays } from "@/features/shared/utils/bookingHold";
+import type { WeeklyBusyBlock } from "@/features/shared/utils/freeTime";
 import { SESSION_POLICY } from "@/lib/platformConfig";
 import {
   addDays,
@@ -22,7 +24,10 @@ import {
  *     cancelled session still holds its date),
  *   - the teacher is not on approved leave that day,
  *   - neither the teacher nor the student has another session that
- *     overlaps it, and
+ *     overlaps it,
+ *   - (Patch 5) it does not sit on another student's held weekly time or
+ *     a live group class of the teacher, so a lost class is never placed
+ *     on someone else's time, and
  *   - it starts at least `cancelNoticeHours` from now, so the parent
  *     can still cancel it like any other class.
  *
@@ -38,6 +43,12 @@ export interface SlotContext {
   leaves: ReadonlyArray<{ start: CalendarDate; end: CalendarDate }>;
   /** Other sessions of this teacher or student that are still SCHEDULED. */
   busy: ReadonlyArray<{ startsAt: Date; endsAt: Date }>;
+  /**
+   * Patch 5: the teacher's weekly time held by OTHER students and live group
+   * classes (this enrollment's own slot left out). Optional so older callers
+   * and tests that don't care keep working.
+   */
+  heldBlocks?: ReadonlyArray<WeeklyBusyBlock>;
 }
 
 export interface FreeSlot {
@@ -78,6 +89,17 @@ export function findNextFreeSlot(input: FindSlotInput): FreeSlot | null {
     if (!daySet.has(weekdayOf(date))) continue;
     if (context.occupiedDateKeys.has(toDateKey(date))) continue;
     if (isOnLeave(date, context.leaves)) continue;
+
+    if (
+      context.heldBlocks &&
+      slotConflictDays([...context.heldBlocks], {
+        days: [weekdayOf(date)],
+        startTime: time,
+        lengthMinutes,
+      }).length > 0
+    ) {
+      continue;
+    }
 
     const startsAt = platformWallClockToUtc(date, time);
     const endsAt = new Date(startsAt.getTime() + lengthMinutes * 60_000);

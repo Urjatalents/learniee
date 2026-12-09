@@ -6,6 +6,7 @@ import { cancelSession } from "@/features/shared/server/sessionFlow.service";
 import { hasCancelNotice } from "@/features/shared/utils/sessionOutcome";
 import {
     calendarDateToDate,
+    isValidTimeOfDay,
     parseDateKey
 } from "@/lib/platformTime";
 import { SESSION_POLICY } from "@/lib/platformConfig";
@@ -17,6 +18,7 @@ import {
 } from "@prisma/client";
 import "server-only";
 import { rescheduleGroupClass } from './group';
+import { assertRescheduleTimeFree } from './freeTime';
 import { ActorRole, assertCycleSlotAllowed, assertLegacyRescheduleNotice, assertNotOnTeacherLeave, assertUnderRescheduleCap, assertValidTime, isCycleModelSession, parseDateOnly, PENDING_STATUSES, requestInclude, RescheduleRequestError, startOfDay } from './base';
 
 /**
@@ -181,6 +183,13 @@ export async function proposeReschedule(input: ProposeRescheduleInput) {
     }
 
     await assertCycleSlotAllowed(session, dateKey, proposedTime, new Date());
+
+    // Patch 5: only time the teacher is free (a missing time keeps the class's own).
+    const slotTime = proposedTime ?? session.scheduledTime;
+
+    if (isValidTimeOfDay(slotTime)) {
+      await assertRescheduleTimeFree(session, dateKey, slotTime);
+    }
 
     proposedDate = calendarDateToDate(dateKey);
   } else {

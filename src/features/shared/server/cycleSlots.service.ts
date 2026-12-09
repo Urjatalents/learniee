@@ -1,6 +1,15 @@
 import "server-only";
 
-import { ClassSessionStatus, LeaveRequestStatus, type Prisma } from "@prisma/client";
+import {
+  ClassSessionStatus,
+  DemoBookingStatus,
+  LeaveRequestStatus,
+  type Prisma,
+} from "@prisma/client";
+
+import { isGroupType } from "@/features/courses/utils/groupClass";
+import { loadHeldWeeklyBlocks } from "@/features/shared/server/bookingHold.service";
+import { DEMO_SESSION_MINUTES } from "@/features/shared/utils/freeTime";
 
 import {
   addDays,
@@ -83,7 +92,47 @@ export async function loadSlotContext(
     select: { startsAt: true, endsAt: true },
   });
 
+  // Patch 5: a lost class is never placed on another student's time. The
+  // teacher's weekly time held by other bookings and live groups (this
+  // enrollment's own slot, or its own group's slot, left out) and their
+  // confirmed demos count as busy, exactly as in free-time (Patch 1).
+  const enrollment = await tx.enrollment.findUnique({
+    where: { id: input.enrollmentId },
+    select: { courseId: true, course: { select: { type: true } } },
+  });
+  const group = isGroupType(enrollment?.course.type);
+
+  const [heldBlocks, demoRows] = await Promise.all([
+    loadHeldWeeklyBlocks(tx, input.teacherId, {
+      excludeEnrollmentId: group ? undefined : input.enrollmentId,
+      excludeGroupCourseId: group ? enrollment?.courseId : undefined,
+    }),
+    tx.demoBooking.findMany({
+      where: {
+        teacherId: input.teacherId,
+        status: DemoBookingStatus.CONFIRMED,
+        scheduledAt: {
+          gte: platformWallClockToUtc(input.from, "00:00"),
+          lt: platformWallClockToUtc(addDays(input.to, 1), "00:00"),
+        },
+      },
+      select: { scheduledAt: true },
+    }),
+  ]);
+
+  const demoBusy = demoRows.flatMap((row) =>
+    row.scheduledAt
+      ? [
+          {
+            startsAt: row.scheduledAt,
+            endsAt: new Date(row.scheduledAt.getTime() + DEMO_SESSION_MINUTES * 60_000),
+          },
+        ]
+      : [],
+  );
+
   return {
+    heldBlocks,
     occupiedDateKeys: new Set(
       sameEnrollment.map((row) => toDateKey(dateToCalendarDate(row.scheduledDate))),
     ),
@@ -91,8 +140,11 @@ export async function loadSlotContext(
       start: dateToCalendarDate(row.startDate),
       end: dateToCalendarDate(row.endDate),
     })),
-    busy: busyRows.flatMap((row) =>
-      row.startsAt && row.endsAt ? [{ startsAt: row.startsAt, endsAt: row.endsAt }] : [],
-    ),
+    busy: [
+      ...busyRows.flatMap((row) =>
+        row.startsAt && row.endsAt ? [{ startsAt: row.startsAt, endsAt: row.endsAt }] : [],
+      ),
+      ...demoBusy,
+    ],
   };
 }

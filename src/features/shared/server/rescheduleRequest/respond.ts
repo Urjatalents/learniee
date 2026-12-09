@@ -16,6 +16,7 @@ import {
 import "server-only";
 import { expireStaleRescheduleRequests } from './close';
 import { rescheduleGroupClass } from './group';
+import { assertRescheduleTimeFree } from './freeTime';
 import { ActorRole, assertCycleSlotAllowed, assertLegacyRescheduleNotice, assertNotOnTeacherLeave, assertSlotStillFree, isCycleModelSession, requestInclude, RescheduleRequestError } from './base';
 
 function assertCanRespond(
@@ -158,6 +159,9 @@ export async function respondToReschedule(input: RespondToRescheduleInput) {
 
     if (isValidTimeOfDay(slotTime)) {
       await assertSlotStillFree(session, dateToCalendarDate(request.proposedDate), slotTime);
+
+      // Patch 5: and still inside the teacher's free time.
+      await assertRescheduleTimeFree(session, dateToCalendarDate(request.proposedDate), slotTime);
     }
   }
 

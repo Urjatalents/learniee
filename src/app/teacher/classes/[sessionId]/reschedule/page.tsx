@@ -6,6 +6,10 @@ import { CalendarClock, CheckCircle2 } from "lucide-react";
 
 import { useProposeSessionReschedule } from "@/features/teacher/hooks/useProposeSessionReschedule";
 import ErrorBanner from "@/features/shared/components/ErrorBanner";
+import {
+  formatClockTime,
+  useRescheduleFreeTimes,
+} from "@/features/shared/hooks/useRescheduleFreeTimes";
 
 /**
  * Reached from the "Request a reschedule" picker on
@@ -25,6 +29,8 @@ export default function TeacherProposeReschedulePage({
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [reason, setReason] = useState("");
+  // Patch 5: only the times the teacher is free for the whole class.
+  const free = useRescheduleFreeTimes("teacher", sessionId, date);
   const [done, setDone] = useState<"SENT" | "CANCELLED" | null>(null);
 
   async function send(confirmLateCancel: boolean) {
@@ -110,13 +116,38 @@ export default function TeacherProposeReschedulePage({
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-gray-600 mb-1">New time (optional)</label>
-          <input
-            type="time"
-            value={time}
-            onChange={(e) => setTime(e.target.value)}
-            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-brand"
-          />
+          <label className="block text-xs font-bold text-gray-600 mb-1">New time</label>
+          {free.hasWindows ? (
+            <select
+              value={free.times.includes(time) ? time : ""}
+              disabled={!date || free.loading || free.times.length === 0}
+              onChange={(e) => setTime(e.target.value)}
+              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-brand"
+            >
+              <option value="">
+                {!date
+                  ? "Pick a date first"
+                  : free.loading
+                    ? "Loading free times…"
+                    : free.times.length === 0
+                      ? "No free time on this date"
+                      : "Same time as now"}
+              </option>
+              {free.times.map((t) => (
+                <option key={t} value={t}>
+                  {formatClockTime(t)}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              type="time"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-brand"
+            />
+          )}
+          {free.error && <p className="mt-1 text-xs text-red-600">{free.error}</p>}
         </div>
 
         <div>

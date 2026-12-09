@@ -16,6 +16,10 @@ import type { HomeKid } from "@/features/parent/components/home/homeTypes";
 import { toIsoDate } from "@/features/parent/components/reschedule/rescheduleLogic";
 import { useParentCalendar } from "@/features/parent/hooks/useCalendar";
 import { useProposeSessionReschedule } from "@/features/parent/hooks/useProposeSessionReschedule";
+import {
+  formatClockTime,
+  useRescheduleFreeTimes,
+} from "@/features/shared/hooks/useRescheduleFreeTimes";
 import type { RescheduleRequestRow } from "@/features/shared/types/rescheduleRequest";
 
 const MAX_OPTIONS = 12;
@@ -66,7 +70,7 @@ export default function RescheduleRequestDialog({
 
   const [picked, setPicked] = useState<string | null>(initialSessionId);
   const [date, setDate] = useState(defaultDate);
-  const [time, setTime] = useState("17:00");
+  const [time, setTime] = useState("");
   const [reason, setReason] = useState("");
   const [fieldError, setFieldError] = useState("");
 
@@ -74,10 +78,14 @@ export default function RescheduleRequestDialog({
     options.find((x) => x.o.id === picked)?.o.id ?? options[0]?.o.id ?? "";
   const { submit, submitting, error } = useProposeSessionReschedule(sessionId);
 
+  // Patch 5: only the times the teacher is free for the whole class.
+  const free = useRescheduleFreeTimes("parent", sessionId, date);
+  const chosenTime = free.hasWindows && !free.times.includes(time) ? "" : time;
+
   async function handleSend() {
     if (!sessionId) return;
 
-    if (!date || !time) {
+    if (!date || !chosenTime) {
       setFieldError("Pick a new date and time.");
       return;
     }
@@ -89,7 +97,7 @@ export default function RescheduleRequestDialog({
     setFieldError("");
     const request = await submit({
       proposedDate: date,
-      proposedTime: time,
+      proposedTime: chosenTime,
       reason: reason.trim(),
     });
 
@@ -168,13 +176,41 @@ export default function RescheduleRequestDialog({
             <label htmlFor="rs-t" className={PD_LABEL}>
               New time
             </label>
-            <input
-              id="rs-t"
-              type="time"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              className={PD_INPUT}
-            />
+            {free.hasWindows ? (
+              <select
+                id="rs-t"
+                value={chosenTime}
+                disabled={free.loading || free.times.length === 0}
+                onChange={(e) => setTime(e.target.value)}
+                className={PD_INPUT}
+              >
+                <option value="">
+                  {free.loading
+                    ? "Loading free times…"
+                    : free.times.length === 0
+                      ? "No free time on this date"
+                      : "Pick a time"}
+                </option>
+                {free.times.map((t) => (
+                  <option key={t} value={t}>
+                    {formatClockTime(t)}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id="rs-t"
+                type="time"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                className={PD_INPUT}
+              />
+            )}
+            {free.error && (
+              <span role="alert" className={PD_ERR}>
+                {free.error}
+              </span>
+            )}
           </div>
         </div>
 

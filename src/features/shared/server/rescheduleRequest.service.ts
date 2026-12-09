@@ -5,3 +5,4 @@ export * from './rescheduleRequest/respond';
 export * from './rescheduleRequest/cancel';
 export * from './rescheduleRequest/close';
 export * from './rescheduleRequest/group';
+export * from './rescheduleRequest/freeTime';
