@@ -125,6 +125,7 @@ export const RESOURCE_MAP: Record<string, ResourceRule> = {
     paths: [
       ...PARENT_CLASS_VIEWS,
       ...TEACHER_CLASS_VIEWS,
+      ...CHAT, // the date/time change banner reads the enrollment
       "/api/admin/enrollments",
       "/api/parent/invoices",
       "/api/accounts",

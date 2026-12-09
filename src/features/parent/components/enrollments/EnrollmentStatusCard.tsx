@@ -13,6 +13,13 @@ import CycleProgressRing from "@/features/shared/components/CycleProgressRing";
 import EnrollmentProgressTracker from "@/features/parent/components/enrollments/EnrollmentProgressTracker";
 import RenewalPanel from "@/features/parent/components/enrollments/RenewalPanel";
 import { displayName } from "@/features/shared/utils/displayName";
+import ScheduleChangeSummary from "@/features/shared/components/ScheduleChangeSummary";
+import {
+  formatDeadline,
+  isDiscussionOpen,
+  parentChangeDeadline,
+  teacherChangeDeadline,
+} from "@/features/shared/utils/dateTimeChange";
 
 interface Props {
   enrollment: ParentEnrollment;
@@ -80,19 +87,36 @@ export default function EnrollmentStatusCard({
 
       <EnrollmentProgressTracker status={enrollment.status} />
 
+      {isDiscussionOpen(enrollment) && (
+        <div className="mt-4 bg-amber-50 border border-amber-100 rounded-xl p-3">
+          <p className="text-xs font-bold text-amber-800 mb-1">
+            Your teacher wants to discuss a date/time change
+          </p>
+          <p className="text-[11px] text-amber-700">
+            Talk it through in chat. They will send one proposal
+            {teacherChangeDeadline(enrollment)
+              ? ` by ${formatDeadline(teacherChangeDeadline(enrollment)!)}`
+              : ""}
+            , and you can then Accept or Decline.
+          </p>
+        </div>
+      )}
+
       {needsReconfirmation && (
         <div className="mt-4 bg-blue-50 border border-blue-100 rounded-xl p-3">
           <p className="text-xs font-bold text-blue-800 mb-1">
-            Your teacher proposed a change
+            Your teacher proposed a new date/time
           </p>
           {enrollment.revisionNote && (
             <p className="text-xs text-blue-700 mb-3">{enrollment.revisionNote}</p>
           )}
+          <ScheduleChangeSummary enrollment={enrollment} className="mb-3" />
           <p className="text-[11px] text-blue-600 mb-3">
-            New schedule: {enrollment.sessionsPerMonth} sessions/month, starting{" "}
-            {new Date(enrollment.cycleStartDate).toLocaleDateString()}
-            {" — "}
-            {formatSchedule(enrollment.scheduleDays, enrollment.scheduleTime)}.
+            Please answer
+            {parentChangeDeadline(enrollment)
+              ? ` by ${formatDeadline(parentChangeDeadline(enrollment)!)}`
+              : " within 48 hours"}
+            . Declining cancels the enrollment and refunds you to your wallet instantly.
           </p>
           <div className="flex gap-2">
             <button
@@ -100,7 +124,7 @@ export default function EnrollmentStatusCard({
               onClick={() => onConfirmRevision(enrollment.id)}
               className="text-xs font-bold text-white bg-brand px-3 py-1.5 rounded-full"
             >
-              Confirm
+              Accept
             </button>
             <button
               type="button"

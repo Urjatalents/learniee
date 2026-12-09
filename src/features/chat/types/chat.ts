@@ -15,7 +15,23 @@ export interface ChatRoomSummary {
   teacher: ChatPartyRef;
   student: { id: string; firstName: string; lastName: string; visibleName: string | null };
   course: { id: string; courseTitle: string | null; subject: string | null };
-  enrollment: { id: string; status: string; isLegacy: boolean };
+  enrollment: {
+    id: string;
+    status: string;
+    isLegacy: boolean;
+    /** Date/time change banner (Dec 2026) — ISO strings once serialized. */
+    cycleStartDate?: string;
+    scheduleDays?: number[];
+    scheduleTime?: string | null;
+    sessionsPerMonth?: number;
+    revisionNote?: string | null;
+    changeDiscussionStartedAt?: string | null;
+    changeProposedAt?: string | null;
+    changeOldStartDate?: string | null;
+    changeOldScheduleDays?: number[] | null;
+    changeOldScheduleTime?: string | null;
+    changeOldSessionCount?: number | null;
+  };
   _count: { messages: number };
   /** Admin listing only (06 #31) — undefined on Parent/Teacher rooms. */
   hasFlaggedMessages?: boolean;

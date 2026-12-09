@@ -19,6 +19,14 @@ export interface AdminEnrollment {
   revisedByTeacher: boolean;
   revisionNote: string | null;
   pricingChangedAfterPayment: boolean;
+  scheduleDays: number[];
+  scheduleTime: string | null;
+  /** Date/time change (Dec 2026): set once the parent accepted a new date/time. */
+  changeProposedAt?: string | null;
+  changeOldStartDate?: string | null;
+  changeOldScheduleDays?: number[] | null;
+  changeOldScheduleTime?: string | null;
+  changeOldSessionCount?: number | null;
   student: { id: string; firstName: string; visibleName: string | null };
   parent: { id: string; firstName: string; lastName: string; email: string; phone: string };
   teacher: { id: string; firstName: string; lastName: string; visibleName: string | null };

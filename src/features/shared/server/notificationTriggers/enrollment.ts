@@ -2,6 +2,7 @@ import {
     createNotification,
     notifyAllAdmins
 } from "@/features/shared/server/notification.service";
+import { prisma } from "@/lib/prisma";
 import "server-only";
 import { R, T, displayName, loadEnrollmentContext, safe } from './shared';
 
@@ -60,6 +61,28 @@ export function notifyEnrollmentTeacherApproved(enrollmentId: string) {
     });
   });
 }
+/** Teacher tapped "Discuss a change" — tell the Parent to check the chat. */
+export function notifyEnrollmentChangeDiscussion(enrollmentId: string) {
+  return safe("enrollment change discussion", async () => {
+    const e = await loadEnrollmentContext(enrollmentId);
+    if (!e) return;
+
+    const room = await prisma.chatRoom.findUnique({
+      where: { enrollmentId },
+      select: { id: true },
+    });
+    const courseTitle = e.course.courseTitle || "your course";
+
+    await createNotification({
+      recipientId: e.parentId,
+      recipientRole: R.PARENT,
+      type: T.ENROLLMENT_CHANGE_DISCUSSION,
+      title: "Teacher wants to discuss a date/time change",
+      message: `${displayName(e.teacher)} would like to talk about the date or time for "${courseTitle}". Open the chat — a proposal will follow within 48 hours.`,
+      link: room ? `/parent/chat/${room.id}` : "/parent/my-classes",
+    });
+  });
+}
 export function notifyEnrollmentRevisionProposed(enrollmentId: string, note: string) {
   return safe("enrollment revision proposed", async () => {
     const e = await loadEnrollmentContext(enrollmentId);
@@ -72,8 +95,8 @@ export function notifyEnrollmentRevisionProposed(enrollmentId: string, note: str
       recipientId: e.parentId,
       recipientRole: R.PARENT,
       type: T.ENROLLMENT_REVISION_PROPOSED,
-      title: "Teacher proposed a change",
-      message: `${teacherName} proposed a change to "${courseTitle}": ${note.slice(0, 140)}`,
+      title: "Teacher proposed a new date/time",
+      message: `${teacherName} proposed a new date/time for "${courseTitle}": ${note.slice(0, 140)} Accept or Decline within 48 hours.`,
       link: "/parent/enrollments",
     });
   });
@@ -89,15 +112,15 @@ export function notifyEnrollmentRevisionConfirmed(enrollmentId: string) {
       recipientId: e.teacherId,
       recipientRole: R.TEACHER,
       type: T.ENROLLMENT_REVISION_CONFIRMED,
-      title: "Parent confirmed your change",
-      message: `The parent confirmed your proposed change to "${courseTitle}" — it's now with Admin.`,
+      title: "Parent accepted your change",
+      message: `The parent accepted your new date/time for "${courseTitle}" — it's now with Admin.`,
       link: "/teacher/enrollments",
     });
 
     await notifyAllAdmins({
       type: T.ENROLLMENT_REVISION_CONFIRMED,
-      title: "Enrollment awaiting your approval",
-      message: `An enrollment in "${courseTitle}" cleared a revision reconfirmation and needs Admin approval.`,
+      title: "Date/time changed — approval needed",
+      message: `The date/time of an enrollment in "${courseTitle}" was changed and the parent accepted. It needs Admin approval (old vs new is on the card).`,
       link: "/admin/enrollments",
     });
   });
@@ -114,7 +137,7 @@ export function notifyEnrollmentRevisionDeclined(enrollmentId: string) {
       recipientRole: R.TEACHER,
       type: T.ENROLLMENT_REVISION_DECLINED,
       title: "Parent declined your change",
-      message: `The parent declined your proposed change to "${courseTitle}" — the enrollment is cancelled.`,
+      message: `The parent declined your proposed date/time for "${courseTitle}" — the enrollment is cancelled and the parent was refunded to their wallet.`,
       link: "/teacher/enrollments",
     });
   });
@@ -184,6 +207,47 @@ export function notifyEnrollmentTimedOut(enrollmentId: string, refundedAmount: n
       title: "Enrollment cancelled — not approved in time",
       message: `An enrollment in "${courseTitle}" was cancelled because it was not approved in time.`,
       link: "/teacher/enrollments",
+    });
+  });
+}
+/** 48 h passed with no Teacher proposal (TEACHER) or no Parent answer (PARENT): cancelled + refunded. */
+export function notifyEnrollmentChangeExpired(
+  enrollmentId: string,
+  refundedAmount: number,
+  side: "TEACHER" | "PARENT",
+) {
+  return safe("enrollment change expired", async () => {
+    const e = await loadEnrollmentContext(enrollmentId);
+    if (!e) return;
+
+    const courseTitle = e.course.courseTitle || "your enrollment";
+    const refundText =
+      refundedAmount > 0
+        ? ` ₹${refundedAmount.toLocaleString("en-IN")} has been added to your wallet.`
+        : "";
+
+    await createNotification({
+      recipientId: e.parentId,
+      recipientRole: R.PARENT,
+      type: T.ENROLLMENT_CHANGE_EXPIRED,
+      title: "Enrollment cancelled — date/time change timed out",
+      message:
+        side === "TEACHER"
+          ? `The teacher didn't send a new date and time for "${courseTitle}" within 48 hours, so it was cancelled.${refundText}`
+          : `You didn't answer the proposed date/time for "${courseTitle}" within 48 hours, so it was cancelled.${refundText}`,
+      link: "/parent/wallet",
+    });
+
+    await createNotification({
+      recipientId: e.teacherId,
+      recipientRole: R.TEACHER,
+      type: T.ENROLLMENT_CHANGE_EXPIRED,
+      title: "Enrollment cancelled — date/time change timed out",
+      message:
+        side === "TEACHER"
+          ? `You didn't submit a new date and time for "${courseTitle}" within 48 hours, so the enrollment was cancelled and refunded.`
+          : `The parent didn't answer your proposed date/time for "${courseTitle}" within 48 hours, so the enrollment was cancelled and refunded.`,
+      link: "/teacher/requests",
     });
   });
 }

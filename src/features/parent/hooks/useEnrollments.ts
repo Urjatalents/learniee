@@ -50,6 +50,13 @@ export interface ParentEnrollment {
     groupJoinMode?: string | null;
   };
   chatRoom: { id: string } | null;
+  /** Date/time change (Dec 2026): ISO strings; the 48 h clocks run from these. */
+  changeDiscussionStartedAt?: string | null;
+  changeProposedAt?: string | null;
+  changeOldStartDate?: string | null;
+  changeOldScheduleDays?: number[] | null;
+  changeOldScheduleTime?: string | null;
+  changeOldSessionCount?: number | null;
   /**
    * Only on `/api/parent/my-classes` (Part 2C), and only for cycle-model
    * enrollments that use the My Classes page: cycle progress, next

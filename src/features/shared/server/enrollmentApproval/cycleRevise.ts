@@ -211,6 +211,13 @@ export async function reviseCycleEnrollment(
         revisedByTeacher: true,
         revisionNote: input.note.trim().slice(0, 1000),
         status: EnrollmentStatus.PENDING_PARENT_RECONFIRMATION,
+        // Date/time change: the Parent has 48 h; Admin later sees old vs new.
+        changeProposedAt: new Date(),
+        changeDiscussionStartedAt: null,
+        changeOldStartDate: enrollment.cycleStartDate,
+        changeOldScheduleDays: enrollment.scheduleDays,
+        changeOldScheduleTime: enrollment.scheduleTime,
+        changeOldSessionCount: enrollment.sessionsPerMonth,
         cycleStartDate: calendarDateToDate(plan.startDate),
         dueDate: calendarDateToDate(plan.nextCycleStart),
         scheduleDays,

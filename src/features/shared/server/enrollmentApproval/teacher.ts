@@ -9,6 +9,7 @@ import { EnrollmentApprovalError, SCHEDULE_TIME_PATTERN, START_PASSED_MESSAGE, c
 import { reviseCycleEnrollment } from './cycleRevise';
 import { assertProposalFitsAvailability } from './availabilityCheck';
 import { refundEnrollmentToWallet } from './instantRefund';
+import { assertTeacherWindowOpen } from './dateTimeChange';
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
 
 /** Teacher approves the enrollment exactly as the Parent paid for it. */
@@ -37,6 +38,8 @@ export async function teacherApproveEnrollment(
     data: {
       teacherApprovedAt: new Date(),
       status: EnrollmentStatus.PENDING_ADMIN_APPROVAL,
+      // Approving ends any "Discuss a change" the Teacher had open.
+      changeDiscussionStartedAt: null,
     },
   });
 
@@ -74,6 +77,9 @@ export async function teacherReviseEnrollment(
 ) {
   const enrollment = await loadOwnedByTeacher(enrollmentId, teacherId);
 
+  // 48 h to submit after "Discuss a change": past it, cancel + refund instead.
+  await assertTeacherWindowOpen(enrollment);
+
   if (!enrollment.isLegacy) {
     return reviseCycleEnrollment(enrollment, input);
   }
@@ -95,6 +101,13 @@ export async function teacherReviseEnrollment(
     revisedByTeacher: true,
     revisionNote: input.note.trim().slice(0, 1000),
     status: EnrollmentStatus.PENDING_PARENT_RECONFIRMATION,
+    // Date/time change: the Parent has 48 h; Admin later sees old vs new.
+    changeProposedAt: new Date(),
+    changeDiscussionStartedAt: null,
+    changeOldStartDate: enrollment.cycleStartDate,
+    changeOldScheduleDays: enrollment.scheduleDays,
+    changeOldScheduleTime: enrollment.scheduleTime,
+    changeOldSessionCount: enrollment.sessionsPerMonth,
   };
 
   let cycleStartDate = enrollment.cycleStartDate;

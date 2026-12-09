@@ -45,7 +45,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** "Propose a change": new start date and/or weekly schedule, plus a required note to the parent. */
+/** "Submit new date & time" (after "Discuss a change"): new start date and/or weekly schedule, plus a required note to the parent. */
 export default function ProposeChangeDialog({
   isLegacy,
   isCustomPlan,
@@ -177,7 +177,7 @@ export default function ProposeChangeDialog({
 
   return (
     <PdDialog
-      title="Propose a change"
+      title="Submit new date & time"
       onClose={onClose}
       footer={
         <>
@@ -191,7 +191,8 @@ export default function ProposeChangeDialog({
       }
     >
       <p className="text-[13px] text-pd-ink3">
-        Suggest a new start date or weekly schedule. The session count and price are recalculated
+        Send one new start date and class time, inside your availability. The parent can only
+        Accept or Decline, and has 48 hours to answer. The session count and price are recalculated
         (minimum {planType === "WEEKLY" ? "1 session" : "4 sessions"}). Times are IST.
       </p>
 

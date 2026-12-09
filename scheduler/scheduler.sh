@@ -7,6 +7,7 @@
 #   session-reminders      every 5 min
 #   demo-reminders         every 5 min
 #   payout-reconcile       every 15 min
+#   enrollment-change-deadlines every 15 min (48 h date/time change limits)
 #   enrollment-auto-lapse  daily 03:00 UTC
 #   due-date-reminders     daily 03:30 UTC
 
@@ -57,6 +58,7 @@ while true; do
 
   if [ $((e % 15)) -eq 0 ]; then
     hit payout-reconcile &
+    hit enrollment-change-deadlines &
   fi
 
   if [ $((e % 1440)) -eq 180 ]; then

@@ -52,7 +52,23 @@ const roomListSelect = {
     select: { id: true, courseTitle: true, subject: true },
   },
   enrollment: {
-    select: { id: true, status: true, isLegacy: true },
+    select: {
+      id: true,
+      status: true,
+      isLegacy: true,
+      // Date/time change banner (Dec 2026).
+      cycleStartDate: true,
+      scheduleDays: true,
+      scheduleTime: true,
+      sessionsPerMonth: true,
+      revisionNote: true,
+      changeDiscussionStartedAt: true,
+      changeProposedAt: true,
+      changeOldStartDate: true,
+      changeOldScheduleDays: true,
+      changeOldScheduleTime: true,
+      changeOldSessionCount: true,
+    },
   },
   _count: {
     select: { messages: true },

@@ -4,7 +4,7 @@ import { lockCycle } from "@/features/shared/server/cycleSlots.service";
 import { notifyWalletCredited } from "@/features/shared/server/notificationTriggers.service";
 import { creditWalletInTx } from "@/features/shared/server/wallet.service";
 import { prisma } from "@/lib/prisma";
-import { CycleCloseReason, CycleStatus, EnrollmentStatus } from "@prisma/client";
+import { CycleCloseReason, CycleStatus, EnrollmentStatus, type Prisma } from "@prisma/client";
 
 /**
  * Instant refund of a PAID enrollment that never started (Dec 2026).
@@ -40,6 +40,8 @@ export interface InstantRefundInput {
   trigger: InstantRefundTrigger;
   /** The enrollment is only refunded while it is still in one of these statuses. */
   allowedStatuses: EnrollmentStatus[];
+  /** Extra condition the row must still meet (guards a sweep against a late reply). */
+  onlyIf?: Prisma.EnrollmentWhereInput;
   /** Teacher's reason (TEACHER_REJECT only). */
   rejectionReason?: string | null;
 }
@@ -65,7 +67,11 @@ export async function refundEnrollmentToWallet(
   const result = await prisma.$transaction(
     async (tx) => {
       const claimed = await tx.enrollment.updateMany({
-        where: { id: input.enrollmentId, status: { in: input.allowedStatuses } },
+        where: {
+          id: input.enrollmentId,
+          status: { in: input.allowedStatuses },
+          ...(input.onlyIf ?? {}),
+        },
         data:
           input.trigger === "TEACHER_REJECT"
             ? {

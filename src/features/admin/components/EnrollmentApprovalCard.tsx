@@ -7,6 +7,8 @@ import { MessageCircle } from "lucide-react";
 import type { AdminEnrollment } from "@/features/admin/hooks/useEnrollments";
 import { ADMIN_CONTROL, adminBtn, adminTag } from "@/features/admin/components/ui/adminStyles";
 import { AdminField } from "@/features/admin/components/ui/design";
+import { formatChangeDate, hasDateTimeChanged } from "@/features/shared/utils/dateTimeChange";
+import { formatSchedule } from "@/features/shared/utils/weekdays";
 import {
   AdminDecisionBar,
   AdminGoldNote,
@@ -54,6 +56,7 @@ export default function EnrollmentApprovalCard({
   const teacher = displayName(enrollment.teacher);
   const child = enrollment.student.visibleName || enrollment.student.firstName;
   const paid = formatRupees(enrollment.amountPaid);
+  const changed = hasDateTimeChanged(enrollment) && !!enrollment.changeOldStartDate;
   const start = new Date(enrollment.cycleStartDate).toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
@@ -72,6 +75,7 @@ export default function EnrollmentApprovalCard({
       tags={
         <>
           {waitingTag}
+          {changed && <span className={adminTag("amber")}>Date/time changed</span>}
           <span className={adminTag("amber")}>Enrollment pending</span>
         </>
       }
@@ -98,7 +102,7 @@ export default function EnrollmentApprovalCard({
             {enrollment.chatRoom && (
               <Link href={`/admin/chat/${enrollment.chatRoom.id}`} className={adminBtn("out")}>
                 <MessageCircle size={16} aria-hidden="true" />
-                View conversation
+                {changed ? "View chat" : "View conversation"}
               </Link>
             )}
             <button
@@ -142,6 +146,29 @@ export default function EnrollmentApprovalCard({
           />
         </AdminGroup>
       </AdminTwoCols>
+
+      {changed && enrollment.changeOldStartDate && (
+        <AdminGoldNote title="Date/time changed">
+          The teacher proposed a new date/time and the parent accepted.
+          <br />
+          <b>Old:</b> {formatChangeDate(enrollment.changeOldStartDate)} ·{" "}
+          {formatSchedule(enrollment.changeOldScheduleDays, enrollment.changeOldScheduleTime)}
+          {enrollment.changeOldSessionCount != null &&
+            ` · ${enrollment.changeOldSessionCount} session${enrollment.changeOldSessionCount === 1 ? "" : "s"}`}
+          <br />
+          <b>New:</b> {formatChangeDate(enrollment.cycleStartDate)} ·{" "}
+          {formatSchedule(enrollment.scheduleDays, enrollment.scheduleTime)} · {enrollment.sessionsPerMonth}{" "}
+          session{enrollment.sessionsPerMonth === 1 ? "" : "s"}
+          {enrollment.chatRoom && (
+            <>
+              {" "}
+              <Link href={`/admin/chat/${enrollment.chatRoom.id}`} className="font-semibold underline">
+                View chat
+              </Link>
+            </>
+          )}
+        </AdminGoldNote>
+      )}
 
       {enrollment.revisedByTeacher && (
         <AdminGoldNote title="Revised by the teacher">

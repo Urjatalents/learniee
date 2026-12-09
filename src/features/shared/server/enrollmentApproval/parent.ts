@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { EnrollmentStatus } from "@prisma/client";
 import { EnrollmentApprovalError } from './base';
 import { refundEnrollmentToWallet } from './instantRefund';
+import { assertParentWindowOpen } from './dateTimeChange';
 
 async function loadOwnedByParent(enrollmentId: string, parentId: string) {
   const enrollment = await prisma.enrollment.findFirst({
@@ -21,7 +22,7 @@ async function loadOwnedByParent(enrollmentId: string, parentId: string) {
 
   return enrollment;
 }
-/** Parent accepts the Teacher's proposed revision — moves on to Admin. */
+/** Parent accepts the Teacher's proposed date/time change — moves on to Admin. */
 export async function parentConfirmRevision(
   enrollmentId: string,
   parentId: string,
@@ -34,6 +35,8 @@ export async function parentConfirmRevision(
       409,
     );
   }
+
+  await assertParentWindowOpen(enrollment);
 
   const updated = await prisma.enrollment.update({
     where: { id: enrollmentId },

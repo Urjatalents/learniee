@@ -108,6 +108,18 @@ export const ENROLLMENT_APPROVAL_POLICY = {
 } as const;
 
 /**
+ * Date/time change (Dec 2026). The Teacher taps "Discuss a change", then has
+ * `teacherHours` to submit one new date and time; the Parent then has
+ * `parentHours` to Accept or Decline. Past either deadline the enrollment is
+ * cancelled and refunded in full to the Parent's Wallet
+ * (`enrollmentApproval/timeout.ts`, swept every 15 minutes).
+ */
+export const ENROLLMENT_CHANGE_POLICY = {
+  teacherHours: 48,
+  parentHours: 48,
+} as const;
+
+/**
  * Fallback session length (minutes) when a Course has no usable
  * `duration` (the field is optional free text — see
  * `parseSessionLengthMinutes`). Flagged assumption: confirm 60.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Flag, Send } from "lucide-react";
 
@@ -41,6 +41,8 @@ interface ChatWindowProps {
    * that sends them to Admin. Left off for Admin's read-only view.
    */
   onReport?: (messageId: string, reason?: string) => Promise<void>;
+  /** Pinned above the messages (e.g. the date/time change banner). */
+  banner?: ReactNode;
 }
 
 export default function ChatWindow({
@@ -58,6 +60,7 @@ export default function ChatWindow({
   embedded = false,
   pageHeightClass,
   onReport,
+  banner,
 }: ChatWindowProps) {
   const router = useRouter();
   const [draft, setDraft] = useState("");
@@ -136,6 +139,8 @@ export default function ChatWindow({
           </div>
         </div>
       )}
+
+      {banner}
 
       {/* overscroll-contain keeps a fling at the top/bottom of the thread from scrolling the page behind it. */}
       <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-3">

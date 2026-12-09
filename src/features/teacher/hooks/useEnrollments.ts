@@ -55,6 +55,13 @@ export interface TeacherEnrollment {
     duration?: string | null;
   };
   chatRoom: { id: string } | null;
+  /** Date/time change (Dec 2026): ISO strings; the 48 h clocks run from these. */
+  changeDiscussionStartedAt?: string | null;
+  changeProposedAt?: string | null;
+  changeOldStartDate?: string | null;
+  changeOldScheduleDays?: number[] | null;
+  changeOldScheduleTime?: string | null;
+  changeOldSessionCount?: number | null;
 }
 
 export function useTeacherEnrollments() {
@@ -92,6 +99,7 @@ export function useTeacherEnrollments() {
     enrollmentId: string,
     body:
       | { action: "APPROVE" }
+      | { action: "DISCUSS" }
       | { action: "REJECT"; reason?: string }
       | {
           action: "REVISE";
@@ -178,6 +186,7 @@ export function useTeacherEnrollments() {
     error,
     reload: load,
     approve: (id: string) => act(id, { action: "APPROVE" }),
+    discuss: (id: string) => act(id, { action: "DISCUSS" }),
     reject: (id: string, reason?: string) => act(id, { action: "REJECT", reason }),
     revise: (
       id: string,

@@ -616,6 +616,18 @@ model Enrollment {
   /// Length of every session in minutes, taken from Course.duration
   /// and locked at booking. Null on legacy rows.
   sessionLengthMinutes       Int?
+  /// Date/time change flow (Dec 2026). Set when the Teacher taps "Discuss a
+  /// change"; they then have 48 h to submit one new date and time (cleared when
+  /// they submit, approve or reject). A sweep cancels + refunds after 48 h.
+  changeDiscussionStartedAt  DateTime?
+  /// Set when the Teacher submits the new date/time. The Parent has 48 h to
+  /// Accept or Decline. Kept after Accept so Admin can see "Date/time changed".
+  changeProposedAt           DateTime?
+  /// The schedule as it was BEFORE the latest proposal (Admin sees old vs new).
+  changeOldStartDate         DateTime?
+  changeOldScheduleDays      Int[]                @default([])
+  changeOldScheduleTime      String?
+  changeOldSessionCount      Int?
   cycles                     EnrollmentCycle[]
   chatRoom                   ChatRoom?
   classSessions              ClassSession[]
@@ -2002,6 +2014,8 @@ enum NotificationType {
   ENROLLMENT_REVISION_PROPOSED
   ENROLLMENT_REVISION_CONFIRMED
   ENROLLMENT_REVISION_DECLINED
+  ENROLLMENT_CHANGE_DISCUSSION
+  ENROLLMENT_CHANGE_EXPIRED
   ENROLLMENT_REJECTED
   ENROLLMENT_ACTIVATED
   DEMO_BOOKED

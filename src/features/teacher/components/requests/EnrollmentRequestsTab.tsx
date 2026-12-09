@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 
@@ -13,6 +14,13 @@ import {
 import { Tag } from "@/features/parent/components/home/HomeBits";
 import { isGroupType } from "@/features/courses/utils/groupClass";
 import { buildCyclePlan, formatCycleRange, isStartDateInPast } from "@/features/shared/utils/cyclePlan";
+import ScheduleChangeSummary from "@/features/shared/components/ScheduleChangeSummary";
+import {
+  formatDeadline,
+  isDiscussionOpen,
+  parentChangeDeadline,
+  teacherChangeDeadline,
+} from "@/features/shared/utils/dateTimeChange";
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
 import { formatSchedule } from "@/features/shared/utils/weekdays";
 import { ConfirmDialog, useNotice } from "@/features/teacher/components/my-classes/TeacherUi";
@@ -52,14 +60,18 @@ function EnrollmentCard({
   e,
   onDetails,
   onApprove,
+  onDiscuss,
   onPropose,
   onReject,
+  onOpenChat,
 }: {
   e: TeacherEnrollment;
   onDetails: () => void;
   onApprove: () => void;
+  onDiscuss: () => void;
   onPropose: () => void;
   onReject: () => void;
+  onOpenChat: () => void;
 }) {
   const customKeys = (e.cycles?.[0]?.customDates ?? []).map((d) => d.slice(0, 10));
   const plan = !e.isLegacy
@@ -70,6 +82,9 @@ function EnrollmentCard({
   const review = e.status === "PENDING_TEACHER_APPROVAL";
   // A start date that has passed blocks the Admin step too, so the teacher may revise it.
   const canPropose = review || (startPassed && e.status === "PENDING_ADMIN_APPROVAL");
+  const discussing = isDiscussionOpen(e);
+  const teacherDeadline = teacherChangeDeadline(e);
+  const parentDeadline = parentChangeDeadline(e);
 
   const cycle = plan
     ? `${e.sessionsPerMonth} session${e.sessionsPerMonth === 1 ? "" : "s"} · ${formatCycleRange(plan)}`
@@ -101,8 +116,8 @@ function EnrollmentCard({
 
       {startPassed && (review || e.status === "PENDING_ADMIN_APPROVAL") && (
         <p className="rounded-xl bg-pd-amber-bg px-4 py-2.5 text-[13px] font-semibold text-pd-amber">
-          The start date has already passed, so this can’t be approved as is. Use “Propose a change” to set a new
-          start date.
+          The start date has already passed, so this can’t be approved as is. Use “Discuss a change” to agree a
+          new start date with the parent.
         </p>
       )}
 
@@ -111,6 +126,20 @@ function EnrollmentCard({
           The revised total (₹{e.totalAmount}) no longer matches what was charged (₹{e.amountPaid}). No extra charge
           or refund was made automatically.
         </p>
+      )}
+
+      {discussing && (
+        <p className="rounded-xl bg-pd-amber-bg px-4 py-2.5 text-[13px] font-semibold text-pd-amber">
+          Date/time change under discussion. Send one new date and time
+          {teacherDeadline ? ` by ${formatDeadline(teacherDeadline)}` : ""}, or the enrollment is cancelled and
+          refunded.
+        </p>
+      )}
+
+      {e.status === "PENDING_PARENT_RECONFIRMATION" && (
+        <div className="rounded-xl bg-pd-bg px-4 py-3">
+          <ScheduleChangeSummary enrollment={{ ...e, scheduleDays: e.scheduleDays ?? [] }} />
+        </div>
       )}
 
       <button type="button" className={`${PD_BTN_SEC_SM} self-start`} onClick={onDetails}>
@@ -130,9 +159,19 @@ function EnrollmentCard({
               Approve
             </button>
           )}
-          {canPropose && (
+          {canPropose && !discussing && (
+            <button type="button" className={PD_BTN_SEC_SM} onClick={onDiscuss}>
+              Discuss a change
+            </button>
+          )}
+          {canPropose && discussing && (
             <button type="button" className={PD_BTN_SEC_SM} onClick={onPropose}>
-              Propose a change
+              Submit new date &amp; time
+            </button>
+          )}
+          {discussing && e.chatRoom && (
+            <button type="button" className={PD_BTN_SEC_SM} onClick={onOpenChat}>
+              Open chat
             </button>
           )}
           {review && (
@@ -144,7 +183,9 @@ function EnrollmentCard({
       ) : (
         <small className="text-[13px] text-pd-ink3">
           {e.status === "PENDING_PARENT_RECONFIRMATION"
-            ? "Waiting for the parent to confirm your proposed change."
+            ? `Waiting for the parent to accept or decline your new date and time${
+                parentDeadline ? ` — they have until ${formatDeadline(parentDeadline)}` : ""
+              }.`
             : "Admin is doing the final check. Classes are created once approved."}
         </small>
       )}
@@ -154,7 +195,8 @@ function EnrollmentCard({
 
 /** Requests > Enrollments: everything waiting on the teacher, the parent or Admin. */
 export default function EnrollmentRequestsTab() {
-  const { enrollments, loading, error, reload, approve, reject, revise } = useTeacherEnrollments();
+  const { enrollments, loading, error, reload, approve, reject, revise, discuss } = useTeacherEnrollments();
+  const router = useRouter();
   const [dialog, setDialog] = useState<{ kind: "details" | "reject" | "propose"; e: TeacherEnrollment } | null>(null);
   const [busy, setBusy] = useState(false);
   const notice = useNotice();
@@ -197,8 +239,18 @@ export default function EnrollmentRequestsTab() {
               e={e}
               onDetails={() => setDialog({ kind: "details", e })}
               onApprove={() => run(approve(e.id), "Approved — sent to Admin")}
+              onDiscuss={async () => {
+                setBusy(true);
+                const ok = await discuss(e.id);
+                setBusy(false);
+
+                // Open the enrollment chat; its banner explains the next step.
+                if (ok && e.chatRoom) router.push(`/teacher/chat/${e.chatRoom.id}`);
+                else if (ok) notice.show("Discussion opened — the parent was notified");
+              }}
               onPropose={() => setDialog({ kind: "propose", e })}
               onReject={() => setDialog({ kind: "reject", e })}
+              onOpenChat={() => e.chatRoom && router.push(`/teacher/chat/${e.chatRoom.id}`)}
             />
           ))
         )}
@@ -218,7 +270,7 @@ export default function EnrollmentRequestsTab() {
           onClose={() => setDialog(null)}
         >
           <p>
-            {fullName(target.parent)} will be notified and the payment is handled by Admin. This can’t be undone.
+            {fullName(target.parent)} will be notified and refunded to their wallet straight away. This can’t be undone.
           </p>
         </ConfirmDialog>
       )}
@@ -237,7 +289,7 @@ export default function EnrollmentRequestsTab() {
           isGroup={isGroupType(target.course.type ?? null)}
           serverError={error}
           busy={busy}
-          onSubmit={(input) => run(revise(target.id, input), "Proposal sent to the parent")}
+          onSubmit={(input) => run(revise(target.id, input), "Sent to the parent — they have 48 hours to answer")}
           onClose={() => setDialog(null)}
         />
       )}

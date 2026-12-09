@@ -6,6 +6,7 @@ import { useChatRooms } from "@/features/chat/hooks/useChatRooms";
 import { useChatMessages } from "@/features/chat/hooks/useChatMessages";
 import { displayName } from "@/features/chat/types/chat";
 import ChatWindow from "@/features/chat/components/ChatWindow";
+import EnrollmentChangeBanner from "@/features/chat/components/EnrollmentChangeBanner";
 import { SENDABLE_ENROLLMENT_STATUSES } from "@/features/shared/utils/enrollmentStatus";
 
 
@@ -42,6 +43,7 @@ export default function ParentChatRoomPage({
       canSend={canSend}
       onSend={sendMessage}
       onReport={reportMessage}
+      banner={room ? <EnrollmentChangeBanner role="PARENT" enrollment={room.enrollment} /> : undefined}
       disabledReason={
         canSend
           ? undefined
