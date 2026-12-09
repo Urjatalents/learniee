@@ -131,3 +131,68 @@ export function subtractRangesFromDay(
     endTime: minutesToTime(e),
   }));
 }
+
+/** A weekly time that a booked class is sitting in. */
+export interface HeldTime {
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+}
+
+function isCovered(windows: MinuteRange[], [s, e]: MinuteRange): boolean {
+  const sorted = [...windows].sort((a, b) => a[0] - b[0]);
+  let cursor = s;
+
+  for (const [a, b] of sorted) {
+    if (b <= cursor) continue;
+    if (a > cursor) return false;
+    cursor = b;
+    if (cursor >= e) return true;
+  }
+
+  return cursor >= e;
+}
+
+function windowsForDay(slots: AvailabilitySlot[], day: number): MinuteRange[] {
+  const out: MinuteRange[] = [];
+
+  for (const slot of slots) {
+    if (slot.dayOfWeek !== day) continue;
+    const a = timeToMinutes(slot.startTime);
+    const b = timeToMinutes(slot.endTime);
+    if (a != null && b != null && b > a) out.push([a, b]);
+  }
+
+  return out;
+}
+
+/**
+ * Booked classes that sit inside the OLD weekly windows but would fall
+ * outside the NEW ones. Empty = the edit is safe. A class that was never
+ * inside the old windows is ignored, so old data can't block an unrelated edit.
+ */
+export function heldTimesRemoved(
+  oldSlots: AvailabilitySlot[],
+  newSlots: AvailabilitySlot[],
+  blocks: WeeklyBusyBlock[],
+): HeldTime[] {
+  const found = new Map<string, HeldTime>();
+
+  for (let day = 0; day <= 6; day++) {
+    const before = windowsForDay(oldSlots, day);
+    const after = windowsForDay(newSlots, day);
+
+    for (const range of busyRangesForDay(blocks, day)) {
+      if (!isCovered(before, range) || isCovered(after, range)) continue;
+
+      const key = `${day}-${range[0]}-${range[1]}`;
+      found.set(key, {
+        dayOfWeek: day,
+        startTime: minutesToTime(range[0]),
+        endTime: minutesToTime(Math.min(range[1], 24 * 60 - 1)),
+      });
+    }
+  }
+
+  return [...found.values()];
+}

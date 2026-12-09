@@ -29,6 +29,7 @@ export default function AvailabilityView() {
       <p className="text-sm text-gray-500 mt-1 mb-4">
         Parents can only book demos and regular classes inside these timings.
         Changes apply to new bookings; classes already booked are not moved.
+        A time with a student booked in it can&apos;t be removed until their classes end.
       </p>
 
       <AvailabilityEditor

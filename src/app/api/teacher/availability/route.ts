@@ -34,7 +34,7 @@ export async function PUT(req: Request) {
     return NextResponse.json({ success: true, slots, hasAvailability: true });
   } catch (error) {
     if (error instanceof AvailabilityError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
     }
 
     console.error("Teacher availability PUT error:", error);
