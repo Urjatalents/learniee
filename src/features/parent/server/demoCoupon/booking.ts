@@ -11,6 +11,7 @@ import { loadTeacherFreeTime } from "@/features/shared/server/teacherFreeTime.se
 import { fitsAvailability } from "@/features/shared/utils/availability";
 import { dateToCalendarDate, weekdayOf } from "@/lib/platformTime";
 import { DEMO_SESSION_MINUTES } from "@/features/shared/utils/freeTime";
+import { lockTeacherSlots } from "@/features/shared/server/bookingHold.service";
 
 export interface CreateDemoBookingInput {
   studentId: string;
@@ -24,6 +25,35 @@ export interface CreateDemoBookingInput {
    * briefly was.
    */
   scheduledAt: string;
+}
+/**
+ * A demo may only use the teacher's FREE time for that exact date: weekly
+ * windows minus held bookings and live groups (from the day they are listed),
+ * other demos, leave and time already past. Worked out live, never stored.
+ */
+export async function assertDemoTimeFree(teacherId: string, scheduledDate: Date) {
+  // Weekday + wall-clock in the platform timezone (IST), never server time.
+  const istParts = new Date(scheduledDate.getTime() + 330 * 60_000);
+  const istDate = dateToCalendarDate(istParts);
+  const day = weekdayOf(istDate);
+  const hh = String(istParts.getUTCHours()).padStart(2, "0");
+  const mm = String(istParts.getUTCMinutes()).padStart(2, "0");
+
+  const { hasWindows, slots } = await loadTeacherFreeTime(teacherId, { date: istDate });
+
+  if (!hasWindows) {
+    throw new DemoBookingError(
+      "This teacher hasn't set their availability yet — please check back soon.",
+      409,
+    );
+  }
+
+  if (!fitsAvailability(slots, day, `${hh}:${mm}`, DEMO_SESSION_MINUTES)) {
+    throw new DemoBookingError(
+      "That time isn't free any more — pick one of the listed times.",
+      409,
+    );
+  }
 }
 interface ValidatedDemoBooking {
   studentId: string;
@@ -82,32 +112,7 @@ export async function validateDemoBooking(
   }
 
   if (options.enforceAvailability) {
-    // Weekday + wall-clock in the platform timezone (IST), never server time.
-    const istParts = new Date(scheduledDate.getTime() + 330 * 60_000);
-    const istDate = dateToCalendarDate(istParts);
-    const day = weekdayOf(istDate);
-    const hh = String(istParts.getUTCHours()).padStart(2, "0");
-    const mm = String(istParts.getUTCMinutes()).padStart(2, "0");
-
-    // Free time for that exact date: windows minus booked classes, other
-    // demos, leave and time already past.
-    const { hasWindows, slots } = await loadTeacherFreeTime(input.teacherId, {
-      date: istDate,
-    });
-
-    if (!hasWindows) {
-      throw new DemoBookingError(
-        "This teacher hasn't set their availability yet — please check back soon.",
-        409,
-      );
-    }
-
-    if (!fitsAvailability(slots, day, `${hh}:${mm}`, DEMO_SESSION_MINUTES)) {
-      throw new DemoBookingError(
-        "That time isn't free any more — pick one of the listed times.",
-        409,
-      );
-    }
+    await assertDemoTimeFree(input.teacherId, scheduledDate);
   }
 
   const subject = (input.subject ?? course.subject ?? "").trim();
@@ -157,6 +162,11 @@ export async function createFreeDemoBooking(
   }
 
   const booking = await prisma.$transaction(async (tx) => {
+    // Same per-teacher lock as every other booking: two parents can't both
+    // pass the free-time check for one slot. Re-checked under the lock.
+    await lockTeacherSlots(tx, input.teacherId);
+    await assertDemoTimeFree(input.teacherId, validated.scheduledDate);
+
     await tx.demoCoupon.update({
       where: { id: coupon.id },
       data: { usedCount: { increment: 1 } },

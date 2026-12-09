@@ -23,6 +23,7 @@ import {
   assertTeacherHasAvailability,
   getTeacherAvailability,
 } from "@/features/shared/server/teacherAvailability.service";
+import { SlotConflictError } from "@/features/shared/server/bookingHold.service";
 import {
   ClassRequestError,
   assertCanListCourseForVacancy,
@@ -277,6 +278,16 @@ export async function POST(req: Request) {
   } catch (error) {
     if (error instanceof ClassRequestError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+
+    if (error instanceof SlotConflictError) {
+      return NextResponse.json(
+        {
+          error: `${error.message} A group holds its time from the moment it is listed, so pick a time that is still free.`,
+          code: "SLOT_CONFLICT",
+        },
+        { status: 409 },
+      );
     }
 
     console.error("Teacher course POST error:", error);

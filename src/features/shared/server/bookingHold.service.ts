@@ -11,6 +11,7 @@ import {
 import { isGroupType } from "@/features/courses/utils/groupClass";
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
 import { WEEKDAY_LABELS_FULL } from "@/features/shared/utils/weekdays";
+import { DEMO_SESSION_MINUTES } from "@/features/shared/utils/freeTime";
 import type { WeeklyBusyBlock } from "@/features/shared/utils/freeTime";
 import {
   BOOKING_HOLD_GRACE_DAYS,
@@ -49,6 +50,62 @@ export function holdingEnrollmentWhere(now: Date = new Date()): Prisma.Enrollmen
       { cycles: { none: {} }, dueDate: { gte: cutoff } },
     ],
   };
+}
+
+/** Group courses that hold their slot: from creation (in review included). Rejected / inactive / draft release it. */
+const HOLDING_GROUP_COURSE_STATUSES = ["UNDER_REVIEW", "APPROVED"] as const;
+
+/**
+ * Which of these group courses still hold their slot today:
+ *  - one-time group: until its end date has passed;
+ *  - recurring group: until the Teacher closes it AND its last paid cycle has
+ *    ended (a closed group still holds the time for students mid-cycle).
+ * Never stored — worked out from the course, its continuation answers and the
+ * students' cycles every time.
+ */
+async function groupsStillHolding(
+  db: Db,
+  groups: { id: string; groupEndDate: Date | null; groupKind: string | null }[],
+  today: Date,
+): Promise<Set<string>> {
+  const holding = new Set<string>();
+  const recurring: string[] = [];
+
+  for (const g of groups) {
+    if (g.groupEndDate) {
+      if (g.groupEndDate >= today) holding.add(g.id);
+    } else if (g.groupKind === "RECURRING") {
+      recurring.push(g.id);
+    } else {
+      // No end date and not recurring (older group): holds until it is closed.
+      holding.add(g.id);
+    }
+  }
+
+  if (recurring.length === 0) return holding;
+
+  const closed = await db.groupContinuation.findMany({
+    where: { courseId: { in: recurring }, decision: "CLOSE" },
+    select: { courseId: true },
+    distinct: ["courseId"],
+  });
+  const closedIds = new Set(closed.map((c) => c.courseId));
+
+  for (const id of recurring) {
+    if (!closedIds.has(id)) {
+      holding.add(id);
+      continue;
+    }
+
+    const lastCycle = await db.enrollmentCycle.findFirst({
+      where: { enrollment: { courseId: id }, endDate: { gte: today } },
+      select: { id: true },
+    });
+
+    if (lastCycle) holding.add(id);
+  }
+
+  return holding;
 }
 
 /**
@@ -91,19 +148,34 @@ export async function loadHeldWeeklyBlocks(
         scheduleDays: true,
         scheduleTime: true,
         sessionLengthMinutes: true,
-        course: { select: { duration: true } },
+        course: { select: { duration: true, type: true } },
       },
     }),
-    // A live group class holds its slot even before the first student joins.
+    // A group holds its slot from the moment it is created (still in review
+    // counts) until it ends — see `groupStillHolds`. One block per course.
     db.course.findMany({
-      where: { teacherId, status: "APPROVED", groupTime: { not: null } },
-      select: { groupDays: true, groupTime: true, groupEndDate: true, duration: true },
+      where: {
+        teacherId,
+        status: { in: [...HOLDING_GROUP_COURSE_STATUSES] },
+        groupTime: { not: null },
+      },
+      select: {
+        id: true,
+        groupDays: true,
+        groupTime: true,
+        groupEndDate: true,
+        groupKind: true,
+        duration: true,
+      },
     }),
   ]);
 
   const blocks: WeeklyBusyBlock[] = [];
 
   for (const e of enrollments) {
+    // A group student's slot is the group's own slot, held once per course
+    // by the group block below — never once per student.
+    if (isGroupType(e.course?.type)) continue;
     if (!e.scheduleTime || e.scheduleDays.length === 0) continue;
 
     blocks.push({
@@ -116,9 +188,11 @@ export async function loadHeldWeeklyBlocks(
 
   const today = calendarDateToDate(todayInPlatformTz(options.now));
 
+  const stillHolding = await groupsStillHolding(db, groups, today);
+
   for (const g of groups) {
     if (!g.groupTime || g.groupDays.length === 0) continue;
-    if (g.groupEndDate && g.groupEndDate < today) continue;
+    if (!stillHolding.has(g.id)) continue;
 
     blocks.push({
       days: g.groupDays,
@@ -201,5 +275,70 @@ export async function assertSlotFree(db: Db, input: SlotCheckInput) {
 
   if (days.length > 0) {
     throw new SlotConflictError(days);
+  }
+}
+
+export interface GroupSlotInput {
+  teacherId: string;
+  days: number[];
+  /** "HH:mm", IST. */
+  time: string;
+  lengthMinutes: number;
+  /** One-time group: only demos inside these dates (IST, "YYYY-MM-DD") can clash. Recurring: both null. */
+  startDate?: string | null;
+  endDate?: string | null;
+}
+
+/**
+ * A new group takes its slot at creation, so it must sit in time that is
+ * still free: not inside another held booking or group (weekly), and not on
+ * top of a demo already confirmed on one of its days. Call it inside a
+ * transaction that has taken `lockTeacherSlots`. Throws `SlotConflictError`.
+ */
+export async function assertGroupSlotFree(db: Db, input: GroupSlotInput) {
+  const held = await loadHeldWeeklyBlocks(db, input.teacherId);
+  const days = slotConflictDays(held, {
+    days: input.days,
+    startTime: input.time,
+    lengthMinutes: input.lengthMinutes,
+  });
+
+  if (days.length > 0) throw new SlotConflictError(days);
+
+  const [hh, mm] = input.time.split(":").map(Number);
+  const start = hh * 60 + mm;
+  const end = start + input.lengthMinutes;
+
+  const demos = await db.demoBooking.findMany({
+    where: {
+      teacherId: input.teacherId,
+      status: "CONFIRMED",
+      scheduledAt: { gte: new Date() },
+    },
+    select: { scheduledAt: true },
+  });
+
+  const demoDays = new Set<number>();
+
+  for (const d of demos) {
+    if (!d.scheduledAt) continue;
+
+    // Weekday + wall-clock in IST (UTC+5:30), never server time.
+    const ist = new Date(d.scheduledAt.getTime() + 330 * 60_000);
+    const dateKey = ist.toISOString().slice(0, 10);
+
+    if (input.startDate && dateKey < input.startDate) continue;
+    if (input.endDate && dateKey > input.endDate) continue;
+
+    const day = ist.getUTCDay();
+    const dStart = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+
+    if (input.days.includes(day) && dStart < end && dStart + DEMO_SESSION_MINUTES > start) {
+      demoDays.add(day);
+    }
+  }
+
+  if (demoDays.size > 0) {
+    throw new SlotConflictError([...demoDays].sort((a, b) => a - b));
   }
 }

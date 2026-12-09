@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
 import { isGroupType, parseGroupMaxStudents, parseGroupSchedule } from "@/features/courses/utils/groupClass";
 import { calendarDateToDate, parseDateKey } from "@/lib/platformTime";
+import { assertGroupSlotFree, lockTeacherSlots } from "@/features/shared/server/bookingHold.service";
 
 export interface CourseFormInput {
   category: string;
@@ -204,6 +205,27 @@ export async function createCourse(
   input: CourseFormInput,
 ) {
   const data = buildCourseData(input);
+
+  // A group holds its weekly time from creation, so the clash check and the
+  // insert run under the same per-teacher lock as every booking (Patch 4).
+  if (isGroupType(input.type) && data.groupTime && data.groupDays.length > 0) {
+    return prisma.$transaction(async (tx) => {
+      await lockTeacherSlots(tx, teacherId);
+
+      await assertGroupSlotFree(tx, {
+        teacherId,
+        days: data.groupDays,
+        time: data.groupTime as string,
+        lengthMinutes: sessionLengthForCourse(data.duration),
+        startDate: data.groupStartDate ? data.groupStartDate.toISOString().slice(0, 10) : null,
+        endDate: data.groupEndDate ? data.groupEndDate.toISOString().slice(0, 10) : null,
+      });
+
+      return tx.course.create({
+        data: { teacherId, ...data, status: "UNDER_REVIEW" },
+      });
+    });
+  }
 
   return prisma.course.create({
     data: {
