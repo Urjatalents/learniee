@@ -7,7 +7,7 @@ import {
     priceForSessions,
     weekdaysOfDateKeys
 } from "@/features/shared/utils/cyclePlan";
-import { getTeacherAvailability } from "@/features/shared/server/teacherAvailability.service";
+import { loadTeacherFreeTime } from "@/features/shared/server/teacherFreeTime.service";
 import { fitsAvailability } from "@/features/shared/utils/availability";
 import { WEEKDAY_LABELS_FULL } from "@/features/shared/utils/weekdays";
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
@@ -522,11 +522,18 @@ async function priceCycleEnrollment(
   }
 
   if (options.enforceAvailability) {
-    const slots = await getTeacherAvailability(input.teacherId);
+    const { hasWindows, slots } = await loadTeacherFreeTime(input.teacherId);
+
+    if (!hasWindows) {
+      throw new EnrollmentError(
+        "This teacher hasn't set their availability yet — please check back soon.",
+        409,
+      );
+    }
 
     if (slots.length === 0) {
       throw new EnrollmentError(
-        "This teacher hasn't set their availability yet — please check back soon.",
+        "This teacher has no free timings left right now — please check back soon.",
         409,
       );
     }
@@ -542,7 +549,7 @@ async function priceCycleEnrollment(
     if (outside.length > 0) {
       const names = outside.map((d) => WEEKDAY_LABELS_FULL[d]).join(", ");
       throw new EnrollmentError(
-        `The teacher isn't available at that time on ${names}. Pick a day and time inside their available timings.`,
+        `The teacher isn't free at that time on ${names}. Pick a day and time inside their free timings.`,
         409,
       );
     }

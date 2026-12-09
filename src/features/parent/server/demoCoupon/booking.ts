@@ -7,12 +7,10 @@ import {
 } from "@/lib/razorpay";
 import { DemoBookingStatus } from "@prisma/client";
 import { DemoBookingError, getOrCreateDemoCoupon, priceDemoBooking } from './shared';
-import { getTeacherAvailability } from "@/features/shared/server/teacherAvailability.service";
+import { loadTeacherFreeTime } from "@/features/shared/server/teacherFreeTime.service";
 import { fitsAvailability } from "@/features/shared/utils/availability";
 import { dateToCalendarDate, weekdayOf } from "@/lib/platformTime";
-
-/** Demo length used to check it fits inside the teacher's availability. */
-const DEMO_LENGTH_MINUTES = 60;
+import { DEMO_SESSION_MINUTES } from "@/features/shared/utils/freeTime";
 
 export interface CreateDemoBookingInput {
   studentId: string;
@@ -84,24 +82,29 @@ export async function validateDemoBooking(
   }
 
   if (options.enforceAvailability) {
-    const slots = await getTeacherAvailability(input.teacherId);
+    // Weekday + wall-clock in the platform timezone (IST), never server time.
+    const istParts = new Date(scheduledDate.getTime() + 330 * 60_000);
+    const istDate = dateToCalendarDate(istParts);
+    const day = weekdayOf(istDate);
+    const hh = String(istParts.getUTCHours()).padStart(2, "0");
+    const mm = String(istParts.getUTCMinutes()).padStart(2, "0");
 
-    if (slots.length === 0) {
+    // Free time for that exact date: windows minus booked classes, other
+    // demos, leave and time already past.
+    const { hasWindows, slots } = await loadTeacherFreeTime(input.teacherId, {
+      date: istDate,
+    });
+
+    if (!hasWindows) {
       throw new DemoBookingError(
         "This teacher hasn't set their availability yet — please check back soon.",
         409,
       );
     }
 
-    // Weekday + wall-clock in the platform timezone (IST), never server time.
-    const istParts = new Date(scheduledDate.getTime() + 330 * 60_000);
-    const day = weekdayOf(dateToCalendarDate(istParts));
-    const hh = String(istParts.getUTCHours()).padStart(2, "0");
-    const mm = String(istParts.getUTCMinutes()).padStart(2, "0");
-
-    if (!fitsAvailability(slots, day, `${hh}:${mm}`, DEMO_LENGTH_MINUTES)) {
+    if (!fitsAvailability(slots, day, `${hh}:${mm}`, DEMO_SESSION_MINUTES)) {
       throw new DemoBookingError(
-        "That time is outside the teacher's available timings — pick one of the listed times.",
+        "That time isn't free any more — pick one of the listed times.",
         409,
       );
     }
