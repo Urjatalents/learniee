@@ -19,12 +19,17 @@ import { CycleCloseReason, CycleStatus, EnrollmentStatus, type Prisma } from "@p
  *   - TEACHER_REJECT  : the Teacher rejects            -> REJECTED
  *   - PARENT_DECLINE  : the Parent declines a change   -> CANCELLED
  *   - TIMEOUT         : nobody answered in time        -> CANCELLED
+ *   - SLOT_TAKEN      : another parent's payment took the same slot first -> CANCELLED
  *
  * Every other refund (after classes started, wrong charge, Admin reject, ...)
  * still goes through a refund request that Admin decides.
  */
 
-export type InstantRefundTrigger = "TEACHER_REJECT" | "PARENT_DECLINE" | "TIMEOUT";
+export type InstantRefundTrigger =
+  | "TEACHER_REJECT"
+  | "PARENT_DECLINE"
+  | "TIMEOUT"
+  | "SLOT_TAKEN";
 
 /** `WalletTransaction.referenceType` of these credits; `referenceId` is the enrollment id. */
 export const INSTANT_REFUND_REFERENCE_TYPE = "ENROLLMENT_INSTANT_REFUND";
@@ -33,6 +38,7 @@ const REASON_TEXT: Record<InstantRefundTrigger, string> = {
   TEACHER_REJECT: "the teacher declined your enrollment",
   PARENT_DECLINE: "you declined the teacher's proposed change",
   TIMEOUT: "your enrollment was not approved in time",
+  SLOT_TAKEN: "the time you picked was booked by another student first",
 };
 
 export interface InstantRefundInput {

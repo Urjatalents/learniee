@@ -1,7 +1,8 @@
 import { debitWalletInTx } from "@/features/shared/server/wallet/core";
 import { splitWalletPayment, walletAmountFromNotes } from "@/features/shared/utils/walletSplit";
+import { findSlotConflict, lockTeacherSlots } from "@/features/shared/server/bookingHold.service";
 import { prisma } from "@/lib/prisma";
-import { Prisma } from "@prisma/client";
+import { EnrollmentStatus, Prisma } from "@prisma/client";
 import "server-only";
 import { EnrollmentError, type PricedEnrollment } from "./types";
 
@@ -57,37 +58,65 @@ export function applyWalletPortion(
 }
 
 /**
- * Creates the paid Enrollment. With a wallet portion, the Enrollment and the
- * wallet debit are written in ONE transaction: if the balance was spent
- * elsewhere since the order was created, the debit fails and nothing is
- * created (the card payment then needs a manual refund, same as any other
- * captured-but-unappliable payment).
+ * Creates the paid Enrollment and takes the teacher's slot (Patch 2).
+ *
+ * Everything runs in ONE transaction that first locks the teacher's slots, so
+ * two parents paying for the same time can't both pass the check. With a
+ * wallet portion the Wallet debit is written in the same transaction: if the
+ * balance was spent elsewhere since the order was created, the debit fails and
+ * nothing is created (the card payment then needs a manual refund, same as any
+ * other captured-but-unappliable payment).
+ *
+ * If another booking already holds the slot (money is already captured, so we
+ * can't just refuse), the Enrollment is still written — but as CANCELLED, so it
+ * never reaches the teacher — and `slotTaken` is true. The caller then refunds
+ * it to the Wallet with `refundEnrollmentToWallet({ trigger: "SLOT_TAKEN" })`.
  */
 export async function createPaidEnrollment(args: {
   data: Prisma.EnrollmentUncheckedCreateInput;
   parentId: string;
   walletAmount: number;
   subject: string | null;
-}) {
+}): Promise<{
+  enrollment: Prisma.EnrollmentGetPayload<{ include: { chatRoom: { select: { id: true } } } }>;
+  slotTaken: boolean;
+}> {
   const include = { chatRoom: { select: { id: true } } } as const;
-
-  if (args.walletAmount <= 0) {
-    return prisma.enrollment.create({ data: args.data, include });
-  }
+  const { teacherId, courseId, scheduleDays, scheduleTime, sessionLengthMinutes } =
+    args.data;
 
   return prisma.$transaction(
     async (tx) => {
-      const created = await tx.enrollment.create({ data: args.data, include });
+      await lockTeacherSlots(tx, teacherId);
 
-      await debitWalletInTx(tx, {
-        parentId: args.parentId,
-        amount: args.walletAmount,
-        reason: `Enrollment payment (part from wallet)${args.subject ? ` — ${args.subject}` : ""}`,
-        referenceType: "ENROLLMENT_PAYMENT",
-        referenceId: created.id,
+      const clash = await findSlotConflict(tx, {
+        teacherId,
+        courseId,
+        scheduleDays: Array.isArray(scheduleDays) ? scheduleDays : [],
+        scheduleTime: scheduleTime ?? null,
+        lengthMinutes: sessionLengthMinutes ?? null,
       });
 
-      return created;
+      const slotTaken = clash.length > 0;
+
+      const enrollment = await tx.enrollment.create({
+        data: slotTaken
+          ? { ...args.data, status: EnrollmentStatus.CANCELLED }
+          : args.data,
+        include,
+      });
+
+      if (args.walletAmount > 0) {
+        await debitWalletInTx(tx, {
+          parentId: args.parentId,
+          amount: args.walletAmount,
+          reason: `Enrollment payment (part from wallet)${args.subject ? ` — ${args.subject}` : ""}`,
+          referenceType: "ENROLLMENT_PAYMENT",
+          referenceId: enrollment.id,
+        });
+      }
+
+      return { enrollment, slotTaken };
     },
     { timeout: 15_000 },
   );

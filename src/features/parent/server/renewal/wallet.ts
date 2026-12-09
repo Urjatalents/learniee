@@ -7,7 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { InvoiceType } from "@prisma/client";
 import "server-only";
 import { createRenewalCycleInTx, findCycleForPayment, isUniqueViolation } from "./apply";
-import { RenewalError, RenewalInput, buildRenewalPlan, loadRenewableEnrollment } from "./plan";
+import { RenewalError, RenewalInput, assertRenewalSlotFree, buildRenewalPlan, loadRenewableEnrollment } from "./plan";
+import { lockTeacherSlots } from "@/features/shared/server/bookingHold.service";
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9-]{16,64}$/;
 
@@ -71,6 +72,10 @@ export async function renewWithWallet(
   try {
     cycle = await prisma.$transaction(
       async (tx) => {
+        // Booking hold (Patch 2): only a MOVED slot is re-checked, under the teacher's lock.
+        await lockTeacherSlots(tx, enrollment.teacherId);
+        await assertRenewalSlotFree(tx, enrollment, plan);
+
         const created = await createRenewalCycleInTx(tx, {
           enrollmentId,
           cycleNumber: plan.nextCycleNumber,

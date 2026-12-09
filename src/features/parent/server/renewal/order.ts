@@ -18,7 +18,7 @@ import { getOrCreateWallet } from "@/features/shared/server/wallet/core";
 import { buildCyclePlan, customDateOffsets } from "@/features/shared/utils/cyclePlan";
 import { splitWalletPayment } from "@/features/shared/utils/walletSplit";
 import "server-only";
-import { RenewalError, RenewalInput, RenewalPlan, buildRenewalPlan, isRenewalWindowOpen, loadRenewableEnrollment, renewalWindowOpensOn } from './plan';
+import { RenewalError, RenewalInput, RenewalPlan, assertRenewalSlotFree, buildRenewalPlan, isRenewalWindowOpen, loadRenewableEnrollment, renewalWindowOpensOn } from './plan';
 
 /** GET-route helper: eligibility + a preview using the enrollment's current schedule. */
 export async function getRenewalStatus(enrollmentId: string, parentId: string) {
@@ -82,6 +82,11 @@ export async function createRenewalOrder(
   options: { useWallet?: boolean; paymentMethod?: PaymentMethodChoice } = {},
 ) {
   const plan = await buildRenewalPlan(enrollmentId, parentId, input);
+
+  // Booking hold (Patch 2): staying on the current slot needs no check;
+  // moving to a new weekday/time needs it to be free.
+  const { enrollment: renewing } = await loadRenewableEnrollment(enrollmentId, parentId);
+  await assertRenewalSlotFree(prisma, renewing, plan);
 
   // Part payment (06 #44): Wallet first, card for the rest, with the
   // international surcharge on the card part only.

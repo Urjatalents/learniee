@@ -7,7 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { EnrollmentStatus } from "@prisma/client";
 import { EnrollmentApprovalError, SCHEDULE_TIME_PATTERN, START_PASSED_MESSAGE, cycleStartHasPassed, loadOwnedByTeacher } from './base';
 import { reviseCycleEnrollment } from './cycleRevise';
-import { assertProposalFitsAvailability } from './availabilityCheck';
+import { assertEnrollmentSlotClear, assertProposalFitsAvailability } from './availabilityCheck';
+import { lockTeacherSlots } from "@/features/shared/server/bookingHold.service";
 import { refundEnrollmentToWallet } from './instantRefund';
 import { assertTeacherWindowOpen } from './dateTimeChange';
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
@@ -33,14 +34,20 @@ export async function teacherApproveEnrollment(
     );
   }
 
-  const updated = await prisma.enrollment.update({
-    where: { id: enrollmentId },
-    data: {
-      teacherApprovedAt: new Date(),
-      status: EnrollmentStatus.PENDING_ADMIN_APPROVAL,
-      // Approving ends any "Discuss a change" the Teacher had open.
-      changeDiscussionStartedAt: null,
-    },
+  // Patch 2: re-check the slot under the teacher's lock, then approve.
+  const updated = await prisma.$transaction(async (tx) => {
+    await lockTeacherSlots(tx, teacherId);
+    await assertEnrollmentSlotClear(tx, enrollment);
+
+    return tx.enrollment.update({
+      where: { id: enrollmentId },
+      data: {
+        teacherApprovedAt: new Date(),
+        status: EnrollmentStatus.PENDING_ADMIN_APPROVAL,
+        // Approving ends any "Discuss a change" the Teacher had open.
+        changeDiscussionStartedAt: null,
+      },
+    });
   });
 
   await notifyEnrollmentTeacherApproved(enrollmentId);

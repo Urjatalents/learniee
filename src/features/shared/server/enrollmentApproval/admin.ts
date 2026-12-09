@@ -10,6 +10,8 @@ import {
 } from "@/features/shared/server/notificationTriggers.service";
 import { prisma } from "@/lib/prisma";
 import { EnrollmentStatus } from "@prisma/client";
+import { assertEnrollmentSlotClear } from './availabilityCheck';
+import { lockTeacherSlots } from "@/features/shared/server/bookingHold.service";
 import { EnrollmentApprovalError, SCHEDULE_TIME_PATTERN, START_PASSED_MESSAGE, cycleStartHasPassed, loadOwnedByTeacher } from './base';
 
 async function loadPendingAdminReview(enrollmentId: string) {
@@ -49,6 +51,10 @@ export async function adminApproveEnrollment(enrollmentId: string) {
 
     try {
       activated = await prisma.$transaction(async (tx) => {
+        // Patch 2: re-check the slot under the teacher's lock before activating.
+        await lockTeacherSlots(tx, enrollment.teacherId);
+        await assertEnrollmentSlotClear(tx, enrollment);
+
         const row = await tx.enrollment.update({
           where: { id: enrollmentId },
           data: {
@@ -74,12 +80,18 @@ export async function adminApproveEnrollment(enrollmentId: string) {
     return activated;
   }
 
-  const updated = await prisma.enrollment.update({
-    where: { id: enrollmentId },
-    data: {
-      adminApprovedAt: new Date(),
-      status: EnrollmentStatus.ACTIVE,
-    },
+  // Patch 2: legacy rows get the same slot re-check before activation.
+  const updated = await prisma.$transaction(async (tx) => {
+    await lockTeacherSlots(tx, enrollment.teacherId);
+    await assertEnrollmentSlotClear(tx, enrollment);
+
+    return tx.enrollment.update({
+      where: { id: enrollmentId },
+      data: {
+        adminApprovedAt: new Date(),
+        status: EnrollmentStatus.ACTIVE,
+      },
+    });
   });
 
   // Schedule is set by the Parent at Enrollment creation

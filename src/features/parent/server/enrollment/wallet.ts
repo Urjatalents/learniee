@@ -2,6 +2,11 @@ import { generateInvoiceForPayment } from "@/features/shared/server/invoice.serv
 import { notifyEnrollmentCreated } from "@/features/shared/server/notificationTriggers.service";
 import { processReferralRewardForNewEnrollment } from "@/features/shared/server/referral.service";
 import { debitWalletInTx } from "@/features/shared/server/wallet/core";
+import {
+  SlotConflictError,
+  assertSlotFree,
+  lockTeacherSlots,
+} from "@/features/shared/server/bookingHold.service";
 import { prisma } from "@/lib/prisma";
 import { InvoiceType, Prisma } from "@prisma/client";
 import "server-only";
@@ -85,6 +90,17 @@ export async function payEnrollmentWithWallet(
   try {
     enrollment = await prisma.$transaction(
       async (tx) => {
+        // Re-check the slot under the teacher's lock (Patch 2) — nothing is
+        // debited yet, so a clash simply refuses the booking.
+        await lockTeacherSlots(tx, input.teacherId);
+        await assertSlotFree(tx, {
+          teacherId: input.teacherId,
+          courseId: input.courseId,
+          scheduleDays: walletPriced.scheduleDays,
+          scheduleTime: walletPriced.scheduleTime,
+          lengthMinutes: walletPriced.sessionLengthMinutes,
+        });
+
         const created = await tx.enrollment.create({
           data: buildEnrollmentCreateData({
             parentId,
@@ -111,6 +127,13 @@ export async function payEnrollmentWithWallet(
       { timeout: 15_000 },
     );
   } catch (err) {
+    if (err instanceof SlotConflictError) {
+      throw new EnrollmentError(
+        `${err.message} Pick another time.`,
+        409,
+      );
+    }
+
     // A concurrent request with the same requestId won the unique constraint.
     if (isUniqueViolation(err)) {
       const winner = await findExisting();

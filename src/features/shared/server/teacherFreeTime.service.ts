@@ -13,7 +13,7 @@ import {
   type CalendarDate,
 } from "@/lib/platformTime";
 import { getTeacherAvailability } from "@/features/shared/server/teacherAvailability.service";
-import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
+import { loadHeldWeeklyBlocks } from "@/features/shared/server/bookingHold.service";
 import type { AvailabilitySlot } from "@/features/shared/utils/availability";
 import {
   DEMO_SESSION_MINUTES,
@@ -40,16 +40,6 @@ import {
  *    (make-ups, moved classes), approved leave, and any time already past.
  */
 
-/** Enrollments that still hold their weekly slot. Ended / refused ones free it. */
-const HOLDING_ENROLLMENT_STATUSES = [
-  "PENDING_APPROVAL",
-  "APPROVED",
-  "ACTIVE",
-  "PENDING_TEACHER_APPROVAL",
-  "PENDING_PARENT_RECONFIRMATION",
-  "PENDING_ADMIN_APPROVAL",
-] as const;
-
 export interface TeacherFreeTime {
   /** Has the teacher set any weekly windows at all? (Tells "not set up" apart from "fully booked".) */
   hasWindows: boolean;
@@ -70,55 +60,8 @@ async function loadWeeklyBlocks(
   teacherId: string,
   excludeEnrollmentId?: string,
 ): Promise<WeeklyBusyBlock[]> {
-  const [enrollments, groups] = await Promise.all([
-    prisma.enrollment.findMany({
-      where: {
-        teacherId,
-        status: { in: [...HOLDING_ENROLLMENT_STATUSES] },
-        scheduleTime: { not: null },
-        ...(excludeEnrollmentId ? { id: { not: excludeEnrollmentId } } : {}),
-      },
-      select: {
-        scheduleDays: true,
-        scheduleTime: true,
-        sessionLengthMinutes: true,
-        course: { select: { duration: true } },
-      },
-    }),
-    // A live group class holds its slot even before the first student joins.
-    prisma.course.findMany({
-      where: { teacherId, status: "APPROVED", groupTime: { not: null } },
-      select: { groupDays: true, groupTime: true, groupEndDate: true, duration: true },
-    }),
-  ]);
-
-  const blocks: WeeklyBusyBlock[] = [];
-
-  for (const e of enrollments) {
-    if (!e.scheduleTime || e.scheduleDays.length === 0) continue;
-
-    blocks.push({
-      days: e.scheduleDays,
-      startTime: e.scheduleTime,
-      // Cycle enrollments lock their length; older ones fall back to the course.
-      lengthMinutes: e.sessionLengthMinutes ?? sessionLengthForCourse(e.course?.duration),
-    });
-  }
-
-  const today = calendarDateToDate(todayInPlatformTz());
-
-  for (const g of groups) {
-    if (!g.groupTime || g.groupDays.length === 0) continue;
-    if (g.groupEndDate && g.groupEndDate < today) continue;
-
-    blocks.push({
-      days: g.groupDays,
-      startTime: g.groupTime,
-      lengthMinutes: sessionLengthForCourse(g.duration),
-    });
-  }
-
-  return blocks;
+  // One shared rule (Patch 2): held bookings + live group classes.
+  return loadHeldWeeklyBlocks(prisma, teacherId, { excludeEnrollmentId });
 }
 
 /** Minute ranges (since IST midnight of `date`) taken by one-off things on that date. */

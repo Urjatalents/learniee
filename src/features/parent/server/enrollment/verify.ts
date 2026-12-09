@@ -8,12 +8,17 @@ import {
     verifyCheckoutSignature,
 } from "@/lib/razorpay";
 import {
+    EnrollmentStatus,
     InvoiceType
 } from "@prisma/client";
+import { refundEnrollmentToWallet } from "@/features/shared/server/enrollmentApproval/instantRefund";
 import { buildEnrollmentCreateData, parseInputFromNotes, priceOptionsFromNotes } from './notes';
 import { VerifyEnrollmentPaymentInput } from './order';
 import { priceEnrollment } from './pricing';
 import { EnrollmentError } from './types';
+
+const SLOT_TAKEN_MESSAGE =
+  "Sorry — another student booked that time just before your payment went through. Your full payment has been added to your Wallet; please pick another time.";
 import { WalletError } from "@/features/shared/server/wallet/core";
 import { applyWalletPortion, createPaidEnrollment } from './walletPart';
 
@@ -40,6 +45,11 @@ export async function verifyEnrollmentPayment(
   });
 
   if (existing) {
+    // A retried verify for a booking that lost its slot must not look like success.
+    if (existing.status === EnrollmentStatus.CANCELLED) {
+      throw new EnrollmentError(SLOT_TAKEN_MESSAGE, 409);
+    }
+
     return existing;
   }
 
@@ -108,9 +118,10 @@ export async function verifyEnrollmentPayment(
   // Includes the chat room so the client can immediately offer "chat with
   // your teacher" right after payment confirmation without a second round trip.
   let enrollment;
+  let slotTaken = false;
 
   try {
-    enrollment = await createPaidEnrollment({
+    ({ enrollment, slotTaken } = await createPaidEnrollment({
       data: buildEnrollmentCreateData({
         parentId,
         input,
@@ -125,7 +136,7 @@ export async function verifyEnrollmentPayment(
       parentId,
       walletAmount,
       subject: priced.subject,
-    });
+    }));
   } catch (err) {
     if (err instanceof WalletError) {
       throw new EnrollmentError(
@@ -135,6 +146,34 @@ export async function verifyEnrollmentPayment(
     }
 
     throw err;
+  }
+
+  // Another parent's payment took this slot first (Patch 2): the money is
+  // captured, so write the receipt, hand it back to the Wallet and tell the
+  // parent. The teacher never sees this enrollment.
+  if (slotTaken) {
+    await refundEnrollmentToWallet({
+      enrollmentId: enrollment.id,
+      trigger: "SLOT_TAKEN",
+      allowedStatuses: [EnrollmentStatus.CANCELLED],
+    });
+
+    try {
+      await generateInvoiceForPayment({
+        type: InvoiceType.ENROLLMENT_PAYMENT,
+        payerId: parentId,
+        amount: Number(enrollment.amountPaid),
+        description: `Enrollment payment${priced.subject ? ` — ${priced.subject}` : ""}`,
+        referenceType: "ENROLLMENT",
+        referenceId: enrollment.id,
+        razorpayOrderId: enrollment.razorpayOrderId,
+        razorpayPaymentId: enrollment.razorpayPaymentId,
+      });
+    } catch (err) {
+      console.error("Invoice generation failed (slot-taken enrollment):", err);
+    }
+
+    throw new EnrollmentError(SLOT_TAKEN_MESSAGE, 409);
   }
 
   // Refer & Earn: if this Parent was referred and this is their

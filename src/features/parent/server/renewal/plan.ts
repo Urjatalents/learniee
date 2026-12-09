@@ -25,8 +25,11 @@ import {
 } from "@/lib/platformTime";
 import { prisma } from "@/lib/prisma";
 import {
-    EnrollmentStatus
+    EnrollmentStatus,
+    type Enrollment,
+    type Prisma
 } from "@prisma/client";
+import { SlotConflictError, assertSlotFree } from "@/features/shared/server/bookingHold.service";
 import "server-only";
 
 /**
@@ -292,4 +295,45 @@ export async function buildRenewalPlan(
     gstAmount,
     amountPayable,
   };
+}
+
+/**
+ * Booking hold (Patch 2): a renewal keeps the slot the enrollment already holds
+ * with no check at all. Only when the parent MOVES to another weekday/time must
+ * that new slot be free. Order creation and the wallet-only path call this;
+ * verify / webhook never do (money is already taken).
+ */
+export async function assertRenewalSlotFree(
+  db: Prisma.TransactionClient | typeof prisma,
+  enrollment: Pick<
+    Enrollment,
+    "id" | "teacherId" | "courseId" | "scheduleDays" | "scheduleTime" | "sessionLengthMinutes"
+  >,
+  plan: Pick<RenewalPlan, "scheduleDays" | "scheduleTime">,
+) {
+  const sameDays =
+    [...enrollment.scheduleDays].sort((a, b) => a - b).join(",") ===
+    [...plan.scheduleDays].sort((a, b) => a - b).join(",");
+
+  if (sameDays && enrollment.scheduleTime === plan.scheduleTime) return;
+
+  try {
+    await assertSlotFree(db, {
+      teacherId: enrollment.teacherId,
+      courseId: enrollment.courseId,
+      scheduleDays: plan.scheduleDays,
+      scheduleTime: plan.scheduleTime,
+      lengthMinutes: enrollment.sessionLengthMinutes,
+      excludeEnrollmentId: enrollment.id,
+    });
+  } catch (err) {
+    if (err instanceof SlotConflictError) {
+      throw new RenewalError(
+        `${err.message} Keep your current time, or pick another one.`,
+        409,
+      );
+    }
+
+    throw err;
+  }
 }

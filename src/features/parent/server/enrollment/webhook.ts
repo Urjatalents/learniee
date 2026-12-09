@@ -7,8 +7,10 @@ import {
     getRazorpayClient
 } from "@/lib/razorpay";
 import {
+    EnrollmentStatus,
     InvoiceType
 } from "@prisma/client";
+import { refundEnrollmentToWallet } from "@/features/shared/server/enrollmentApproval/instantRefund";
 import { buildEnrollmentCreateData, parseInputFromNotes, priceOptionsFromNotes } from './notes';
 import { priceEnrollment } from './pricing';
 import { WalletError } from "@/features/shared/server/wallet/core";
@@ -76,9 +78,10 @@ export async function reconcileEnrollmentFromWebhook(
   }
 
   let enrollment;
+  let slotTaken = false;
 
   try {
-    enrollment = await createPaidEnrollment({
+    ({ enrollment, slotTaken } = await createPaidEnrollment({
       data: buildEnrollmentCreateData({
         parentId,
         input,
@@ -93,7 +96,7 @@ export async function reconcileEnrollmentFromWebhook(
       parentId,
       walletAmount,
       subject: priced.subject,
-    });
+    }));
   } catch (err) {
     if (err instanceof WalletError) {
       console.error(
@@ -103,6 +106,33 @@ export async function reconcileEnrollmentFromWebhook(
     }
 
     throw err;
+  }
+
+  // Another parent's payment took this slot first (Patch 2): refund to the
+  // Wallet, keep the receipt, and never tell the teacher about it.
+  if (slotTaken) {
+    await refundEnrollmentToWallet({
+      enrollmentId: enrollment.id,
+      trigger: "SLOT_TAKEN",
+      allowedStatuses: [EnrollmentStatus.CANCELLED],
+    });
+
+    try {
+      await generateInvoiceForPayment({
+        type: InvoiceType.ENROLLMENT_PAYMENT,
+        payerId: parentId,
+        amount: Number(enrollment.amountPaid),
+        description: `Enrollment payment${priced.subject ? ` — ${priced.subject}` : ""}`,
+        referenceType: "ENROLLMENT",
+        referenceId: enrollment.id,
+        razorpayOrderId: enrollment.razorpayOrderId,
+        razorpayPaymentId: enrollment.razorpayPaymentId,
+      });
+    } catch (err) {
+      console.error("Invoice generation failed (webhook slot-taken enrollment):", err);
+    }
+
+    return enrollment;
   }
 
   // Same Refer & Earn hook as verifyEnrollmentPayment() — this path
