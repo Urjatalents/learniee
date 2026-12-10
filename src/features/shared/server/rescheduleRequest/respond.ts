@@ -17,7 +17,7 @@ import "server-only";
 import { expireStaleRescheduleRequests } from './close';
 import { rescheduleGroupClass } from './group';
 import { assertRescheduleTimeFree } from './freeTime';
-import { ActorRole, assertCycleSlotAllowed, assertLegacyRescheduleNotice, assertNotOnTeacherLeave, assertSlotStillFree, isCycleModelSession, requestInclude, RescheduleRequestError } from './base';
+import { ActorRole, assertCycleSlotAllowed, assertLegacyRescheduleNotice, assertNotOnParentLeave, assertNotOnTeacherLeave, assertSlotStillFree, isCycleModelSession, requestInclude, RescheduleRequestError } from './base';
 
 function assertCanRespond(
   request: { teacherId: string; parentId: string; status: RescheduleRequestStatus },
@@ -152,6 +152,7 @@ export async function respondToReschedule(input: RespondToRescheduleInput) {
   // Phase 1.1 (again at approval): the teacher's leave may have been
   // approved after the request was made.
   await assertNotOnTeacherLeave(session.teacherId, request.proposedDate);
+  await assertNotOnParentLeave(session.studentId, request.proposedDate);
 
   // Phase 1.5: another class may have taken the slot since the proposal.
   if (isCycleModelSession(session)) {

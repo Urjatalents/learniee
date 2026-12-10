@@ -55,6 +55,7 @@ export function notifySessionFollowUp(notice: SessionFollowUpNotice) {
         teacherId: true,
         startsAt: true,
         scheduledDate: true,
+        heldForParentLeaveId: true,
         enrollment: { select: { courseId: true, course: { select: { courseTitle: true, type: true } } } },
         student: { select: { firstName: true, visibleName: true } },
         teacher: { select: { firstName: true, lastName: true, visibleName: true } },
@@ -147,7 +148,7 @@ export function notifySessionFollowUp(notice: SessionFollowUpNotice) {
         recipientRole: R.PARENT,
         type: makeupWhen ? T.SESSION_MAKEUP_SCHEDULED : T.SESSION_MOVED_FOR_LEAVE,
         title: makeupWhen ? "Make-up class scheduled" : "Class excused",
-        message: `The ${classWhen} class for "${courseTitle}" is excused because ${teacherName} is on approved leave.${makeupLine}`,
+        message: `The ${classWhen} class for "${courseTitle}" is excused because ${session.heldForParentLeaveId ? `${studentName} is` : `${teacherName} is`} on ${session.heldForParentLeaveId ? "leave" : "approved leave"}.${makeupLine}`,
         link: "/parent/calendar",
       });
 
@@ -333,6 +334,8 @@ export interface LeaveShiftNotice {
   excused: Date[];
   /** Patch 10: hand-picked-dates classes held for the parent to pick a new date. */
   held?: { from: Date; lastDay: CalendarDate }[];
+  /** Patch 11: the parent's own leave moved these (default: the teacher's). */
+  byParent?: boolean;
 }
 /** Tells a parent which of their classes moved because the teacher's leave was approved. */
 export function notifySessionsMovedForLeave(notice: LeaveShiftNotice) {
@@ -384,18 +387,76 @@ export function notifySessionsMovedForLeave(notice: LeaveShiftNotice) {
       recipientId: e.parentId,
       recipientRole: R.PARENT,
       type: T.SESSION_MOVED_FOR_LEAVE,
-      title: held.length > 0 ? "Pick new dates for teacher leave" : "Classes moved for teacher leave",
-      message: `${teacherName} is on approved leave, so some "${courseTitle}" classes changed. ${parts.join(" ")}`,
+      title:
+        held.length > 0
+          ? `Pick new dates for ${notice.byParent ? "your leave" : "teacher leave"}`
+          : `Classes moved for ${notice.byParent ? "your leave" : "teacher leave"}`,
+      message: `${notice.byParent ? "Your leave is saved" : `${teacherName} is on approved leave`}, so some "${courseTitle}" classes changed. ${parts.join(" ")}`,
       link: held.length > 0 ? "/parent/my-classes" : "/parent/calendar",
     });
   });
 }
+/** Patch 11: tells the teacher which classes a parent's leave changed. */
+export function notifyParentLeaveToTeacher(
+  notice: LeaveShiftNotice & {
+    teacherId: string;
+    leaveStart: CalendarDate;
+    leaveEnd: CalendarDate;
+  },
+) {
+  return safe("parent leave teacher notice", async () => {
+    const e = await loadEnrollmentContext(notice.enrollmentId);
+    if (!e) return;
+
+    const enrollment = await prisma.enrollment.findUnique({
+      where: { id: notice.enrollmentId },
+      select: { student: { select: { firstName: true, visibleName: true } } },
+    });
+
+    const courseTitle = e.course.courseTitle || "your course";
+    const studentName = enrollment ? displayName(enrollment.student) : "Your student";
+    const parts: string[] = [];
+
+    if (notice.moved.length > 0) {
+      const shown = notice.moved
+        .map((m) => `${formatPlatformTime(m.from, true)} to ${formatPlatformTime(m.to, true)}`)
+        .join("; ");
+      parts.push(`Moved: ${shown}.`);
+    }
+
+    const held = notice.held ?? [];
+
+    if (held.length > 0) {
+      const shown = held.map((h) => formatPlatformTime(h.from, true)).join("; ");
+      parts.push(`Waiting for the parent's new date: ${shown}.`);
+    }
+
+    if (notice.excused.length > 0) {
+      const shown = notice.excused.map((d) => formatPlatformTime(d, true)).join("; ");
+      parts.push(`Excused (no free slot): ${shown}.`);
+    }
+
+    if (parts.length === 0) return;
+
+    await createNotification({
+      recipientId: notice.teacherId,
+      recipientRole: R.TEACHER,
+      type: T.SESSION_MOVED_FOR_LEAVE,
+      title: "Classes changed for a student's leave",
+      message: `${studentName} is on leave ${formatDayMonth(notice.leaveStart)} to ${formatDayMonth(notice.leaveEnd)}, so some "${courseTitle}" classes changed. ${parts.join(" ")}`,
+      link: "/teacher/calendar",
+    });
+  });
+}
+
 /** Patch 10: a leave was approved and some classes now wait for the parents' new dates — flag for Admin. */
 export function notifyLeaveHoldAdminFlag(input: {
   teacherId: string;
   count: number;
   leaveStart: CalendarDate;
   leaveEnd: CalendarDate;
+  /** Patch 11: the parent's leave holds them. */
+  byParent?: boolean;
 }) {
   return safe("leave hold admin flag", async () => {
     const teacher = await prisma.teacher.findUnique({
@@ -406,8 +467,8 @@ export function notifyLeaveHoldAdminFlag(input: {
     await notifyAllAdmins({
       type: T.SESSION_MOVED_FOR_LEAVE,
       title: "Classes waiting for parents' new dates",
-      message: `${input.count} ${input.count === 1 ? "class" : "classes"} of ${teacher ? displayName(teacher) : "a teacher"} (leave ${formatDayMonth(input.leaveStart)} to ${formatDayMonth(input.leaveEnd)}) ${input.count === 1 ? "is" : "are"} pending until the parent picks a new date within 45 days.`,
-      link: "/admin/leave-requests",
+      message: `${input.count} ${input.count === 1 ? "class" : "classes"} of ${teacher ? displayName(teacher) : "a teacher"} (${input.byParent ? "student's" : "teacher's"} leave ${formatDayMonth(input.leaveStart)} to ${formatDayMonth(input.leaveEnd)}) ${input.count === 1 ? "is" : "are"} pending until the parent picks a new date within 45 days.`,
+      link: input.byParent ? "/admin/activity-logs" : "/admin/leave-requests",
     });
   });
 }
@@ -432,7 +493,7 @@ export function notifyLeaveHoldReminder(
       recipientRole: R.PARENT,
       type: T.SESSION_MOVED_FOR_LEAVE,
       title: "Pick a new date for your class",
-      message: `The ${sessionWhen(session)} "${courseTitle}" class is waiting for a new date because the teacher is on leave (${left}). Pick any free date at the same time of day, on or before ${formatDayMonth(input.lastDay)}, or the class is excused.`,
+      message: `The ${sessionWhen(session)} "${courseTitle}" class is waiting for a new date because of the ${session.heldForParentLeaveId ? "student's" : "teacher's"} leave (${left}). Pick any free date at the same time of day, on or before ${formatDayMonth(input.lastDay)}, or the class is excused.`,
       link: `/parent/classes/${sessionId}/join`,
     });
 
@@ -440,8 +501,8 @@ export function notifyLeaveHoldReminder(
       await notifyAllAdmins({
         type: T.SESSION_MOVED_FOR_LEAVE,
         title: "Parent hasn't picked a new date",
-        message: `The ${sessionWhen(session)} "${courseTitle}" class (${displayName(session.student)} with ${displayName(session.teacher)}) is still waiting for a new date after the teacher's leave (${left}).`,
-        link: "/admin/leave-requests",
+        message: `The ${sessionWhen(session)} "${courseTitle}" class (${displayName(session.student)} with ${displayName(session.teacher)}) is still waiting for a new date after the ${session.heldForParentLeaveId ? "student's" : "teacher's"} leave (${left}).`,
+        link: session.heldForParentLeaveId ? "/admin/activity-logs" : "/admin/leave-requests",
       });
     }
   });
@@ -460,7 +521,7 @@ export function notifyLeaveHoldExcused(sessionId: string) {
       recipientRole: R.PARENT,
       type: T.SESSION_MOVED_FOR_LEAVE,
       title: "Class excused",
-      message: `No new date was picked for the ${sessionWhen(session)} "${courseTitle}" class, so it is excused (teacher leave). It isn't held against you, and we will look for a make-up slot after the leave.`,
+      message: `No new date was picked for the ${sessionWhen(session)} "${courseTitle}" class, so it is excused (${session.heldForParentLeaveId ? "student" : "teacher"} leave). It isn't held against you, and we will look for a make-up slot after the leave.`,
       link: "/parent/calendar",
     });
 
@@ -468,7 +529,7 @@ export function notifyLeaveHoldExcused(sessionId: string) {
       type: T.SESSION_MOVED_FOR_LEAVE,
       title: "Leave class excused: no date picked",
       message: `The ${sessionWhen(session)} "${courseTitle}" class (${displayName(session.student)} with ${displayName(session.teacher)}) was excused because the parent didn't pick a new date in time.`,
-      link: "/admin/leave-requests",
+      link: session.heldForParentLeaveId ? "/admin/activity-logs" : "/admin/leave-requests",
     });
   });
 }
@@ -485,6 +546,7 @@ async function loadSessionNoticeContext(sessionId: string) {
       teacherId: true,
       startsAt: true,
       scheduledDate: true,
+      heldForParentLeaveId: true,
       enrollment: { select: { course: { select: { courseTitle: true } } } },
       student: { select: { firstName: true, visibleName: true } },
       teacher: { select: { firstName: true, lastName: true, visibleName: true } },

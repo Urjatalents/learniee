@@ -89,7 +89,13 @@ export async function countHeldSessions(
 ): Promise<ReleasedHolds> {
   const held = await tx.classSession.findMany({
     where: { cycleId, status: ClassSessionStatus.PENDING_RESCHEDULE },
-    select: { id: true, status: true, cancelledByRole: true, heldForLeaveAt: true },
+    select: {
+      id: true,
+      status: true,
+      cancelledByRole: true,
+      heldForLeaveAt: true,
+      heldForParentLeaveId: true,
+    },
   });
   const excused = held.filter((s) => s.heldForLeaveAt !== null).map((s) => s.id);
   const cancelled = held
@@ -141,6 +147,19 @@ export async function countHeldSessions(
           "Teacher on approved leave, and no new date was picked before the cycle ended.",
       },
     });
+
+    // Patch 11: the same, worded for a parent's leave.
+    const byParent = held.filter((s) => s.heldForParentLeaveId !== null).map((s) => s.id);
+
+    if (byParent.length > 0) {
+      await tx.classSession.updateMany({
+        where: { id: { in: byParent }, status: ClassSessionStatus.EXCUSED },
+        data: {
+          cancelReason:
+            "Student on leave, and no new date was picked before the cycle ended.",
+        },
+      });
+    }
   }
 
   return { counted, cancelled, excused };

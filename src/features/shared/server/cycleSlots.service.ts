@@ -93,6 +93,19 @@ export async function loadSlotContext(
   });
   const group = isGroupType(enrollment?.course.type);
 
+  // Patch 11: the child's own leave. A group class has one shared time, so a
+  // single student's leave never moves or limits it.
+  const parentLeaveRows = group
+    ? []
+    : await tx.parentLeave.findMany({
+        where: {
+          studentId: input.studentId,
+          endDate: { gte: calendarDateToDate(addDays(input.from, -1)) },
+          startDate: { lte: calendarDateToDate(addDays(input.to, 1)) },
+        },
+        select: { startDate: true, endDate: true },
+      });
+
   // Other classes of this teacher or this student that could clash.
   const busyRows = await tx.classSession.findMany({
     where: {
@@ -162,7 +175,7 @@ export async function loadSlotContext(
     occupiedDateKeys: new Set(
       sameEnrollment.map((row) => toDateKey(dateToCalendarDate(row.scheduledDate))),
     ),
-    leaves: leaveRows.map((row) => ({
+    leaves: [...leaveRows, ...parentLeaveRows].map((row) => ({
       start: dateToCalendarDate(row.startDate),
       end: dateToCalendarDate(row.endDate),
     })),

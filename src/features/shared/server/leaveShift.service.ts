@@ -31,6 +31,7 @@ import { findEndOfPlanSlot } from "@/features/shared/server/endOfPlanSlot.servic
 import { holdSessionForLeave } from "@/features/shared/server/leaveHold/hold";
 import {
   notifyLeaveHoldAdminFlag,
+  notifyParentLeaveToTeacher,
   notifySessionsMovedForLeave,
   type LeaveShiftNotice,
 } from "@/features/shared/server/notificationTriggers.service";
@@ -72,7 +73,7 @@ import { hasCancelNotice } from "@/features/shared/utils/sessionOutcome";
  * told) before anything moves.
  */
 
-interface ShiftOutcome {
+export interface ShiftOutcome {
   sessionId: string;
   enrollmentId: string;
   kind: "MOVED" | "EXCUSED" | "HELD";
@@ -82,6 +83,12 @@ interface ShiftOutcome {
   toEnd?: boolean;
   /** Patch 10 (HELD): the last day the parent may pick. */
   lastDay?: CalendarDate;
+}
+
+/** Whose leave is moving the classes (Patch 11 adds the parent's). */
+interface LeaveSource {
+  by: "TEACHER" | "PARENT";
+  id: string | null;
 }
 
 const PENDING_RESCHEDULE: RescheduleRequestStatus[] = [
@@ -144,7 +151,10 @@ export async function applyApprovedLeaveToSessions(
 
   for (const { id } of affected) {
     try {
-      const outcome = await shiftOneSession(id, leaveStart, leaveEnd, now, leave.id);
+      const outcome = await shiftOneSession(id, leaveStart, leaveEnd, now, {
+        by: "TEACHER",
+        id: leave.id,
+      });
       if (outcome) outcomes.push(outcome);
     } catch (err) {
       // One session failing (say, a slot taken a moment ago) must
@@ -153,28 +163,7 @@ export async function applyApprovedLeaveToSessions(
     }
   }
 
-  const byEnrollment = new Map<string, LeaveShiftNotice>();
-
-  for (const outcome of outcomes) {
-    const notice = byEnrollment.get(outcome.enrollmentId) ?? {
-      enrollmentId: outcome.enrollmentId,
-      moved: [],
-      excused: [],
-      held: [],
-    };
-
-    if (outcome.kind === "HELD" && outcome.lastDay) {
-      notice.held?.push({ from: outcome.from, lastDay: outcome.lastDay });
-    } else if (outcome.kind === "MOVED" && outcome.to) {
-      notice.moved.push({ from: outcome.from, to: outcome.to, toEnd: outcome.toEnd });
-    } else {
-      notice.excused.push(outcome.from);
-    }
-
-    byEnrollment.set(outcome.enrollmentId, notice);
-  }
-
-  for (const notice of byEnrollment.values()) {
+  for (const notice of groupByEnrollment(outcomes)) {
     await notifySessionsMovedForLeave(notice);
   }
 
@@ -211,15 +200,41 @@ export async function applyApprovedLeaveToSessions(
   return { moved, excused, held };
 }
 
+/** One notice per enrollment, listing what happened to each class. */
+function groupByEnrollment(outcomes: ShiftOutcome[]): LeaveShiftNotice[] {
+  const byEnrollment = new Map<string, LeaveShiftNotice>();
+
+  for (const outcome of outcomes) {
+    const notice = byEnrollment.get(outcome.enrollmentId) ?? {
+      enrollmentId: outcome.enrollmentId,
+      moved: [],
+      excused: [],
+      held: [],
+    };
+
+    if (outcome.kind === "HELD" && outcome.lastDay) {
+      notice.held?.push({ from: outcome.from, lastDay: outcome.lastDay });
+    } else if (outcome.kind === "MOVED" && outcome.to) {
+      notice.moved.push({ from: outcome.from, to: outcome.to, toEnd: outcome.toEnd });
+    } else {
+      notice.excused.push(outcome.from);
+    }
+
+    byEnrollment.set(outcome.enrollmentId, notice);
+  }
+
+  return [...byEnrollment.values()];
+}
+
 function shiftOneSession(
   sessionId: string,
   leaveStart: CalendarDate,
   leaveEnd: CalendarDate,
   now: Date,
-  leaveRequestId: string | null,
+  source: LeaveSource,
 ): Promise<ShiftOutcome | null> {
   return prisma.$transaction(
-    (tx) => shiftOneSessionInTx(tx, sessionId, leaveStart, leaveEnd, now, leaveRequestId),
+    (tx) => shiftOneSessionInTx(tx, sessionId, leaveStart, leaveEnd, now, source),
     { timeout: 15_000 },
   );
 }
@@ -230,8 +245,9 @@ async function shiftOneSessionInTx(
   leaveStart: CalendarDate,
   leaveEnd: CalendarDate,
   now: Date,
-  leaveRequestId: string | null,
+  source: LeaveSource,
 ): Promise<ShiftOutcome | null> {
+  const byParent = source.by === "PARENT";
   const first = await tx.classSession.findUnique({
     where: { id: sessionId },
     select: { cycleId: true },
@@ -277,7 +293,9 @@ async function shiftOneSessionInTx(
     !session.startsAt ||
     !session.endsAt ||
     // Phase 1.6: under the notice window it can't be shifted.
-    !hasCancelNotice(session.startsAt, now)
+    !hasCancelNotice(session.startsAt, now) ||
+    // Patch 11: one student's leave can't move a group class.
+    (byParent && isGroupType(session.enrollment.course.type))
   ) {
     return null;
   }
@@ -398,17 +416,20 @@ async function shiftOneSessionInTx(
     });
   }
 
-  // Any pending reschedule request for this session is now moot.
-  await tx.rescheduleRequest.updateMany({
-    where: { classSessionId: session.id, status: { in: PENDING_RESCHEDULE } },
-    data: { status: RescheduleRequestStatus.CANCELLED, respondedAt: now },
-  });
+  // Any pending reschedule request for this session is now moot. (For a
+  // parent leave they are closed after the commit, so both sides are told.)
+  if (!byParent) {
+    await tx.rescheduleRequest.updateMany({
+      where: { classSessionId: session.id, status: { in: PENDING_RESCHEDULE } },
+      data: { status: RescheduleRequestStatus.CANCELLED, respondedAt: now },
+    });
+  }
 
   // Patch 10: held — stays pending, the parent picks (`pickNewDate`).
   if (hold) {
     // If the class changed under us (nothing should, we hold the cycle lock),
     // leave it for the next run rather than excusing it.
-    if (!(await holdSessionForLeave(tx, session.id, leaveRequestId, now))) return null;
+    if (!(await holdSessionForLeave(tx, session.id, source, now))) return null;
 
     return {
       sessionId: session.id,
@@ -451,8 +472,10 @@ async function shiftOneSessionInTx(
       status: ClassSessionStatus.EXCUSED,
       cancelledAt: now,
       cancelledByRole: "SYSTEM",
-      cancelReason:
-        "Teacher on approved leave and no free slot fits inside the cycle's 45-day window.",
+      cancelReason: byParent
+        ? "Student on leave and no free slot fits inside the cycle's 45-day window."
+        : "Teacher on approved leave and no free slot fits inside the cycle's 45-day window.",
+      ...(byParent ? { heldForParentLeaveId: source.id } : {}),
       settledAt: now,
     },
   });
@@ -550,7 +573,10 @@ export async function previewLeaveImpact(
         const shifts: LeaveImpact["shifts"] = [];
 
         for (const { id } of affected) {
-          const outcome = await shiftOneSessionInTx(tx, id, leaveStart, leaveEnd, now, null);
+          const outcome = await shiftOneSessionInTx(tx, id, leaveStart, leaveEnd, now, {
+            by: "TEACHER",
+            id: null,
+          });
           if (outcome) {
             shifts.push({
               sessionId: outcome.sessionId,
@@ -596,6 +622,171 @@ export async function previewLeaveImpact(
     shifts: [],
     tooSoonSessionIds,
   };
+}
+
+export interface ParentLeaveRange {
+  id: string;
+  studentId: string;
+  startDate: Date;
+  endDate: Date;
+}
+
+/**
+ * Patch 11: moves the child's classes that fall inside a parent leave, by the
+ * same rules as a teacher leave (weekly plan: to the end of the plan;
+ * hand-picked dates: held for a new date; no slot: EXCUSED). Runs inside the
+ * caller's transaction so the caller can roll everything back (the 45-day
+ * check). Group classes are left alone. Call `finishParentLeaveShift` after
+ * the commit.
+ */
+export async function shiftForParentLeaveInTx(
+  tx: Prisma.TransactionClient,
+  leave: ParentLeaveRange,
+  now: Date,
+): Promise<ShiftOutcome[]> {
+  const leaveStart = dateToCalendarDate(leave.startDate);
+  const leaveEnd = dateToCalendarDate(leave.endDate);
+
+  const affected = await tx.classSession.findMany({
+    where: {
+      studentId: leave.studentId,
+      cycleId: { not: null },
+      status: ClassSessionStatus.SCHEDULED,
+      teacherStartedAt: null,
+      studentJoinedAt: null,
+      startsAt: { gte: new Date(now.getTime() + SESSION_POLICY.cancelNoticeHours * 3_600_000) },
+      scheduledDate: { gte: calendarDateToDate(leaveStart), lte: calendarDateToDate(leaveEnd) },
+    },
+    select: { id: true, cycleId: true },
+    orderBy: { startsAt: "asc" },
+  });
+
+  // Lock every cycle first, in one fixed order, so two requests can't deadlock.
+  const cycleIds = [...new Set(affected.flatMap((a) => (a.cycleId ? [a.cycleId] : [])))].sort();
+
+  for (const cycleId of cycleIds) await lockCycle(tx, cycleId);
+
+  const outcomes: ShiftOutcome[] = [];
+
+  for (const { id } of affected) {
+    const outcome = await shiftOneSessionInTx(tx, id, leaveStart, leaveEnd, now, {
+      by: "PARENT",
+      id: leave.id,
+    });
+    if (outcome) outcomes.push(outcome);
+  }
+
+  return outcomes;
+}
+
+/**
+ * Patch 11: everything that follows a committed parent-leave shift — close the
+ * reschedule requests it makes moot, tell the parent and teachers, flag Admin
+ * for held classes, log it and look for make-ups. Never throws.
+ */
+export async function finishParentLeaveShift(
+  leave: ParentLeaveRange,
+  outcomes: ShiftOutcome[],
+  now: Date = new Date(),
+): Promise<void> {
+  const leaveStart = dateToCalendarDate(leave.startDate);
+  const leaveEnd = dateToCalendarDate(leave.endDate);
+
+  try {
+    const enrollments = await prisma.enrollment.findMany({
+      where: { studentId: leave.studentId },
+      select: { id: true, teacherId: true, course: { select: { type: true } } },
+    });
+    const individual = enrollments.filter((e) => !isGroupType(e.course.type));
+
+    await closePendingRescheduleRequests(
+      {
+        enrollmentId: { in: individual.map((e) => e.id) },
+        OR: [
+          { classSessionId: { in: outcomes.map((o) => o.sessionId) } },
+          {
+            proposedDate: {
+              gte: calendarDateToDate(leaveStart),
+              lte: calendarDateToDate(leaveEnd),
+            },
+          },
+        ],
+      },
+      "PARENT_LEAVE",
+      now,
+    );
+
+    if (outcomes.length === 0) return;
+
+    for (const notice of groupByEnrollment(outcomes)) {
+      await notifySessionsMovedForLeave({ ...notice, byParent: true });
+
+      const teacherId = enrollments.find((e) => e.id === notice.enrollmentId)?.teacherId;
+      if (!teacherId) continue;
+
+      await notifyParentLeaveToTeacher({ ...notice, teacherId, leaveStart, leaveEnd });
+
+      const held = notice.held?.length ?? 0;
+
+      if (held > 0) {
+        await notifyLeaveHoldAdminFlag({
+          teacherId,
+          count: held,
+          leaveStart,
+          leaveEnd,
+          byParent: true,
+        });
+      }
+    }
+
+    await logActivity({
+      action: "SESSION_MOVED_FOR_LEAVE",
+      actorRole: "PARENT",
+      description: `Parent leave: ${outcomes.filter((o) => o.kind === "MOVED").length} class(es) moved, ${outcomes.filter((o) => o.kind === "HELD").length} waiting for a new date, ${outcomes.filter((o) => o.kind === "EXCUSED").length} excused.`,
+      metadata: { parentLeaveId: leave.id, studentId: leave.studentId },
+    });
+
+    for (const outcome of outcomes) {
+      if (outcome.kind === "EXCUSED") await runSessionFollowUps(outcome.sessionId, now);
+    }
+  } catch (err) {
+    console.error(`Post-shift steps for parent leave ${leave.id} failed:`, err);
+  }
+}
+
+/**
+ * Sweep step (Patch 11): moves classes that appeared inside a parent leave
+ * after it was saved (for example a renewal's new cycle).
+ */
+export async function reapplyParentLeaves(now: Date = new Date()): Promise<number> {
+  const today = todayInPlatformTz(now);
+
+  const leaves = await prisma.parentLeave.findMany({
+    where: { endDate: { gte: calendarDateToDate(today) } },
+    select: { id: true, studentId: true, startDate: true, endDate: true },
+    orderBy: { startDate: "asc" },
+    take: 200,
+  });
+
+  let changed = 0;
+
+  for (const leave of leaves) {
+    try {
+      const outcomes = await prisma.$transaction(
+        (tx) => shiftForParentLeaveInTx(tx, leave, now),
+        { timeout: 30_000 },
+      );
+
+      if (outcomes.length > 0) {
+        await finishParentLeaveShift(leave, outcomes, now);
+        changed += outcomes.length;
+      }
+    } catch (err) {
+      console.error(`Re-applying parent leave ${leave.id} failed:`, err);
+    }
+  }
+
+  return changed;
 }
 
 /**

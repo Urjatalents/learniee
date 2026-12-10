@@ -64,6 +64,8 @@ export interface SessionFlowState {
    * on or before `cycleDeadline`.
    */
   heldForLeave: boolean;
+  /** Patch 11: the leave that held or excused this class is the parent's, not the teacher's. */
+  parentLeave: boolean;
   /** The student's name for a teacher, the teacher's name for a parent. */
   otherPartyName: string;
   courseTitle: string | null;

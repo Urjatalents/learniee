@@ -49,7 +49,7 @@ import "server-only";
 export async function holdSessionForLeave(
   tx: Prisma.TransactionClient,
   sessionId: string,
-  leaveRequestId: string | null,
+  source: { by: "TEACHER" | "PARENT"; id: string | null },
   now: Date,
 ): Promise<boolean> {
   const held = await holdSessionForNewDate(tx, sessionId, ClassSessionStatus.SCHEDULED);
@@ -60,7 +60,9 @@ export async function holdSessionForLeave(
     where: { id: sessionId },
     data: {
       heldForLeaveAt: now,
-      heldForLeaveId: leaveRequestId,
+      // Patch 11: which side's leave holds it.
+      heldForLeaveId: source.by === "TEACHER" ? source.id : null,
+      heldForParentLeaveId: source.by === "PARENT" ? source.id : null,
       leaveHoldReminderTier: 0,
     },
   });
@@ -74,6 +76,7 @@ const heldSelect = {
   cycleId: true,
   heldForLeaveAt: true,
   heldForLeaveId: true,
+  heldForParentLeaveId: true,
   leaveHoldReminderTier: true,
 } as const;
 
@@ -105,12 +108,18 @@ export async function lapseHeldLeaveClass(
 
   const cycleId = session.cycleId;
 
-  const leave = session.heldForLeaveId
-    ? await prisma.leaveRequest.findUnique({
-        where: { id: session.heldForLeaveId },
+  const byParent = session.heldForParentLeaveId !== null;
+  const leave = session.heldForParentLeaveId
+    ? await prisma.parentLeave.findUnique({
+        where: { id: session.heldForParentLeaveId },
         select: { endDate: true },
       })
-    : null;
+    : session.heldForLeaveId
+      ? await prisma.leaveRequest.findUnique({
+          where: { id: session.heldForLeaveId },
+          select: { endDate: true },
+        })
+      : null;
 
   const changed = await prisma.$transaction(
     async (tx) => {
@@ -126,8 +135,9 @@ export async function lapseHeldLeaveClass(
           status: ClassSessionStatus.EXCUSED,
           cancelledAt: now,
           cancelledByRole: "SYSTEM",
-          cancelReason:
-            "Teacher on approved leave, and no new date was picked within the cycle's 45 days.",
+          cancelReason: byParent
+            ? "Student on leave, and no new date was picked within the cycle's 45 days."
+            : "Teacher on approved leave, and no new date was picked within the cycle's 45 days.",
           // Excused classes are written already settled (see leaveShift.service.ts).
           settledAt: now,
         },
@@ -167,8 +177,13 @@ export async function lapseHeldLeaveClass(
     action: "CLASS_SESSION_OUTCOME",
     actorRole: "SYSTEM",
     description:
-      "Class held for teacher leave excused: no new date was picked in time. It is not counted and not held against the parent; a make-up is looked for.",
-    metadata: { sessionId: session.id, cycleId, heldForLeaveId: session.heldForLeaveId },
+      "Class held for leave excused: no new date was picked in time. It is not counted and not held against the parent; a make-up is looked for.",
+    metadata: {
+      sessionId: session.id,
+      cycleId,
+      heldForLeaveId: session.heldForLeaveId,
+      heldForParentLeaveId: session.heldForParentLeaveId,
+    },
   });
 
   await notifyLeaveHoldExcused(session.id);

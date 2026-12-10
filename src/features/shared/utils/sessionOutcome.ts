@@ -350,7 +350,7 @@ export const SESSION_STATUS_LABEL: Record<SessionStatusValue, string> = {
   TEACHER_NO_SHOW: "Teacher absent",
   CANCELLED_LATE: "Cancelled (late)",
   NEEDS_REVIEW: "Needs review",
-  EXCUSED: "Excused (teacher leave)",
+  EXCUSED: "Excused (leave)",
   PENDING_RESCHEDULE: "Waiting for new date",
 };
 

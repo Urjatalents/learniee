@@ -19,7 +19,7 @@ import {
 import "server-only";
 import { rescheduleGroupClass } from './group';
 import { assertRescheduleTimeFree } from './freeTime';
-import { ActorRole, assertCycleSlotAllowed, assertLegacyRescheduleNotice, assertNotOnTeacherLeave, assertUnderRescheduleCap, assertValidTime, isCycleModelSession, parseDateOnly, PENDING_STATUSES, requestInclude, RescheduleRequestError, startOfDay } from './base';
+import { ActorRole, assertCycleSlotAllowed, assertLegacyRescheduleNotice, assertNotOnParentLeave, assertNotOnTeacherLeave, assertUnderRescheduleCap, assertValidTime, isCycleModelSession, parseDateOnly, PENDING_STATUSES, requestInclude, RescheduleRequestError, startOfDay } from './base';
 
 /**
  * Loads the target ClassSession and checks it belongs to the actor
@@ -205,6 +205,7 @@ export async function proposeReschedule(input: ProposeRescheduleInput) {
   }
 
   await assertNotOnTeacherLeave(session.teacherId, proposedDate);
+  await assertNotOnParentLeave(session.studentId, proposedDate);
 
   const requestedBy: RescheduleRequestedBy =
     input.actorRole === "PARENT" ? RescheduleRequestedBy.PARENT : RescheduleRequestedBy.TEACHER;

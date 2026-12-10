@@ -267,6 +267,33 @@ export async function assertNotOnTeacherLeave(teacherId: string, proposedDate: D
   }
 }
 
+/** Patch 11: a class can't be moved into the child's own leave (Individual classes). */
+export async function assertNotOnParentLeave(studentId: string, proposedDate: Date) {
+  const day = dateToCalendarDate(proposedDate);
+
+  const leaves = await prisma.parentLeave.findMany({
+    where: {
+      studentId,
+      startDate: { lte: calendarDateToDate(addDays(day, 1)) },
+      endDate: { gte: calendarDateToDate(addDays(day, -1)) },
+    },
+    select: { startDate: true, endDate: true },
+  });
+
+  const onLeave = leaves.some(
+    (leave) =>
+      compareDates(day, dateToCalendarDate(leave.startDate)) >= 0 &&
+      compareDates(day, dateToCalendarDate(leave.endDate)) <= 0,
+  );
+
+  if (onLeave) {
+    throw new RescheduleRequestError(
+      "The student is on leave on that date. Please pick another date.",
+      409,
+    );
+  }
+}
+
 /** Phase 1.4: a class can only be moved by an approved reschedule so many times. */
 export async function assertUnderRescheduleCap(classSessionId: string) {
   const approved = await prisma.rescheduleRequest.count({

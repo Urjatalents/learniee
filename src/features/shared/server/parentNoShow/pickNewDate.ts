@@ -1,9 +1,11 @@
+import { isGroupType } from "@/features/courses/utils/groupClass";
 import { logActivity } from "@/features/shared/server/activityLog.service";
 import { lockCycle } from "@/features/shared/server/cycleSlots.service";
 import { notifyNewDatePicked } from "@/features/shared/server/notificationTriggers.service";
 import { lapseHeldLeaveClass } from "@/features/shared/server/leaveHold/hold";
 import { lapseHeldClass } from "@/features/shared/server/parentNoShow/nobodyShows";
 import {
+    assertNotOnParentLeave,
     assertNotOnTeacherLeave,
     assertValidTime,
     getRescheduleDeadline,
@@ -105,6 +107,9 @@ export async function pickNewDate(input: {
   const scheduledDate = calendarDateToDate(date);
 
   await assertNotOnTeacherLeave(session.teacherId, scheduledDate);
+  if (!isGroupType(session.enrollment.course.type)) {
+    await assertNotOnParentLeave(session.studentId, scheduledDate);
+  }
   await assertRescheduleTimeFree(session, date, time, { now });
 
   const cycleId = session.cycleId;
@@ -169,6 +174,7 @@ export async function pickNewDate(input: {
             // Patch 10: no longer held for leave.
             heldForLeaveAt: null,
             heldForLeaveId: null,
+            heldForParentLeaveId: null,
             leaveHoldReminderTier: 0,
             // A fresh Meet room for the new time.
             meetSpaceName: null,
@@ -206,7 +212,7 @@ export async function pickNewDate(input: {
     actorRole: "PARENT",
     actorId: input.parentId,
     description: forLeave
-      ? "Parent picked a new date for a class held for teacher leave."
+      ? "Parent picked a new date for a class held for leave."
       : "Parent picked a new date for a missed class.",
     metadata: {
       sessionId: session.id,

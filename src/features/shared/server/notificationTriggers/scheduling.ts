@@ -174,7 +174,10 @@ export function notifyGroupClassMoved(requestId: string) {
  * was approved). Both parties are told; reuses RESCHEDULE_REJECTED so
  * no enum migration is needed.
  */
-export function notifyRescheduleClosed(requestId: string, reason: "EXPIRED" | "TEACHER_LEAVE") {
+export function notifyRescheduleClosed(
+  requestId: string,
+  reason: "EXPIRED" | "TEACHER_LEAVE" | "PARENT_LEAVE",
+) {
   return safe("reschedule closed", async () => {
     const request = await prisma.rescheduleRequest.findUnique({
       where: { id: requestId },
@@ -190,7 +193,7 @@ export function notifyRescheduleClosed(requestId: string, reason: "EXPIRED" | "T
     const message =
       reason === "EXPIRED"
         ? `The reschedule request for "${courseTitle}" got no response before the class started, so it was closed. The original time stands.`
-        : `The reschedule request for "${courseTitle}" was closed because of the teacher's approved leave. Any class affected will be moved or you'll be notified.`;
+        : `The reschedule request for "${courseTitle}" was closed because of ${reason === "PARENT_LEAVE" ? "the student's leave" : "the teacher's approved leave"}. Any class affected will be moved or you'll be notified.`;
 
     await createNotification({
       recipientId: request.parentId,

@@ -18,7 +18,7 @@ const INPUT =
 
 /**
  * Patch 6B/6C: the parent picks a new date for a class held after a no-show or an empty class.
- * Patch 10: also for a class held for the teacher's leave — then only the date is
+ * Patch 10/11: also for a class held for the teacher's or the parent's leave — then only the date is
  * chosen; the time of day stays the same as the class had.
  */
 export default function PickNewDate({ state, busy, act }: Props) {

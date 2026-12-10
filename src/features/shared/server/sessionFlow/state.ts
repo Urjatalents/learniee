@@ -58,6 +58,7 @@ export function toState(session: FlowSession, role: SessionActorRole, now: Date)
       cycleDeadline: null,
       pickBy: null,
       heldForLeave: false,
+      parentLeave: false,
       otherPartyName,
       courseTitle,
       summary: null,
@@ -114,6 +115,7 @@ export function toState(session: FlowSession, role: SessionActorRole, now: Date)
     // Patch 6C: filled in by `toStateWithGroup` for a held "nobody joined" class.
     pickBy: null,
     heldForLeave: session.heldForLeaveAt !== null,
+    parentLeave: session.heldForParentLeaveId !== null,
     cycleDeadline: session.cycle
       ? toDateKey(
           session.makeupFor?.status === ClassSessionStatus.EXCUSED

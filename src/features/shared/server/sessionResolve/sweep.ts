@@ -2,7 +2,7 @@ import { closeDueCycles, releaseDueCyclePayouts } from "@/features/shared/server
 import { lapseDueLeaveHolds, sendLeaveHoldReminders } from "@/features/shared/server/leaveHold/hold";
 import { lapseDueHeldClasses } from "@/features/shared/server/parentNoShow/nobodyShows";
 import { expireStaleRescheduleRequests } from "@/features/shared/server/rescheduleRequest/close";
-import { reapplyApprovedLeaves } from "@/features/shared/server/leaveShift.service";
+import { reapplyApprovedLeaves, reapplyParentLeaves } from "@/features/shared/server/leaveShift.service";
 import {
     acceptExpiredConfirmations,
     acceptExpiredConfirmationsQuietly,
@@ -197,6 +197,13 @@ export async function runSessionSweep(now: Date = new Date()): Promise<SessionSw
     leaveSessionsShifted = await reapplyApprovedLeaves(now);
   } catch (err) {
     console.error("Sweep leave re-apply failed:", err);
+  }
+
+  // Patch 11: classes created inside a parent leave after it was saved.
+  try {
+    leaveSessionsShifted += await reapplyParentLeaves(now);
+  } catch (err) {
+    console.error("Sweep parent-leave re-apply failed:", err);
   }
 
   // Patch 6C: a held class whose next class has started (or whose 45 days are

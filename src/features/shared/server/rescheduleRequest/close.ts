@@ -16,11 +16,12 @@ import { PENDING_STATUSES } from "./base";
  * row sends the notification. Safe to call from many triggers at once
  * (reads, approvals, the sweep).
  */
-export type RescheduleCloseReason = "EXPIRED" | "TEACHER_LEAVE";
+export type RescheduleCloseReason = "EXPIRED" | "TEACHER_LEAVE" | "PARENT_LEAVE";
 
 const CLOSE_NOTES: Record<RescheduleCloseReason, string> = {
   EXPIRED: "Expired: no response before the class start time. The original slot stands.",
   TEACHER_LEAVE: "Closed: the teacher's approved leave affects this class.",
+  PARENT_LEAVE: "Closed: the student's leave affects this class.",
 };
 
 const CLOSE_BATCH_SIZE = 200;

@@ -54,6 +54,7 @@ model ParentProfile {
   wallet              Wallet?
   rescheduleRequests  RescheduleRequest[]
   parentStrikes       ParentStrike[]
+  parentLeaves        ParentLeave[]
   referralCode        String?              @unique
   referralsMade       Referral[]           @relation("ReferralsMade")
   referralReceived    Referral?            @relation("ReferralReceived")
@@ -102,6 +103,7 @@ model Student {
   certificates         Certificate[]
   resources            Resource[]
   classRequests        ClassRequest[]
+  parentLeaves         ParentLeave[]
 
   @@index([parentId])
 }
@@ -1176,6 +1178,9 @@ model ClassSession {
   heldForLeaveId     String?
   /// Patch 10: highest reminder tier already sent to the parent for this hold (0 = none).
   leaveHoldReminderTier Int              @default(0)
+  /// Patch 11: set when the PARENT's leave (not the teacher's) held or excused
+  /// this class (plain id of the `ParentLeave`, no relation).
+  heldForParentLeaveId String?
   cycle              EnrollmentCycle?    @relation(fields: [cycleId], references: [id], onDelete: Cascade)
   enrollment         Enrollment          @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
   parent             ParentProfile       @relation(fields: [parentId], references: [id], onDelete: Cascade)
@@ -1451,6 +1456,24 @@ model LeaveRequest {
 
   @@index([teacherId])
   @@index([status])
+}
+
+/// Patch 11: leave for one child, declared by the parent. No approval step: it
+/// is saved only if every affected class fits (45-day window), and the classes
+/// move in the same transaction.
+model ParentLeave {
+  id        String        @id @default(uuid())
+  parentId  String
+  studentId String
+  startDate DateTime
+  endDate   DateTime
+  reason    String
+  createdAt DateTime      @default(now())
+  parent    ParentProfile @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  student   Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([parentId, createdAt])
+  @@index([studentId, endDate])
 }
 
 /// Parent/Teacher complaints & support (added Sep 10, 2026) — fills

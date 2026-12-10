@@ -85,6 +85,17 @@ export function describeSession(
       };
 
     case "EXCUSED":
+      // Patch 11: excused because of the parent's own leave.
+      if (state.parentLeave) {
+        return {
+          tone: "info",
+          title: "Excused: student on leave",
+          body: isTeacher
+            ? "This class fell inside the student's leave and could not be moved, so it is excused."
+            : "This class fell inside your leave and could not be moved, so it is excused. It isn't held against you.",
+        };
+      }
+
       return {
         tone: "info",
         title: "Excused: teacher on leave",
@@ -97,6 +108,19 @@ export function describeSession(
       // Patch 10: held because of the teacher's approved leave.
       if (state.heldForLeave) {
         const lastDay = state.cycleDeadline ?? "the end of this cycle's 45 days";
+
+        // Patch 11: held because of the parent's own leave.
+        if (state.parentLeave) {
+          return {
+            tone: "warn",
+            title: isTeacher ? "Student leave: waiting for a new date" : "Your leave: pick a new date",
+            body: isTeacher
+              ? "This class fell inside the student's leave. The parent will pick a new date at the same time of day. It counts once it is held on the new date."
+              : `This class fell inside your leave, so it needs a new date. Pick any free date at the same time of day${
+                  state.scheduledTime ? ` (${state.scheduledTime})` : ""
+                }, on or before ${lastDay}. If you don't, it is excused (not held against you) and we look for a make-up after the leave.`,
+          };
+        }
 
         return {
           tone: "warn",
