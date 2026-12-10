@@ -44,8 +44,8 @@ export interface SessionFollowUpNotice {
  * One call per applied follow-up (the caller only invokes it for the
  * request that actually applied it, so nothing here can double-send):
  * the parent hears what happened and what replaces the class, the
- * teacher hears about a make-up or strike, and Admin is alerted to a
- * teacher no-show. Uses the existing in-app notification feed.
+ * teacher hears about a make-up or strike. (Admin's teacher no-show alert
+ * is separate: Patch 13, `sessionFollowUp/teacherNoShowAlert.ts`.) Uses the existing in-app notification feed.
  */
 export function notifySessionFollowUp(notice: SessionFollowUpNotice) {
   return safe("session follow-up", async () => {
@@ -256,17 +256,6 @@ export function notifySessionFollowUp(notice: SessionFollowUpNotice) {
             ? `A strike was recorded because you did not join the ${classWhen} class for "${courseTitle}".`
             : `A strike was recorded because you cancelled the ${classWhen} class for "${courseTitle}".`,
         link: "/teacher/classes",
-      });
-    }
-
-    // Patch 12: one Admin alert per recorded strike (a group class has one
-    // strike, so one alert, not one per student).
-    if (notice.outcome === "TEACHER_NO_SHOW" && notice.strikeRecorded) {
-      await notifyAllAdmins({
-        type: T.SESSION_TEACHER_NO_SHOW,
-        title: "Teacher no-show",
-        message: `${teacherName} did not join the ${classWhen} class for "${courseTitle}" (${studentName}). A strike was recorded.`,
-        link: "/admin/teacher-strikes",
       });
     }
 

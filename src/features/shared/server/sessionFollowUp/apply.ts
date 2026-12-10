@@ -28,6 +28,7 @@ import {
 import "server-only";
 import { AppliedFollowUp, FollowUpRetryLater, FollowUpSession, type RepeatStrikeHit } from './base';
 import { createMakeup } from './makeup';
+import { alertAdminTeacherNoShow } from './teacherNoShowAlert';
 import { checkParentRepeatStrike, checkTeacherRepeatStrike } from './repeatStrike';
 
 export async function applySessionFollowUp(sessionId: string, now: Date): Promise<void> {
@@ -190,6 +191,11 @@ export async function applySessionFollowUp(sessionId: string, now: Date): Promis
         count: applied.repeatStrike.count,
       },
     });
+  }
+
+  // Patch 13: Admin hears about a single teacher no-show right away.
+  if (plan.alertAdmin && applied.strikeRecorded) {
+    await alertAdminTeacherNoShow(session.id);
   }
 
   if (applied.strikeRecorded) {
