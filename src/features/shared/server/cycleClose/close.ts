@@ -1,3 +1,4 @@
+import { countHeldSessions } from "@/features/shared/server/parentNoShow/hold";
 import { logActivity } from "@/features/shared/server/activityLog.service";
 import { recomputeEnrollmentCounters } from "@/features/shared/server/classSession.service";
 import { lockCycle } from "@/features/shared/server/cycleSlots.service";
@@ -14,7 +15,7 @@ import {
     EnrollmentStatus
 } from "@prisma/client";
 import "server-only";
-import { notifyWalletCredited } from "@/features/shared/server/notificationTriggers.service";
+import { notifyHeldClassCounted, notifyWalletCredited } from "@/features/shared/server/notificationTriggers.service";
 import { releaseClosedCyclePayout } from './release';
 import { syncTeacherFaultCredit } from './teacherFaultCredit';
 
@@ -147,11 +148,15 @@ export async function closeCycleIfDue(
 
       if (claimed.count === 0) return null;
 
+      // Patch 6B: held classes the parent never moved count as done.
+      const lapsedSessionIds = await countHeldSessions(tx, cycleId, now);
+
       // Patch 6A: classes the teacher lost that no make-up replaced are
       // credited to the parent's Wallet in the same transaction as the close.
       const faultCredit = await syncTeacherFaultCredit(tx, cycleId);
 
       return {
+        lapsedSessionIds,
         faultCredit,
         enrollmentId: cycle.enrollment.id,
         cycleNumber: cycle.cycleNumber,
@@ -198,6 +203,10 @@ export async function closeCycleIfDue(
         done.faultCredit.change,
         done.faultCredit.reason,
       );
+    }
+
+    for (const sessionId of done.lapsedSessionIds) {
+      await notifyHeldClassCounted(sessionId);
     }
 
     // Part 2B: does the Enrollment continue (a next cycle already

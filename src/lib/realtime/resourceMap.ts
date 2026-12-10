@@ -159,6 +159,7 @@ export const RESOURCE_MAP: Record<string, ResourceRule> = {
     paths: ["/api/teacher/leave-requests", "/api/admin/leave-requests", "/api/teacher/calendar", "/api/parent/calendar"],
   },
   TeacherStrike: { scope: "owner", paths: ["/api/admin/teacher-strikes", "/api/teacher/profile"] },
+  ParentStrike: { scope: "owner", paths: ["/api/admin/parent-strikes"] },
   Homework: { scope: "owner", paths: ["/api/parent/homework", "/api/teacher/homework"] },
   HomeworkSubmission: { scope: "owner", paths: ["/api/parent/homework", "/api/teacher/homework"] },
   Resource: {

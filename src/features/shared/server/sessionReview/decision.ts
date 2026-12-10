@@ -42,10 +42,17 @@ import { reconcileClosedCycle } from './reconcile';
  */
 async function undoFollowUp(
   tx: Prisma.TransactionClient,
-  session: { id: string },
+  session: { id: string; startsAt: Date | null },
   now: Date,
 ): Promise<boolean> {
   await tx.teacherStrike.deleteMany({ where: { classSessionId: session.id } });
+
+  // Patch 6B: only the strike for this slot; one from an earlier, moved slot stays.
+  if (session.startsAt) {
+    await tx.parentStrike.deleteMany({
+      where: { classSessionId: session.id, missedStartsAt: session.startsAt },
+    });
+  }
 
   const makeup = await tx.classSession.findUnique({
     where: { makeupForSessionId: session.id },

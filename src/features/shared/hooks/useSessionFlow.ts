@@ -12,7 +12,7 @@ export type SessionFlowRole = "teacher" | "parent";
 /**
  * `start`/`end`/`cancel` (teacher), `join`/`cancel` (parent), and the
  * after-class actions of Part 2A: `summary` (teacher), `confirm` and
- * `report` (parent).
+ * `report` (parent), plus `new-date` (parent, a held missed class).
  */
 export type SessionFlowAction =
   | "start"
@@ -21,7 +21,8 @@ export type SessionFlowAction =
   | "cancel"
   | "summary"
   | "confirm"
-  | "report";
+  | "report"
+  | "new-date";
 
 /**
  * Loads one class session's flow state for the Start / Join / End

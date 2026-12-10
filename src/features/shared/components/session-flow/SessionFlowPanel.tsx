@@ -1,5 +1,6 @@
 "use client";
 import CancelSessionControl from "@/features/shared/components/session-flow/CancelSessionControl";
+import PickNewDate from "@/features/shared/components/session-flow/PickNewDate";
 import MeetingLink, {
     MeetingNotice,
 } from "@/features/shared/components/session-flow/MeetingLink";
@@ -320,6 +321,10 @@ export default function SessionFlowPanel({ role, sessionId, homeHref, renderLega
               isLate={actions.cancelIsLate}
               onConfirm={(reason) => act("cancel", { reason })}
             />
+          )}
+
+          {!isTeacher && state.status === "PENDING_RESCHEDULE" && (
+            <PickNewDate state={state} busy={busy} act={act} />
           )}
 
           {/* Part 2A: teacher summary / parent confirmation, after the class. */}

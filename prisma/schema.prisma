@@ -53,6 +53,7 @@ model ParentProfile {
   students            Student[]
   wallet              Wallet?
   rescheduleRequests  RescheduleRequest[]
+  parentStrikes       ParentStrike[]
   referralCode        String?              @unique
   referralsMade       Referral[]           @relation("ReferralsMade")
   referralReceived    Referral?            @relation("ReferralReceived")
@@ -1163,6 +1164,7 @@ model ClassSession {
   makeupFor          ClassSession?       @relation("SessionMakeup", fields: [makeupForSessionId], references: [id], onDelete: SetNull)
   makeup             ClassSession?       @relation("SessionMakeup")
   strike             TeacherStrike?
+  parentStrikes      ParentStrike[]
   outcomeDecisions   SessionOutcomeDecision[]
   cycle              EnrollmentCycle?    @relation(fields: [cycleId], references: [id], onDelete: Cascade)
   enrollment         Enrollment          @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
@@ -1297,6 +1299,30 @@ model TeacherStrike {
   classSession   ClassSession        @relation(fields: [classSessionId], references: [id], onDelete: Cascade)
 
   @@index([teacherId, createdAt])
+}
+
+/// Patch 6B: the one parent no-show per cycle that is forgiven (class held
+/// for a new date). A waived strike is kept but no longer counts, so the
+/// parent gets that cycle's allowance back.
+model ParentStrike {
+  id             String        @id @default(uuid())
+  parentId       String
+  classSessionId String
+  enrollmentId   String
+  cycleId        String
+  /// Start of the class that was missed (the session row moves afterwards).
+  missedStartsAt DateTime
+  createdAt      DateTime      @default(now())
+  waivedAt       DateTime?
+  waivedBySub    String?
+  waivedByName   String?
+  waiveReason    String?
+  parent         ParentProfile @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  classSession   ClassSession  @relation(fields: [classSessionId], references: [id], onDelete: Cascade)
+
+  @@unique([classSessionId, missedStartsAt])
+  @@index([cycleId, waivedAt])
+  @@index([parentId, createdAt])
 }
 
 enum TeacherStrikeReason {
@@ -1907,6 +1933,9 @@ enum ClassSessionStatus {
   // Reschedule/Leave Phase 2.1: a class lost because approved teacher leave
   // left no free slot. Not counted, not forfeited, no strike, no parent confirmation.
   EXCUSED
+  // Patch 6B: a missed class held until the parent picks a new date. Not final,
+  // not counted yet; counts as done if the cycle ends before it is picked.
+  PENDING_RESCHEDULE
 }
 
 enum ReferralStatus {
@@ -2069,6 +2098,9 @@ enum NotificationType {
   SESSION_STUDENT_NO_SHOW
   SESSION_MOVED_FOR_LEAVE
   TEACHER_STRIKE_RECORDED
+  /// Patch 6B: parent no-show
+  PARENT_STRIKE_RECORDED
+  SESSION_NEW_DATE_PICKED
   /// After-class and disputes (Part 2A, Sep 21, 2026)
   SESSION_OUTCOME_REPORTED
   SESSION_OUTCOME_DECIDED
@@ -2218,6 +2250,10 @@ enum ActivityAction {
   TEACHER_STRIKE_RECORDED
   /// Reschedule/Leave Phase 2.6 (Oct 10, 2026)
   TEACHER_STRIKE_WAIVED
+  /// Patch 6B: parent no-show
+  PARENT_STRIKE_RECORDED
+  PARENT_STRIKE_WAIVED
+  SESSION_NEW_DATE_PICKED
   SESSION_MOVED_FOR_LEAVE
   CYCLE_CLOSED
   /// Part 2A (Sep 21, 2026)

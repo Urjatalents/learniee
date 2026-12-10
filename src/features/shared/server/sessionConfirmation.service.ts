@@ -32,6 +32,7 @@ import { CONFIRMATION_WINDOW_MS } from "@/features/shared/utils/outcomeConfirmat
 const NOT_FINAL_STATUSES: ClassSessionStatus[] = [
   ClassSessionStatus.SCHEDULED,
   ClassSessionStatus.NEEDS_REVIEW,
+  ClassSessionStatus.PENDING_RESCHEDULE,
 ];
 
 export interface AcceptScope {

@@ -72,7 +72,7 @@ export interface ConfirmationState {
 }
 
 export function getConfirmationState(input: ConfirmationInput, now: Date): ConfirmationState {
-  if (input.status === "SCHEDULED") {
+  if (input.status === "SCHEDULED" || input.status === "PENDING_RESCHEDULE") {
     return { phase: "NOT_FINAL", settled: false, windowEndsAt: null };
   }
 
@@ -156,7 +156,7 @@ export const ADMIN_DECISION_OPTIONS = [
   {
     status: "STUDENT_NO_SHOW",
     label: "Student absent",
-    hint: "The teacher was there, the student wasn't. Counts; the teacher is paid.",
+    hint: "The teacher was there, the student wasn't. Counts; the teacher is paid. First time in a cycle (individual class), the parent picks a new date instead.",
   },
   {
     status: "TEACHER_NO_SHOW",

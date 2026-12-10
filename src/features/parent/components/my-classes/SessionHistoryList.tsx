@@ -8,6 +8,7 @@ import type { ClassSessionItem } from "@/features/parent/types/myClasses";
 import { formatPlatformTime } from "@/lib/platformTime";
 import { formatDateTile } from "@/features/shared/utils/classTimeLabels";
 import { useSessionFlow, type SessionFlowAction } from "@/features/shared/hooks/useSessionFlow";
+import PickNewDate from "@/features/shared/components/session-flow/PickNewDate";
 import SessionAfterClass from "@/features/shared/components/session-flow/SessionAfterClass";
 import { describeSession } from "@/features/shared/components/session-flow/sessionFlowText";
 import {
@@ -65,14 +66,16 @@ function HistoryRow({
   onChanged: () => void;
 }) {
   // A class waiting for the parent's answer opens by itself.
-  const [open, setOpen] = useState(session.canRespond);
+  const [open, setOpen] = useState(session.canRespond || session.status === "PENDING_RESCHEDULE");
 
   const start = new Date(session.startsAt);
   const tile = formatDateTile(start);
   const accent =
     session.status === "COMPLETED"
       ? "border-l-green-400"
-      : session.status === "NEEDS_REVIEW" || session.status === "STUDENT_NO_SHOW"
+      : session.status === "NEEDS_REVIEW" ||
+          session.status === "STUDENT_NO_SHOW" ||
+          session.status === "PENDING_RESCHEDULE"
         ? "border-l-amber-400"
         : session.status === "EXCUSED"
           ? "border-l-blue-300"
@@ -191,6 +194,10 @@ function HistoryDetail({ sessionId, onChanged }: { sessionId: string; onChanged:
       )}
 
       {error && <p className="text-xs text-red-600 mt-2">{error}</p>}
+
+      {state.status === "PENDING_RESCHEDULE" && (
+        <PickNewDate state={state} busy={busy} act={handleAct} />
+      )}
 
       <SessionAfterClass role="parent" state={state} busy={busy} act={handleAct} />
 

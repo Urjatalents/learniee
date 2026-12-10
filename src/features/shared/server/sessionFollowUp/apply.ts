@@ -2,6 +2,8 @@ import { logActivity } from "@/features/shared/server/activityLog.service";
 import { isGroupType } from "@/features/courses/utils/groupClass";
 import { lockCycle } from "@/features/shared/server/cycleSlots.service";
 import { lockGroupClass } from "@/features/shared/server/groupClass.service";
+import { recomputeEnrollmentCounters } from "@/features/shared/server/classSession.service";
+import { applyParentNoShow, type ParentNoShowResult } from "@/features/shared/server/parentNoShow/hold";
 import { notifySessionFollowUp } from "@/features/shared/server/notificationTriggers.service";
 import {
     planSessionFollowUp,
@@ -12,6 +14,7 @@ import { prisma } from "@/lib/prisma";
 import {
     ClassSessionStatus,
     CycleStatus,
+    OutcomeConfirmation,
     Prisma,
     TeacherStrikeReason,
 } from "@prisma/client";
@@ -48,6 +51,15 @@ export async function applySessionFollowUp(sessionId: string, now: Date): Promis
 
   if (!plan) return;
 
+  // Patch 6B: a reported no-show waits for Admin's decision before any strike.
+  if (
+    session.status === ClassSessionStatus.STUDENT_NO_SHOW &&
+    session.confirmation === OutcomeConfirmation.REPORTED &&
+    session.settledAt === null
+  ) {
+    return;
+  }
+
   let applied: AppliedFollowUp | null;
 
   try {
@@ -77,7 +89,30 @@ export async function applySessionFollowUp(sessionId: string, now: Date): Promis
     makeupStartsAt: applied.makeupStartsAt,
     makeupWanted: applied.makeupWanted,
     strikeRecorded: applied.strikeRecorded,
+    parentNoShow: applied.parentNoShow,
   });
+
+  if (applied.parentNoShow === "HELD" || applied.parentNoShow === "STRIKE_COUNTED") {
+    await logActivity({
+      action: "PARENT_STRIKE_RECORDED",
+      actorRole: "SYSTEM",
+      description:
+        applied.parentNoShow === "HELD"
+          ? "Parent strike recorded for a missed class; it is held until the parent picks a new date."
+          : "Parent strike recorded for a missed class; no time left to move it, so it counts.",
+      metadata: {
+        sessionId: session.id,
+        enrollmentId: session.enrollmentId,
+        parentId: session.parentId,
+        cycleId: session.cycle.id,
+      },
+    });
+  }
+
+  // A held class no longer counts, so take it back out of the progress.
+  if (applied.parentNoShow === "HELD") {
+    await recomputeEnrollmentCounters(session.enrollmentId);
+  }
 
   if (applied.makeupSessionId) {
     await logActivity({
@@ -235,7 +270,13 @@ async function applyInTransaction(
     strikeRecorded = result.count > 0;
   }
 
+  const parentNoShow: ParentNoShowResult | null =
+    session.status === ClassSessionStatus.STUDENT_NO_SHOW
+      ? await applyParentNoShow(tx, session, now)
+      : null;
+
   return {
+    parentNoShow,
     plan,
     makeupStartsAt,
     makeupWanted: makeupWanted && makeupSessionId === null,

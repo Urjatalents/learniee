@@ -23,7 +23,12 @@ export interface CalEvent {
 
 /** Sessions that never happened / were moved — not shown on the calendar. */
 const HIDDEN_STATUSES = new Set(["CANCELLED", "CANCELLED_LATE", "EXCUSED"]);
-const MISSED_STATUSES = new Set(["STUDENT_NO_SHOW", "TEACHER_NO_SHOW", "MISSED"]);
+const MISSED_STATUSES = new Set([
+  "STUDENT_NO_SHOW",
+  "TEACHER_NO_SHOW",
+  "MISSED",
+  "PENDING_RESCHEDULE",
+]);
 const DEFAULT_MINUTES = 45;
 const LEGACY_MINUTES = 60;
 

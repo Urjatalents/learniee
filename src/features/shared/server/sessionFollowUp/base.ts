@@ -2,6 +2,7 @@ import {
     COUNTED_SESSION_STATUSES,
     type SessionFollowUpPlan
 } from "@/features/shared/utils/sessionOutcome";
+import type { ParentNoShowResult } from "@/features/shared/server/parentNoShow/hold";
 import {
     Prisma
 } from "@prisma/client";
@@ -13,7 +14,8 @@ import "server-only";
  *   teacher no-show   make-up + strike + Admin alert
  *   nobody joined     make-up
  *   teacher cancel    make-up + strike
- *   student no-show   notice to the parent
+ *   student no-show   notice to the parent; first time in a cycle, strike
+ *                     and the class is held for a new date (Patch 6B)
  *
  * Each follow-up happens ONCE. The whole database side (claim,
  * make-up, strike) runs in one transaction that starts by setting
@@ -42,6 +44,8 @@ export interface AppliedFollowUp {
   makeupWanted: boolean;
   strikeRecorded: boolean;
   makeupSessionId: string | null;
+  /** Patch 6B: set for a student no-show only. */
+  parentNoShow: ParentNoShowResult | null;
 }
 export type FollowUpSession = Prisma.ClassSessionGetPayload<{
   include: {

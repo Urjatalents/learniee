@@ -3,6 +3,7 @@ import {
     notifyAllAdmins
 } from "@/features/shared/server/notification.service";
 import { isGroupType } from "@/features/courses/utils/groupClass";
+import type { ParentNoShowResult } from "@/features/shared/server/parentNoShow/hold";
 import { formatPlatformTime } from "@/lib/platformTime";
 import { prisma } from "@/lib/prisma";
 import "server-only";
@@ -26,6 +27,8 @@ export interface SessionFollowUpNotice {
   /** True when a make-up was wanted but no slot fits inside the 45-day window. */
   makeupWanted: boolean;
   strikeRecorded: boolean;
+  /** Patch 6B: student no-show only. */
+  parentNoShow?: ParentNoShowResult | null;
 }
 /**
  * One call per applied follow-up (the caller only invokes it for the
@@ -87,6 +90,38 @@ export function notifySessionFollowUp(notice: SessionFollowUpNotice) {
         : "";
 
     if (notice.outcome === "STUDENT_NO_SHOW") {
+      if (notice.parentNoShow === "HELD") {
+        await createNotification({
+          recipientId: session.parentId,
+          recipientRole: R.PARENT,
+          type: T.PARENT_STRIKE_RECORDED,
+          title: "Class missed: pick a new date",
+          message: `Warning: ${studentName} did not join the ${classWhen} class for "${courseTitle}", so a strike was recorded. Pick a new date for it before this cycle's 45 days end, or it counts as done. Another missed class in this cycle will count as done.`,
+          link: `/parent/classes/${session.id}/join`,
+        });
+        await createNotification({
+          recipientId: session.teacherId,
+          recipientRole: R.TEACHER,
+          type: T.SESSION_STUDENT_NO_SHOW,
+          title: "Student absent",
+          message: `${studentName} did not join the ${classWhen} class for "${courseTitle}". The parent will pick a new date. You are paid once it is held, or when the cycle ends if no date is picked.`,
+          link: "/teacher/calendar",
+        });
+        return;
+      }
+
+      if (notice.parentNoShow === "STRIKE_COUNTED") {
+        await createNotification({
+          recipientId: session.parentId,
+          recipientRole: R.PARENT,
+          type: T.PARENT_STRIKE_RECORDED,
+          title: "Class missed",
+          message: `Warning: ${studentName} did not join the ${classWhen} class for "${courseTitle}", so a strike was recorded. There is no time left in this cycle to move it, so it counts.`,
+          link: "/parent/calendar",
+        });
+        return;
+      }
+
       await createNotification({
         recipientId: session.parentId,
         recipientRole: R.PARENT,
@@ -177,6 +212,44 @@ export function notifySessionFollowUp(notice: SessionFollowUpNotice) {
     }
   });
 }
+/** Patch 6B: the parent picked a new date for a held class. */
+export function notifyNewDatePicked(sessionId: string) {
+  return safe("new date picked", async () => {
+    const session = await loadSessionNoticeContext(sessionId);
+    if (!session) return;
+
+    const courseTitle = session.enrollment.course.courseTitle || "the course";
+
+    await createNotification({
+      recipientId: session.teacherId,
+      recipientRole: R.TEACHER,
+      type: T.SESSION_NEW_DATE_PICKED,
+      title: "New date for a missed class",
+      message: `The missed "${courseTitle}" class with ${displayName(session.student)} is now on ${sessionWhen(session)}.`,
+      link: `/teacher/classes/${sessionId}/start`,
+    });
+  });
+}
+
+/** Patch 6B: the cycle ended with no new date, so the held class counts. */
+export function notifyHeldClassCounted(sessionId: string) {
+  return safe("held class counted", async () => {
+    const session = await loadSessionNoticeContext(sessionId);
+    if (!session) return;
+
+    const courseTitle = session.enrollment.course.courseTitle || "the course";
+
+    await createNotification({
+      recipientId: session.parentId,
+      recipientRole: R.PARENT,
+      type: T.SESSION_STUDENT_NO_SHOW,
+      title: "Missed class counted",
+      message: `No new date was picked for the missed "${courseTitle}" class before the cycle ended, so it counts as done.`,
+      link: `/parent/classes/${sessionId}/join`,
+    });
+  });
+}
+
 export interface LeaveShiftNotice {
   enrollmentId: string;
   moved: { from: Date; to: Date }[];

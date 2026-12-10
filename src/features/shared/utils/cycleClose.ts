@@ -18,6 +18,9 @@ import {
  *     still be placed, Phase 2.2).
  *
  * Whatever did not count is forfeited: no refund, no teacher pay.
+ *
+ * Patch 6B: a class still held for the parent's new date when the window ends
+ * counts as done (the teacher attended; the parent never picked).
  */
 
 export interface CloseCheckSession {
@@ -142,7 +145,12 @@ export function decideCycleClose(input: {
 
   if (!reason) return { close: false };
 
-  const totals = cycleTotals(sessions, sessionCount);
+  const totals = cycleTotals(
+    sessions.map((s) =>
+      s.status === "PENDING_RESCHEDULE" ? { ...s, status: "STUDENT_NO_SHOW" as const } : s,
+    ),
+    sessionCount,
+  );
 
   return {
     close: true,

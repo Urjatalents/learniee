@@ -70,6 +70,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { label: "Class reviews", href: "/admin/session-reviews", icon: ClipboardCheck, countKey: "classReviews" },
       { label: "Teacher strikes", href: "/admin/teacher-strikes", icon: ShieldAlert, countKey: "strikes" },
+      { label: "Parent strikes", href: "/admin/parent-strikes", icon: ShieldAlert },
       { label: "Leave requests", href: "/admin/leave-requests", icon: CalendarOff, countKey: "leave" },
       { label: "Class requests", href: "/admin/class-requests", icon: Briefcase, countKey: "classRequests" },
       { label: "Chat monitor", href: "/admin/chat", icon: MessageCircle },

@@ -46,7 +46,13 @@ export async function closeDueCycles(
         {
           sessions: {
             none: {
-              status: { in: [ClassSessionStatus.SCHEDULED, ClassSessionStatus.NEEDS_REVIEW] },
+              status: {
+                in: [
+                  ClassSessionStatus.SCHEDULED,
+                  ClassSessionStatus.NEEDS_REVIEW,
+                  ClassSessionStatus.PENDING_RESCHEDULE,
+                ],
+              },
             },
           },
         },

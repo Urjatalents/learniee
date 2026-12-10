@@ -6,10 +6,12 @@ import {
 import { loadTeacherFreeTime } from "@/features/shared/server/teacherFreeTime.service";
 import { fitsAvailability } from "@/features/shared/utils/availability";
 import { freeStartTimes } from "@/features/shared/utils/freeTime";
+import { hasCancelNotice } from "@/features/shared/utils/sessionOutcome";
 import { DEFAULT_SESSION_LENGTH_MINUTES } from "@/lib/platformConfig";
 import {
     compareDates,
     parseDateKey,
+    platformWallClockToUtc,
     toDateKey,
     weekdayOf,
     type CalendarDate,
@@ -127,7 +129,11 @@ export async function loadRescheduleOptions(input: {
     throw new RescheduleRequestError("Class session not found, or doesn't belong to you.", 404);
   }
 
-  if (session.status !== ClassSessionStatus.SCHEDULED) {
+  // Patch 6B: the parent of a held class picks from the same free times.
+  const held =
+    input.actorRole === "PARENT" && session.status === ClassSessionStatus.PENDING_RESCHEDULE;
+
+  if (session.status !== ClassSessionStatus.SCHEDULED && !held) {
     throw new RescheduleRequestError("This class is no longer scheduled.", 409);
   }
 
@@ -171,7 +177,11 @@ export async function loadRescheduleOptions(input: {
     /** False = the teacher has no weekly windows yet, so any time is accepted by this check. */
     hasWindows: free.hasWindows,
     lengthMinutes: free.lengthMinutes,
-    times: free.times,
+    times: held
+      ? free.times.filter((time) =>
+          hasCancelNotice(platformWallClockToUtc(date, time), new Date()),
+        )
+      : free.times,
     lastDate,
     beyondLimit: false,
     limitMessage: null as string | null,

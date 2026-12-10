@@ -24,6 +24,10 @@ import { SESSION_POLICY } from "@/lib/platformConfig";
  *   leave left no free slot          EXCUSED          does not count, not forfeited
  *
  * The last three rows are set by the cancel action, not by resolve.
+ *
+ * Patch 6B: the first parent no-show of a cycle (Individual classes) turns
+ * STUDENT_NO_SHOW into PENDING_RESCHEDULE: held, not counted yet, until the
+ * parent picks a new date (or the cycle ends, when it counts as done).
  */
 
 const MINUTE_MS = 60_000;
@@ -39,7 +43,8 @@ export type SessionStatusValue =
   | "TEACHER_NO_SHOW"
   | "CANCELLED_LATE"
   | "NEEDS_REVIEW"
-  | "EXCUSED";
+  | "EXCUSED"
+  | "PENDING_RESCHEDULE";
 
 /** The statuses `resolveSession()` itself can write. */
 export type ResolvedStatus = Extract<
@@ -174,6 +179,7 @@ export function sessionOutcomeCounts(status: SessionStatusValue): boolean | null
       return false;
     case "SCHEDULED":
     case "NEEDS_REVIEW":
+    case "PENDING_RESCHEDULE":
       return null;
   }
 }
@@ -190,7 +196,7 @@ export function isExcusedStatus(status: SessionStatusValue): boolean {
 
 /** A session that can no longer change through the normal flow. */
 export function isSessionFinal(status: SessionStatusValue): boolean {
-  return status !== "SCHEDULED" && status !== "NEEDS_REVIEW";
+  return status !== "SCHEDULED" && status !== "NEEDS_REVIEW" && status !== "PENDING_RESCHEDULE";
 }
 
 /**
@@ -345,6 +351,7 @@ export const SESSION_STATUS_LABEL: Record<SessionStatusValue, string> = {
   CANCELLED_LATE: "Cancelled (late)",
   NEEDS_REVIEW: "Needs review",
   EXCUSED: "Excused (teacher leave)",
+  PENDING_RESCHEDULE: "Waiting for new date",
 };
 
 /** Tailwind classes for a status pill — one place so every list agrees. */
@@ -358,4 +365,5 @@ export const SESSION_STATUS_STYLE: Record<SessionStatusValue, string> = {
   CANCELLED_LATE: "bg-red-100 text-red-600",
   NEEDS_REVIEW: "bg-amber-100 text-amber-700",
   EXCUSED: "bg-blue-100 text-blue-700",
+  PENDING_RESCHEDULE: "bg-amber-100 text-amber-700",
 };

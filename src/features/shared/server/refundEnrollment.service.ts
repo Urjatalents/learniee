@@ -1,4 +1,5 @@
 import { lockCycle } from "@/features/shared/server/cycleSlots.service";
+import { countHeldSessions } from "@/features/shared/server/parentNoShow/hold";
 import {
   ClassSessionStatus,
   CycleCloseReason,
@@ -213,6 +214,10 @@ export async function applyRefundToEnrollmentInTx(
       },
     });
   }
+
+  // Patch 6B: a held class was attended by the teacher, so it counts; no new
+  // date can be picked on a refunded cycle.
+  await countHeldSessions(tx, cycle.id, input.now, true);
 
   return {
     closeCycleId: cycle.id,

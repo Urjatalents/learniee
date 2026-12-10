@@ -93,6 +93,15 @@ export function describeSession(
           : "The teacher is on approved leave and no free slot fit, so this class is excused. It won't be counted against you.",
       };
 
+    case "PENDING_RESCHEDULE":
+      return {
+        tone: "warn",
+        title: isTeacher ? "Student absent: waiting for a new date" : "You didn't join: pick a new date",
+        body: isTeacher
+          ? "The parent will pick a new date. You are paid once it is held, or when the cycle ends if no date is picked."
+          : "This is a warning and a strike. Pick a new date before this cycle ends, or the class counts as done. Another missed class in this cycle will count as done.",
+      };
+
     case "MISSED":
       return { tone: "danger", title: "Session missed", body: "This class was missed." };
 
