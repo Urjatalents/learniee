@@ -1,5 +1,10 @@
 import { SESSION_POLICY } from "@/lib/platformConfig";
-import { dateToCalendarDate, platformWallClockToUtc } from "@/lib/platformTime";
+import {
+  dateToCalendarDate,
+  daysBetween,
+  platformWallClockToUtc,
+  type CalendarDate,
+} from "@/lib/platformTime";
 
 /**
  * Phase 1.6: a leave that starts less than `emergencyLeaveHours`
@@ -18,4 +23,14 @@ export function isEmergencyLeave(startDate: Date, submittedAt: Date): boolean {
     leaveBegins.getTime() - submittedAt.getTime() <
     SESSION_POLICY.emergencyLeaveHours * 3_600_000
   );
+}
+
+/** Patch 7: days a leave covers, counting both the first and the last day. */
+export function leaveLengthDays(start: CalendarDate, end: CalendarDate): number {
+  return daysBetween(start, end) + 1;
+}
+
+/** Patch 7: true when the leave is longer than `maxLeaveDays`. */
+export function isLeaveTooLong(start: CalendarDate, end: CalendarDate): boolean {
+  return leaveLengthDays(start, end) > SESSION_POLICY.maxLeaveDays;
 }

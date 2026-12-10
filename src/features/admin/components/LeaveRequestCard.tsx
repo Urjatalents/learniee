@@ -22,7 +22,8 @@ interface Props {
   waitingTag?: ReactNode;
   /** True while this request's decision is being saved. */
   busy: boolean;
-  onApprove: (id: string) => void;
+  /** `override` is true when approving despite classes that can't fit in 45 days. */
+  onApprove: (id: string, override?: boolean) => void;
   onReject: (id: string, reason?: string) => void;
 }
 
@@ -74,6 +75,7 @@ export default function LeaveRequestCard({
   const name = displayName(request.teacher);
   const pending = request.status === "PENDING";
   const status = STATUS[request.status] ?? STATUS.CANCELLED;
+  const needsOverride = pending && (request.impact?.excused ?? 0) > 0;
 
   return (
     <AdminReviewCard
@@ -124,10 +126,10 @@ export default function LeaveRequestCard({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => onApprove(request.id)}
+                onClick={() => onApprove(request.id, needsOverride)}
                 className={adminBtn("pri")}
               >
-                {busy ? "Saving…" : "Approve leave"}
+                {busy ? "Saving…" : needsOverride ? "Override and approve" : "Approve leave"}
               </button>
             </AdminDecisionBar>
           </>
@@ -151,6 +153,13 @@ export default function LeaveRequestCard({
       {pending && request.impact && (
         <AdminGoldNote title="If approved">
           <ImpactText impact={request.impact} />
+          {needsOverride && (
+            <>
+              {" "}
+              Approving needs your override because {plural(request.impact.excused, "class", "classes")}{" "}
+              can&apos;t fit inside the 45-day window.
+            </>
+          )}
         </AdminGoldNote>
       )}
     </AdminReviewCard>

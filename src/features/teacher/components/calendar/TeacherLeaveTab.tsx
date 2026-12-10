@@ -15,7 +15,8 @@ import {
   useTeacherLeaveRequests,
   type TeacherLeaveRequest,
 } from "@/features/teacher/hooks/useLeaveRequests";
-import { toDateKey, todayInPlatformTz } from "@/lib/platformTime";
+import { addDays, parseDateKey, toDateKey, todayInPlatformTz } from "@/lib/platformTime";
+import { SESSION_POLICY } from "@/lib/platformConfig";
 
 const TEXTAREA =
   "min-h-24 w-full resize-y rounded-xl border border-pd-line2 bg-white p-3 text-sm text-pd-ink outline-none transition focus:border-pd-brand focus:ring-4 focus:ring-pd-b100 aria-invalid:border-pd-red";
@@ -48,12 +49,23 @@ export default function TeacherLeaveTab() {
   const [reason, setReason] = useState("");
   const [formError, setFormError] = useState("");
 
+  // Leave is capped at `maxLeaveDays`, counting both end days.
+  const startParsed = parseDateKey(startDate);
+  const lastAllowed = startParsed
+    ? toDateKey(addDays(startParsed, SESSION_POLICY.maxLeaveDays - 1))
+    : undefined;
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setFormError("");
 
     if (!startDate || !endDate || endDate < startDate || reason.trim().length < 3) {
       setFormError("Pick valid dates and add a reason.");
+      return;
+    }
+
+    if (lastAllowed && endDate > lastAllowed) {
+      setFormError(`Leave can be at most ${SESSION_POLICY.maxLeaveDays} days at a time.`);
       return;
     }
 
@@ -80,8 +92,9 @@ export default function TeacherLeaveTab() {
       >
         <h2 className="text-[17px] font-semibold text-pd-ink">Request leave</h2>
         <p className="text-[13px] text-pd-ink3">
-          Classes inside your leave are moved to the next free slot. Leave with under 24 hours’ notice is
-          flagged to Admin.
+          Leave can be up to {SESSION_POLICY.maxLeaveDays} days. Classes inside your leave are moved to the
+          next free slot, so any class that can’t fit inside its 45-day window must be sorted out first.
+          Leave with under 24 hours’ notice is flagged to Admin.
         </p>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -100,6 +113,7 @@ export default function TeacherLeaveTab() {
               id="leave-to"
               type="date"
               min={startDate || today}
+              max={lastAllowed}
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
               className={PD_INPUT}

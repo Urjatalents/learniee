@@ -11,10 +11,15 @@ import {
   previewLeaveImpact,
   type LeaveImpact,
 } from "@/features/shared/server/leaveShift.service";
-import { isEmergencyLeave } from "@/features/shared/utils/leaveRules";
+import {
+  isEmergencyLeave,
+  isLeaveTooLong,
+} from "@/features/shared/utils/leaveRules";
+import { SESSION_POLICY } from "@/lib/platformConfig";
 import {
   calendarDateToDate,
   compareDates,
+  formatPlatformTime,
   parseDateKey,
   todayInPlatformTz,
   type CalendarDate,
@@ -35,10 +40,13 @@ import {
 
 export class LeaveRequestError extends Error {
   status: number;
+  /** Machine-readable reason the UI can act on (e.g. `NEEDS_OVERRIDE`). */
+  code?: string;
 
-  constructor(message: string, status = 400) {
+  constructor(message: string, status = 400, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -69,6 +77,23 @@ function formatLeaveDate(d: Date): string {
 
 const MAX_REASON_LENGTH = 500;
 
+/** "Maths on 12 Dec, 4:30 pm; …" for the classes that can't be moved. */
+async function describeBlockedClasses(blocked: LeaveImpact["blockedClasses"]): Promise<string> {
+  const shown = blocked.slice(0, 5);
+
+  const rows = await prisma.classSession.findMany({
+    where: { id: { in: shown.map((b) => b.sessionId) } },
+    select: { id: true, enrollment: { select: { subject: true } } },
+  });
+  const subjectById = new Map(rows.map((r) => [r.id, r.enrollment?.subject?.trim() || "Class"]));
+
+  const text = shown
+    .map((b) => `${subjectById.get(b.sessionId) ?? "Class"} on ${formatPlatformTime(b.startsAt, true)}`)
+    .join("; ");
+
+  return blocked.length > shown.length ? `${text}; and ${blocked.length - shown.length} more` : text;
+}
+
 export interface CreateLeaveRequestInput {
   teacherId: string;
   startDate: string;
@@ -81,6 +106,10 @@ export interface CreateLeaveRequestInput {
  * Phase 1.8: a range that overlaps one of this teacher's own PENDING
  * or APPROVED leaves is refused. Phase 1.6: a leave starting in under
  * 24 hours is allowed, and Admin is told it is an emergency.
+ * Patch 7: a leave is at most `maxLeaveDays` long, and is refused while
+ * any class inside it has no free slot in its 45-day window — the
+ * teacher sorts those classes out first. (Admin can still approve such
+ * a request later with an override, see `respondToLeaveRequest`.)
  */
 export async function createLeaveRequest(input: CreateLeaveRequestInput) {
   const reason = input.reason?.trim() ?? "";
@@ -104,6 +133,12 @@ export async function createLeaveRequest(input: CreateLeaveRequestInput) {
     throw new LeaveRequestError("End date can't be before the start date.");
   }
 
+  if (isLeaveTooLong(start, end)) {
+    throw new LeaveRequestError(
+      `Leave can be at most ${SESSION_POLICY.maxLeaveDays} days at a time. Split it into shorter requests.`,
+    );
+  }
+
   const startDate = calendarDateToDate(start);
   const endDate = calendarDateToDate(end);
 
@@ -123,6 +158,28 @@ export async function createLeaveRequest(input: CreateLeaveRequestInput) {
         overlapping.startDate,
       )} to ${formatLeaveDate(overlapping.endDate)}). Withdraw it first or choose other dates.`,
       409,
+    );
+  }
+
+  let impact: LeaveImpact;
+
+  try {
+    impact = await previewLeaveImpact({ teacherId: input.teacherId, startDate, endDate });
+  } catch (err) {
+    console.error("Leave impact check failed:", err);
+    throw new LeaveRequestError(
+      "We couldn't check your classes right now. Please try again in a moment.",
+      503,
+    );
+  }
+
+  if (impact.blockedClasses.length > 0) {
+    const classes = await describeBlockedClasses(impact.blockedClasses);
+
+    throw new LeaveRequestError(
+      `You can't take this leave yet: ${impact.blockedClasses.length === 1 ? "this class has" : "these classes have"} no free slot inside the ${SESSION_POLICY.completionWindowDays}-day window — ${classes}. Sort ${impact.blockedClasses.length === 1 ? "it" : "them"} out first (for example reschedule or cancel with notice), then request again.`,
+      409,
+      "LEAVE_CLASSES_CANNOT_FIT",
     );
   }
 
@@ -228,9 +285,16 @@ export interface RespondToLeaveRequestInput {
   requestId: string;
   decision: "APPROVE" | "REJECT";
   adminNote?: string | null;
+  /** Patch 7: approve even though some classes can't fit inside their 45-day window. */
+  override?: boolean;
 }
 
-/** Admin approves or rejects a still-PENDING leave request — terminal either way. */
+/**
+ * Admin approves or rejects a still-PENDING leave request — terminal either way.
+ * Patch 7: approving is refused (409 `NEEDS_OVERRIDE`) while any affected class
+ * can't fit inside its 45-day window, unless `override` is set. An override
+ * approves as before: those classes are excused and made up after the leave.
+ */
 export async function respondToLeaveRequest(input: RespondToLeaveRequestInput) {
   const request = await prisma.leaveRequest.findUnique({
     where: { id: input.requestId },
@@ -242,6 +306,29 @@ export async function respondToLeaveRequest(input: RespondToLeaveRequestInput) {
 
   if (request.status !== LeaveRequestStatus.PENDING) {
     throw new LeaveRequestError("This request isn't pending anymore.", 409);
+  }
+
+  if (input.decision === "APPROVE" && !input.override) {
+    let blocked: LeaveImpact["blockedClasses"];
+
+    try {
+      blocked = (await previewLeaveImpact(request)).blockedClasses;
+    } catch (err) {
+      console.error(`Leave impact check failed for ${request.id}:`, err);
+      throw new LeaveRequestError(
+        "Couldn't check the teacher's classes. Try again, or approve with an override.",
+        503,
+        "IMPACT_CHECK_FAILED",
+      );
+    }
+
+    if (blocked.length > 0) {
+      throw new LeaveRequestError(
+        `${blocked.length} ${blocked.length === 1 ? "class has" : "classes have"} no free slot inside the ${SESSION_POLICY.completionWindowDays}-day window. Approve with an override to excuse ${blocked.length === 1 ? "it" : "them"}.`,
+        409,
+        "NEEDS_OVERRIDE",
+      );
+    }
   }
 
   const updated = await prisma.leaveRequest.update({
@@ -269,5 +356,5 @@ export async function respondToLeaveRequest(input: RespondToLeaveRequestInput) {
     }
   }
 
-  return updated;
+  return { ...updated, overrideUsed: input.decision === "APPROVE" && input.override === true };
 }

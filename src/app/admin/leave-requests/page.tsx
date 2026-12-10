@@ -31,8 +31,8 @@ export default function AdminLeaveRequestsPage() {
 
   const pending = requests.filter((r) => r.status === "PENDING");
 
-  async function onApprove(id: string) {
-    if (await approve(id)) toast("Leave approved");
+  async function onApprove(id: string, override = false) {
+    if (await approve(id, override)) toast(override ? "Leave approved with override" : "Leave approved");
   }
 
   async function onReject(id: string, reason?: string) {
@@ -59,7 +59,7 @@ export default function AdminLeaveRequestsPage() {
           onToggle={onToggle}
           waitingTag={waitingTag}
           busy={busyId === request.id}
-          onApprove={(id) => void onApprove(id)}
+          onApprove={(id, override) => void onApprove(id, override)}
           onReject={(id, reason) => void onReject(id, reason)}
         />
       ),
@@ -111,7 +111,7 @@ export default function AdminLeaveRequestsPage() {
               open={openId === request.id}
               onToggle={() => setOpenId(openId === request.id ? null : request.id)}
               busy={busyId === request.id}
-              onApprove={(id) => void onApprove(id)}
+              onApprove={(id, override) => void onApprove(id, override)}
               onReject={(id, reason) => void onReject(id, reason)}
             />
           ))}

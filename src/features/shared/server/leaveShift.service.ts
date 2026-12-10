@@ -376,6 +376,8 @@ export interface LeaveImpact {
   excused: number;
   /** Classes under the notice window: left alone, normal teacher cancel rules apply. */
   tooSoon: number;
+  /** Patch 7: the classes counted in `excused` (they cannot fit inside their window). */
+  blockedClasses: { sessionId: string; enrollmentId: string; startsAt: Date }[];
 }
 
 /** Thrown on purpose to roll back the preview transaction. */
@@ -423,15 +425,26 @@ export async function previewLeaveImpact(
     await prisma.$transaction(
       async (tx) => {
         let moving = 0;
-        let excused = 0;
+        const blockedClasses: LeaveImpact["blockedClasses"] = [];
 
         for (const { id } of affected) {
           const outcome = await shiftOneSessionInTx(tx, id, leaveStart, leaveEnd, now);
           if (outcome?.kind === "MOVED") moving += 1;
-          else if (outcome?.kind === "EXCUSED") excused += 1;
+          else if (outcome?.kind === "EXCUSED") {
+            blockedClasses.push({
+              sessionId: outcome.sessionId,
+              enrollmentId: outcome.enrollmentId,
+              startsAt: outcome.from,
+            });
+          }
         }
 
-        throw new PreviewRollback({ moving, excused, tooSoon });
+        throw new PreviewRollback({
+          moving,
+          excused: blockedClasses.length,
+          tooSoon,
+          blockedClasses,
+        });
       },
       { timeout: 30_000 },
     );
@@ -440,7 +453,7 @@ export async function previewLeaveImpact(
     throw err;
   }
 
-  return { moving: 0, excused: 0, tooSoon };
+  return { moving: 0, excused: 0, tooSoon, blockedClasses: [] };
 }
 
 /**

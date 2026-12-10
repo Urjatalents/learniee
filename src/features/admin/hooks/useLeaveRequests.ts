@@ -63,6 +63,7 @@ export function useAdminLeaveRequests() {
     requestId: string,
     action: "APPROVE" | "REJECT",
     adminNote?: string,
+    override?: boolean,
   ): Promise<boolean> {
     setBusyId(requestId);
     setError("");
@@ -71,7 +72,7 @@ export function useAdminLeaveRequests() {
       const res = await fetch(`/api/admin/leave-requests/${requestId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, adminNote }),
+        body: JSON.stringify({ action, adminNote, override }),
       });
 
       const data = await res.json();
@@ -103,7 +104,7 @@ export function useAdminLeaveRequests() {
     loading,
     error,
     busyId,
-    approve: (id: string) => respond(id, "APPROVE"),
+    approve: (id: string, override = false) => respond(id, "APPROVE", undefined, override),
     reject: (id: string, note?: string) => respond(id, "REJECT", note),
   };
 }
