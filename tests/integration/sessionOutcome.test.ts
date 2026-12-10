@@ -113,10 +113,13 @@ describe("3C follow-ups", () => {
     expect(makeup.startsAt!.getTime()).toBeLessThanOrEqual(f.cycle.endDate.getTime() + 86_400_000);
   });
 
-  it("nobody joined: make-up but NO strike", async () => {
+  it("nobody joined: class held for a new date, no make-up, NO strike", async () => {
     const f = await createSessionFixture({});
     await resolveSession(f.session.id);
-    expect(await prisma.classSession.count({ where: { makeupForSessionId: f.session.id } })).toBe(1);
+    const s = await prisma.classSession.findUniqueOrThrow({ where: { id: f.session.id } });
+    expect(s.status).toBe("PENDING_RESCHEDULE");
+    expect(s.cancelledByRole).toBe("SYSTEM");
+    expect(await prisma.classSession.count({ where: { makeupForSessionId: f.session.id } })).toBe(0);
     expect(await prisma.teacherStrike.count({ where: { classSessionId: f.session.id } })).toBe(0);
   });
 });

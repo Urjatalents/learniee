@@ -97,7 +97,7 @@ describe("Approved leave shifts or excuses sessions", () => {
       },
     });
     const r = await applyApprovedLeaveToSessions(leave.id);
-    expect(r).toEqual({ moved: 1, excused: 0 });
+    expect(r).toEqual({ moved: 1, excused: 0, held: 0 });
     const s = await prisma.classSession.findUniqueOrThrow({ where: { id: f.session.id } });
     expect(s.status).toBe("SCHEDULED");
     expect(s.startsAt!.getTime()).toBeGreaterThan(classAt.getTime());

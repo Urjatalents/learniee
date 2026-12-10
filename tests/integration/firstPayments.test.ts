@@ -61,8 +61,9 @@ async function enrollable() {
     where: { id: f.course.id },
     data: { status: "APPROVED", price: 500, duration: "1 Hour", subject: "Maths", grade: "5" },
   });
-  // Order creation now refuses a teacher with no weekly availability (409). Open every day 06:00-22:00 so the
-  // tests' 10:00 / 60-minute / all-days schedule fits; the availability check itself stays switched on.
+  // Order creation refuses a teacher with no weekly availability (409). Open every day 06:00-22:00 so the
+  // tests' 12:00 / 60-minute / all-days schedule fits; the availability check itself stays switched on.
+  // 12:00, not 10:00: the fixture's own ACTIVE enrollment already holds this teacher's 10:00 on every day.
   await seedTeacherAvailability(f.teacher.id);
   return f;
 }
@@ -72,7 +73,7 @@ const input = (f: Awaited<ReturnType<typeof enrollable>>, startOffset = 2) => ({
   courseId: f.course.id,
   cycleStartDate: istDate(startOffset),
   scheduleDays: [0, 1, 2, 3, 4, 5, 6],
-  scheduleTime: "10:00",
+  scheduleTime: "12:00",
 });
 
 beforeAll(async () => {

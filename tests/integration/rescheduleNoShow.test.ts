@@ -330,7 +330,8 @@ describe("parent no-show", () => {
       where: { enrollmentId: f.enrollment.id },
     });
     expect(entry.sessionsCompleted).toBe(2);
-    expect(Number(entry.monthlyTeacherPay)).toBe(700);
+    // Only sessionCount is cut to 2 above; the cycle price stays 2000, so both classes earn 2000 (70% = 1400).
+    expect(Number(entry.monthlyTeacherPay)).toBe(1400);
   });
 
   it("a new cycle resets the count", async () => {
