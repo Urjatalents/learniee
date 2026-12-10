@@ -95,6 +95,27 @@ async function main() {
     });
   }
 
+  // Wallet: top up to a fixed balance so E2E enrollments can be paid from it.
+  const TARGET = 50000;
+  const wallet = await prisma.wallet.upsert({
+    where: { parentId: parent.id }, update: {},
+    create: { parentId: parent.id, balance: 0 },
+  });
+  const have = Number(wallet.balance);
+  if (have < TARGET) {
+    const add = TARGET - have;
+    await prisma.$transaction([
+      prisma.wallet.update({ where: { id: wallet.id }, data: { balance: { increment: add } } }),
+      prisma.walletTransaction.create({
+        data: {
+          walletId: wallet.id, type: "CREDIT", amount: add, balanceAfter: TARGET,
+          reason: "E2E test top-up", referenceType: "E2E_SEED",
+        },
+      }),
+    ]);
+  }
+  console.log(`Wallet balance: ${Math.max(have, TARGET)}`);
+
   console.log("\nOK. Logins (password = E2E_PASS):");
   console.log(" admin  ", aEmail);
   console.log(" teacher", tEmail);
