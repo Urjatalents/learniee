@@ -26,8 +26,11 @@ import {
 import { findNextFreeSlot, type FreeSlot } from "@/features/shared/utils/makeupSlots";
 import { DEFAULT_SESSION_LENGTH_MINUTES, SESSION_POLICY } from "@/lib/platformConfig";
 import { lockCycle, loadSlotContext } from "@/features/shared/server/cycleSlots.service";
+import { isGroupType } from "@/features/courses/utils/groupClass";
 import { findEndOfPlanSlot } from "@/features/shared/server/endOfPlanSlot.service";
+import { holdSessionForLeave } from "@/features/shared/server/leaveHold/hold";
 import {
+  notifyLeaveHoldAdminFlag,
   notifySessionsMovedForLeave,
   type LeaveShiftNotice,
 } from "@/features/shared/server/notificationTriggers.service";
@@ -42,9 +45,11 @@ import { hasCancelNotice } from "@/features/shared/utils/sessionOutcome";
  * moved inside each cycle's 45-day window, and the parents are told.
  * Patch 9: on a weekly plan (repeating weekdays) a class moves to the
  * END of the plan — same weekday and time, checked against the
- * teacher's free time. A hand-picked-dates cycle still takes the next
- * free slot. A session that has no free slot inside its
- * window is marked EXCUSED (Phase 2.1): no strike (the leave was
+ * teacher's free time. Patch 10: on a hand-picked-dates cycle the class is HELD
+ * instead — it stays pending and the PARENT picks the new date (same time
+ * of day, any free date up to day 45, Patch 6B's pick-a-date step), with
+ * reminders and an Admin flag (`leaveHold/hold.ts`). A session that has no
+ * free slot inside its window is marked EXCUSED (Phase 2.1): no strike (the leave was
  * approved), not counted, not forfeited, and written already settled
  * so the parent's 48-hour window and the payout never wait on it. The
  * cycle gets an extended deadline (Phase 2.2) and the normal follow-up
@@ -70,11 +75,13 @@ import { hasCancelNotice } from "@/features/shared/utils/sessionOutcome";
 interface ShiftOutcome {
   sessionId: string;
   enrollmentId: string;
-  kind: "MOVED" | "EXCUSED";
+  kind: "MOVED" | "EXCUSED" | "HELD";
   from: Date;
   to: Date | null;
   /** Patch 9: moved to the end of a weekly plan. */
   toEnd?: boolean;
+  /** Patch 10 (HELD): the last day the parent may pick. */
+  lastDay?: CalendarDate;
 }
 
 const PENDING_RESCHEDULE: RescheduleRequestStatus[] = [
@@ -85,11 +92,11 @@ const PENDING_RESCHEDULE: RescheduleRequestStatus[] = [
 export async function applyApprovedLeaveToSessions(
   leaveRequestId: string,
   now: Date = new Date(),
-): Promise<{ moved: number; excused: number }> {
+): Promise<{ moved: number; excused: number; held: number }> {
   const leave = await prisma.leaveRequest.findUnique({ where: { id: leaveRequestId } });
 
   if (!leave || leave.status !== LeaveRequestStatus.APPROVED) {
-    return { moved: 0, excused: 0 };
+    return { moved: 0, excused: 0, held: 0 };
   }
 
   const leaveStart = dateToCalendarDate(leave.startDate);
@@ -137,7 +144,7 @@ export async function applyApprovedLeaveToSessions(
 
   for (const { id } of affected) {
     try {
-      const outcome = await shiftOneSession(id, leaveStart, leaveEnd, now);
+      const outcome = await shiftOneSession(id, leaveStart, leaveEnd, now, leave.id);
       if (outcome) outcomes.push(outcome);
     } catch (err) {
       // One session failing (say, a slot taken a moment ago) must
@@ -153,9 +160,12 @@ export async function applyApprovedLeaveToSessions(
       enrollmentId: outcome.enrollmentId,
       moved: [],
       excused: [],
+      held: [],
     };
 
-    if (outcome.kind === "MOVED" && outcome.to) {
+    if (outcome.kind === "HELD" && outcome.lastDay) {
+      notice.held?.push({ from: outcome.from, lastDay: outcome.lastDay });
+    } else if (outcome.kind === "MOVED" && outcome.to) {
       notice.moved.push({ from: outcome.from, to: outcome.to, toEnd: outcome.toEnd });
     } else {
       notice.excused.push(outcome.from);
@@ -169,14 +179,25 @@ export async function applyApprovedLeaveToSessions(
   }
 
   const moved = outcomes.filter((o) => o.kind === "MOVED").length;
-  const excused = outcomes.length - moved;
+  const held = outcomes.filter((o) => o.kind === "HELD").length;
+  const excused = outcomes.length - moved - held;
 
   if (outcomes.length > 0) {
     await logActivity({
       action: "SESSION_MOVED_FOR_LEAVE",
       actorRole: "SYSTEM",
-      description: `Teacher leave approved: ${moved} class(es) moved, ${excused} excused (no free slot in the 45-day window).`,
-      metadata: { leaveRequestId, teacherId: leave.teacherId, moved, excused },
+      description: `Teacher leave approved: ${moved} class(es) moved, ${held} waiting for the parent's new date, ${excused} excused (no free slot in the 45-day window).`,
+      metadata: { leaveRequestId, teacherId: leave.teacherId, moved, held, excused },
+    });
+  }
+
+  // Patch 10: flag Admin once for the classes now waiting on parents.
+  if (held > 0) {
+    await notifyLeaveHoldAdminFlag({
+      teacherId: leave.teacherId,
+      count: held,
+      leaveStart,
+      leaveEnd,
     });
   }
 
@@ -187,7 +208,7 @@ export async function applyApprovedLeaveToSessions(
     if (outcome.kind === "EXCUSED") await runSessionFollowUps(outcome.sessionId, now);
   }
 
-  return { moved, excused };
+  return { moved, excused, held };
 }
 
 function shiftOneSession(
@@ -195,10 +216,12 @@ function shiftOneSession(
   leaveStart: CalendarDate,
   leaveEnd: CalendarDate,
   now: Date,
+  leaveRequestId: string | null,
 ): Promise<ShiftOutcome | null> {
-  return prisma.$transaction((tx) => shiftOneSessionInTx(tx, sessionId, leaveStart, leaveEnd, now), {
-    timeout: 15_000,
-  });
+  return prisma.$transaction(
+    (tx) => shiftOneSessionInTx(tx, sessionId, leaveStart, leaveEnd, now, leaveRequestId),
+    { timeout: 15_000 },
+  );
 }
 
 async function shiftOneSessionInTx(
@@ -207,6 +230,7 @@ async function shiftOneSessionInTx(
   leaveStart: CalendarDate,
   leaveEnd: CalendarDate,
   now: Date,
+  leaveRequestId: string | null,
 ): Promise<ShiftOutcome | null> {
   const first = await tx.classSession.findUnique({
     where: { id: sessionId },
@@ -223,7 +247,12 @@ async function shiftOneSessionInTx(
     where: { id: sessionId },
     include: {
       enrollment: {
-        select: { scheduleTime: true, sessionLengthMinutes: true, isLegacy: true },
+        select: {
+          scheduleTime: true,
+          sessionLengthMinutes: true,
+          isLegacy: true,
+          course: { select: { type: true } },
+        },
       },
       cycle: {
         select: {
@@ -283,10 +312,13 @@ async function shiftOneSessionInTx(
   const earliest = compareDates(today, dayAfterCurrent) > 0 ? today : dayAfterCurrent;
 
   let slot: FreeSlot | null = null;
+  // Patch 10: a hand-picked-dates class waits for the parent's new date.
+  let hold = false;
 
   // Patch 9: no hand-picked dates = the classes repeat weekly.
   const weeklyPlan = session.cycle.customDates.length === 0;
   const canMove = session.cycle.status === CycleStatus.OPEN && isValidTimeOfDay(time);
+  const handPicked = !weeklyPlan && !isGroupType(session.enrollment.course.type);
 
   if (canMove && weeklyPlan) {
     const cycleEnd = dateToCalendarDate(session.cycle.endDate);
@@ -304,6 +336,37 @@ async function shiftOneSessionInTx(
       extraLeave: { start: leaveStart, end: leaveEnd },
       now,
     });
+  } else if (canMove && handPicked) {
+    // Patch 10: the parent may pick any day from today to the deadline at the
+    // SAME time of day. Hold the class only if at least one such time is free
+    // (any weekday); otherwise it has no slot and is excused, as before.
+    const from = todayInPlatformTz(now);
+
+    if (compareDates(from, deadline) <= 0) {
+      const context = await loadSlotContext(tx, {
+        enrollmentId: session.enrollmentId,
+        teacherId: session.teacherId,
+        studentId: session.studentId,
+        from,
+        to: deadline,
+        excludeSessionId: session.id,
+        checkWindows: true,
+        groupClassTime: time,
+      });
+
+      context.leaves = [...context.leaves, { start: leaveStart, end: leaveEnd }];
+
+      hold =
+        findNextFreeSlot({
+          now,
+          earliest: from,
+          deadline,
+          scheduleDays: [0, 1, 2, 3, 4, 5, 6],
+          time,
+          lengthMinutes,
+          context,
+        }) !== null;
+    }
   } else if (canMove && compareDates(earliest, deadline) <= 0) {
     const context = await loadSlotContext(tx, {
       enrollmentId: session.enrollmentId,
@@ -340,6 +403,22 @@ async function shiftOneSessionInTx(
     where: { classSessionId: session.id, status: { in: PENDING_RESCHEDULE } },
     data: { status: RescheduleRequestStatus.CANCELLED, respondedAt: now },
   });
+
+  // Patch 10: held — stays pending, the parent picks (`pickNewDate`).
+  if (hold) {
+    // If the class changed under us (nothing should, we hold the cycle lock),
+    // leave it for the next run rather than excusing it.
+    if (!(await holdSessionForLeave(tx, session.id, leaveRequestId, now))) return null;
+
+    return {
+      sessionId: session.id,
+      enrollmentId: session.enrollmentId,
+      kind: "HELD" as const,
+      from: session.startsAt,
+      to: null,
+      lastDay: deadline,
+    };
+  }
 
   if (slot) {
     await tx.classSession.update({
@@ -403,6 +482,8 @@ async function shiftOneSessionInTx(
 export interface LeaveImpact {
   /** Classes that will move to a new slot. */
   moving: number;
+  /** Patch 10: hand-picked-dates classes that will wait for the parent's new date. */
+  holding: number;
   /** Classes with no free slot in their 45-day window: marked excused. */
   excused: number;
   /** Classes under the notice window: left alone, normal teacher cancel rules apply. */
@@ -410,7 +491,7 @@ export interface LeaveImpact {
   /** Patch 7: the classes counted in `excused` (they cannot fit inside their window). */
   blockedClasses: { sessionId: string; enrollmentId: string; startsAt: Date }[];
   /** Patch 8: every class that would be shifted. `to` is null when it has no free slot. */
-  shifts: { sessionId: string; from: Date; to: Date | null }[];
+  shifts: { sessionId: string; from: Date; to: Date | null; held?: boolean }[];
   /** Patch 8: the classes counted in `tooSoon`. */
   tooSoonSessionIds: string[];
 }
@@ -464,15 +545,22 @@ export async function previewLeaveImpact(
     await prisma.$transaction(
       async (tx) => {
         let moving = 0;
+        let holding = 0;
         const blockedClasses: LeaveImpact["blockedClasses"] = [];
         const shifts: LeaveImpact["shifts"] = [];
 
         for (const { id } of affected) {
-          const outcome = await shiftOneSessionInTx(tx, id, leaveStart, leaveEnd, now);
+          const outcome = await shiftOneSessionInTx(tx, id, leaveStart, leaveEnd, now, null);
           if (outcome) {
-            shifts.push({ sessionId: outcome.sessionId, from: outcome.from, to: outcome.to });
+            shifts.push({
+              sessionId: outcome.sessionId,
+              from: outcome.from,
+              to: outcome.to,
+              ...(outcome.kind === "HELD" ? { held: true } : {}),
+            });
           }
           if (outcome?.kind === "MOVED") moving += 1;
+          else if (outcome?.kind === "HELD") holding += 1;
           else if (outcome?.kind === "EXCUSED") {
             blockedClasses.push({
               sessionId: outcome.sessionId,
@@ -484,6 +572,7 @@ export async function previewLeaveImpact(
 
         throw new PreviewRollback({
           moving,
+          holding,
           excused: blockedClasses.length,
           tooSoon,
           blockedClasses,
@@ -500,6 +589,7 @@ export async function previewLeaveImpact(
 
   return {
     moving: 0,
+    holding: 0,
     excused: 0,
     tooSoon,
     blockedClasses: [],
@@ -531,7 +621,7 @@ export async function reapplyApprovedLeaves(now: Date = new Date()): Promise<num
   for (const { id } of leaves) {
     try {
       const result = await applyApprovedLeaveToSessions(id, now);
-      changed += result.moved + result.excused;
+      changed += result.moved + result.excused + result.held;
     } catch (err) {
       console.error(`Re-applying leave ${id} failed:`, err);
     }

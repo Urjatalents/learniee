@@ -1,7 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
-import { LeaveRequestStatus } from "@prisma/client";
+import { ClassSessionStatus, LeaveRequestStatus } from "@prisma/client";
 import {
   notifyLeaveRequestSubmitted,
   notifyLeaveRequestResponded,
@@ -253,6 +253,9 @@ const teacherSelect = {
  * not be worked out — the approval itself never depends on it.
  * Patch 8: `impact.classes` lists each affected class (null if the list
  * could not be loaded; the counts still show).
+ * Patch 10: `impact.holding` counts hand-picked-dates classes that would wait
+ * for the parent's new date, and an APPROVED row carries `waitingForParents`
+ * — how many of its classes are still waiting (the Admin flag).
  */
 export async function listLeaveRequestsForAdmin() {
   const rows = await prisma.leaveRequest.findMany({
@@ -268,7 +271,7 @@ export async function listLeaveRequestsForAdmin() {
 
   for (const row of rows) {
     let impact:
-      | (Pick<LeaveImpact, "moving" | "excused" | "tooSoon"> & {
+      | (Pick<LeaveImpact, "moving" | "holding" | "excused" | "tooSoon"> & {
           classes: LeaveReviewClass[] | null;
         })
       | null = null;
@@ -286,6 +289,7 @@ export async function listLeaveRequestsForAdmin() {
 
         impact = {
           moving: preview.moving,
+          holding: preview.holding,
           excused: preview.excused,
           tooSoon: preview.tooSoon,
           classes,
@@ -295,9 +299,22 @@ export async function listLeaveRequestsForAdmin() {
       }
     }
 
+    // Patch 10: the Admin flag — classes of an approved leave still waiting for
+    // the parent to pick a new date.
+    const waitingForParents =
+      row.status === LeaveRequestStatus.APPROVED
+        ? await prisma.classSession.count({
+            where: {
+              heldForLeaveId: row.id,
+              status: ClassSessionStatus.PENDING_RESCHEDULE,
+            },
+          })
+        : 0;
+
     result.push({
       ...row,
       isEmergency: isEmergencyLeave(row.startDate, row.createdAt),
+      waitingForParents,
       impact,
     });
   }

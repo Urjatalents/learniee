@@ -23,6 +23,8 @@ import {
  * counts as done (the teacher attended; the parent never picked).
  * Patch 6C: a held "nobody joined" class is cancelled instead: it doesn't count
  * (the teacher isn't paid) and, being paid for, it is forfeited.
+ * Patch 10: a class still held for the parent's new date after teacher leave is
+ * excused: not counted, not forfeited, no strike.
  */
 
 export interface CloseCheckSession {
@@ -32,6 +34,8 @@ export interface CloseCheckSession {
   endsAt: Date | null;
   /** Phase 2.3: true when an excused class got a make-up (only read for EXCUSED). */
   hasMakeup?: boolean;
+  /** Patch 10: set on a class held for the parent's new date after teacher leave. */
+  heldForLeaveAt?: Date | null;
 }
 
 /**
@@ -153,8 +157,13 @@ export function decideCycleClose(input: {
         ? {
             ...s,
             // Patch 6C: a held nobody-shows class is cancelled, a held parent
-            // no-show counts as done.
-            status: s.cancelledByRole === "SYSTEM" ? ("CANCELLED" as const) : ("STUDENT_NO_SHOW" as const),
+            // no-show counts as done. Patch 10: a class held for teacher leave
+            // is excused (not counted, not forfeited).
+            status: s.heldForLeaveAt
+              ? ("EXCUSED" as const)
+              : s.cancelledByRole === "SYSTEM"
+                ? ("CANCELLED" as const)
+                : ("STUDENT_NO_SHOW" as const),
           }
         : s,
     ),

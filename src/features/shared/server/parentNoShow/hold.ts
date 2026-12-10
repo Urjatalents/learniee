@@ -69,12 +69,16 @@ export interface ReleasedHolds {
   counted: string[];
   /** Nobody-shows holds (Patch 6C): the class is cancelled, not counted. */
   cancelled: string[];
+  /** Teacher-leave holds (Patch 10): the class is excused, not counted, not forfeited. */
+  excused: string[];
 }
 
 /**
  * Ends every hold in a cycle. A held parent no-show counts as done; a held
  * nobody-shows class is cancelled (the parent is charged, the teacher isn't
- * paid). `settle` = true when nothing is left for the parent to confirm;
+ * paid); a class held for teacher leave (Patch 10) is excused (no strike, not
+ * counted, not forfeited — the cycle is over, so no make-up is possible).
+ * `settle` = true when nothing is left for the parent to confirm;
  * otherwise the normal 48-hour window starts now. Returns the sessions released.
  */
 export async function countHeldSessions(
@@ -85,10 +89,15 @@ export async function countHeldSessions(
 ): Promise<ReleasedHolds> {
   const held = await tx.classSession.findMany({
     where: { cycleId, status: ClassSessionStatus.PENDING_RESCHEDULE },
-    select: { id: true, status: true, cancelledByRole: true },
+    select: { id: true, status: true, cancelledByRole: true, heldForLeaveAt: true },
   });
-  const cancelled = held.filter((s) => isNobodyShowsHold(s)).map((s) => s.id);
-  const counted = held.filter((s) => !isNobodyShowsHold(s)).map((s) => s.id);
+  const excused = held.filter((s) => s.heldForLeaveAt !== null).map((s) => s.id);
+  const cancelled = held
+    .filter((s) => s.heldForLeaveAt === null && isNobodyShowsHold(s))
+    .map((s) => s.id);
+  const counted = held
+    .filter((s) => s.heldForLeaveAt === null && !isNobodyShowsHold(s))
+    .map((s) => s.id);
 
   const settled = settle ? { confirmation: OutcomeConfirmation.ADMIN_DECIDED, settledAt: now } : {};
 
@@ -118,7 +127,23 @@ export async function countHeldSessions(
     });
   }
 
-  return { counted, cancelled };
+  if (excused.length > 0) {
+    // Excused classes are always written already settled (nothing to confirm).
+    await tx.classSession.updateMany({
+      where: { id: { in: excused }, status: ClassSessionStatus.PENDING_RESCHEDULE },
+      data: {
+        status: ClassSessionStatus.EXCUSED,
+        cancelledAt: now,
+        cancelledByRole: "SYSTEM",
+        followUpAppliedAt: now,
+        settledAt: now,
+        cancelReason:
+          "Teacher on approved leave, and no new date was picked before the cycle ended.",
+      },
+    });
+  }
+
+  return { counted, cancelled, excused };
 }
 
 /** Runs inside the follow-up transaction, under the cycle lock. */

@@ -1,4 +1,5 @@
 import { closeDueCycles, releaseDueCyclePayouts } from "@/features/shared/server/cycleClose.service";
+import { lapseDueLeaveHolds, sendLeaveHoldReminders } from "@/features/shared/server/leaveHold/hold";
 import { lapseDueHeldClasses } from "@/features/shared/server/parentNoShow/nobodyShows";
 import { expireStaleRescheduleRequests } from "@/features/shared/server/rescheduleRequest/close";
 import { reapplyApprovedLeaves } from "@/features/shared/server/leaveShift.service";
@@ -60,6 +61,13 @@ export async function resolveEndedSessionsForEnrollments(
     console.error("Read-time held-class lapse failed:", err);
   }
 
+  // Patch 10: a class held for teacher leave with no new date by day 45 is excused.
+  try {
+    await lapseDueLeaveHolds(now, { enrollmentIds });
+  } catch (err) {
+    console.error("Read-time leave-hold lapse failed:", err);
+  }
+
   // Part 2A: anything already past the parent's 48 hours with no
   // action is accepted (the "read" trigger of the confirmation rule).
   await acceptExpiredConfirmationsQuietly(now, { enrollmentIds });
@@ -80,6 +88,10 @@ export interface SessionSweepResult {
   rescheduleRequestsExpired: number;
   /** Patch 6C: held "nobody joined" classes cancelled because no new date was picked in time. */
   heldClassesCancelled: number;
+  /** Patch 10: classes held for teacher leave that were excused (no new date by day 45). */
+  leaveHoldsExcused: number;
+  /** Patch 10: reminders sent for classes still waiting for a new date after teacher leave. */
+  leaveHoldReminders: number;
   /** Part 1C: cycles closed by this run. */
   cyclesClosed: number;
   /** Part 2A: sessions accepted because the parent's 48 hours passed with no action. */
@@ -153,6 +165,8 @@ export async function runSessionSweep(now: Date = new Date()): Promise<SessionSw
   let leaveSessionsShifted = 0;
   let rescheduleRequestsExpired = 0;
   let heldClassesCancelled = 0;
+  let leaveHoldsExcused = 0;
+  let leaveHoldReminders = 0;
   let cyclesClosed = 0;
   let confirmationsAccepted = 0;
   let payoutsReleased = 0;
@@ -193,6 +207,21 @@ export async function runSessionSweep(now: Date = new Date()): Promise<SessionSw
     console.error("Sweep held-class lapse failed:", err);
   }
 
+  // Patch 10: reminders for classes still waiting for a new date after teacher
+  // leave, then the ones whose day 45 passed are excused — both before the
+  // cycle-close step looks at them.
+  try {
+    leaveHoldReminders = await sendLeaveHoldReminders(now);
+  } catch (err) {
+    console.error("Sweep leave-hold reminders failed:", err);
+  }
+
+  try {
+    leaveHoldsExcused = await lapseDueLeaveHolds(now);
+  } catch (err) {
+    console.error("Sweep leave-hold lapse failed:", err);
+  }
+
   try {
     const closing = await closeDueCycles(now);
     cyclesClosed = closing.closed;
@@ -220,6 +249,8 @@ export async function runSessionSweep(now: Date = new Date()): Promise<SessionSw
     leaveSessionsShifted,
     rescheduleRequestsExpired,
     heldClassesCancelled,
+    leaveHoldsExcused,
+    leaveHoldReminders,
     cyclesClosed,
     confirmationsAccepted,
     payoutsReleased,

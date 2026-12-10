@@ -94,6 +94,21 @@ export function describeSession(
       };
 
     case "PENDING_RESCHEDULE":
+      // Patch 10: held because of the teacher's approved leave.
+      if (state.heldForLeave) {
+        const lastDay = state.cycleDeadline ?? "the end of this cycle's 45 days";
+
+        return {
+          tone: "warn",
+          title: isTeacher ? "Your leave: waiting for the parent's new date" : "Teacher leave: pick a new date",
+          body: isTeacher
+            ? "This class fell inside your approved leave. The parent will pick a new date at the same time of day. No strike is recorded, and it counts once it is held on the new date."
+            : `The teacher is on approved leave, so this class needs a new date. Pick any free date at the same time of day${
+                state.scheduledTime ? ` (${state.scheduledTime})` : ""
+              }, on or before ${lastDay}. If you don't, it is excused (not held against you) and we look for a make-up after the leave.`,
+        };
+      }
+
       // Patch 6C: a held "nobody joined" class (kept the system cancel marker).
       if (state.cancelledByRole === "SYSTEM") {
         return {

@@ -11,9 +11,10 @@ export interface AdminLeaveClass {
   /** Where the class was (for ALREADY_MOVED, its time before the reschedule). */
   originalDate: string;
   originalStartsAt: string | null;
-  /** MOVES: would get a new slot. NO_SLOT: would be excused. TOO_SOON: can't be moved.
+  /** MOVES: would get a new slot. PICK_DATE: waits for the parent's new date (hand-picked
+   *  dates). NO_SLOT: would be excused. TOO_SOON: can't be moved.
    *  ALREADY_MOVED: was rescheduled out of these dates earlier. */
-  outcome: "MOVES" | "NO_SLOT" | "TOO_SOON" | "ALREADY_MOVED";
+  outcome: "MOVES" | "PICK_DATE" | "NO_SLOT" | "TOO_SOON" | "ALREADY_MOVED";
   newStartsAt: string | null;
   /** Whether the new date is inside the cycle's 45 days. Null when there is no new date. */
   fitsInWindow: boolean | null;
@@ -33,9 +34,13 @@ export interface AdminLeaveRequest {
   createdAt: string;
   /** Leave starts in under 24 hours from when it was submitted. */
   isEmergency: boolean;
+  /** Patch 10: approved leave — classes still waiting for the parent to pick a new date. */
+  waitingForParents: number;
   /** Pending only: what approving would do. Null if it could not be worked out. */
   impact: {
     moving: number;
+    /** Patch 10: hand-picked-dates classes that would wait for the parent's new date. */
+    holding: number;
     excused: number;
     tooSoon: number;
     /** Null if the class list could not be loaded. */

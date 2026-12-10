@@ -8,6 +8,7 @@ function when(startsAt: string | null, date: string) {
 }
 
 function newDateText(item: AdminLeaveClass) {
+  if (item.outcome === "PICK_DATE") return "Pending: parent picks a new date (same time)";
   if (item.outcome === "NO_SLOT") return "No free slot (will be excused)";
   if (item.outcome === "TOO_SOON") return "Can't be moved (starts in under 4 hours)";
 

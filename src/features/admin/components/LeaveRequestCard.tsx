@@ -44,6 +44,12 @@ function ImpactText({ impact }: { impact: NonNullable<AdminLeaveRequest["impact"
   return (
     <>
       {plural(impact.moving, "class", "classes")} will move to {impact.moving === 1 ? "a new slot" : "new slots"}
+      {impact.holding > 0 && (
+        <>
+          ; <b>{impact.holding}</b> will stay pending until the parent picks a new date (same time of day,
+          within 45 days)
+        </>
+      )}
       {impact.excused > 0 && (
         <>
           ; <b>{impact.excused}</b> will be excused (no free slot in the 45-day window, a make-up is
@@ -92,6 +98,11 @@ export default function LeaveRequestCard({
         <>
           {waitingTag}
           {request.isEmergency && <span className={adminTag("red")}>Emergency</span>}
+          {request.waitingForParents > 0 && (
+            <span className={adminTag("amber")}>
+              {request.waitingForParents} waiting for parent
+            </span>
+          )}
           <span className={adminTag(status.color)}>{status.label}</span>
         </>
       }
@@ -161,6 +172,15 @@ export default function LeaveRequestCard({
               can&apos;t fit inside the 45-day window.
             </>
           )}
+        </AdminGoldNote>
+      )}
+
+      {request.waitingForParents > 0 && (
+        <AdminGoldNote title="Waiting for parents">
+          {plural(request.waitingForParents, "class", "classes")} of this leave{" "}
+          {request.waitingForParents === 1 ? "is" : "are"} pending until the parent picks a new date
+          (same time of day, within 45 days). Parents are reminded; a class nobody picks a date for is
+          excused and a make-up is looked for after the leave.
         </AdminGoldNote>
       )}
 

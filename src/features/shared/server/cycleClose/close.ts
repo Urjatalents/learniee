@@ -15,7 +15,7 @@ import {
     EnrollmentStatus
 } from "@prisma/client";
 import "server-only";
-import { notifyHeldClassCancelled, notifyHeldClassCounted, notifyWalletCredited } from "@/features/shared/server/notificationTriggers.service";
+import { notifyHeldClassCancelled, notifyHeldClassCounted, notifyLeaveHoldExcused, notifyWalletCredited } from "@/features/shared/server/notificationTriggers.service";
 import { releaseClosedCyclePayout } from './release';
 import { syncTeacherFaultCredit } from './teacherFaultCredit';
 
@@ -111,6 +111,7 @@ export async function closeCycleIfDue(
           cancelledByRole: true,
           followUpAppliedAt: true,
           endsAt: true,
+          heldForLeaveAt: true,
           makeup: { select: { id: true } },
         },
       });
@@ -212,6 +213,11 @@ export async function closeCycleIfDue(
 
     for (const sessionId of done.released.cancelled) {
       await notifyHeldClassCancelled(sessionId);
+    }
+
+    // Patch 10: classes held for teacher leave that the cycle ended on.
+    for (const sessionId of done.released.excused) {
+      await notifyLeaveHoldExcused(sessionId);
     }
 
     // Part 2B: does the Enrollment continue (a next cycle already

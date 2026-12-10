@@ -1,6 +1,7 @@
 import { logActivity } from "@/features/shared/server/activityLog.service";
 import { lockCycle } from "@/features/shared/server/cycleSlots.service";
 import { notifyNewDatePicked } from "@/features/shared/server/notificationTriggers.service";
+import { lapseHeldLeaveClass } from "@/features/shared/server/leaveHold/hold";
 import { lapseHeldClass } from "@/features/shared/server/parentNoShow/nobodyShows";
 import {
     assertNotOnTeacherLeave,
@@ -24,7 +25,9 @@ import "server-only";
 
 /**
  * Patch 6B/6C — the parent picks the new date of a held class (a missed class,
- * or an Individual class nobody joined). No teacher
+ * or an Individual class nobody joined). Patch 10: or a class held because of
+ * teacher leave — then the time of day stays the same as the class had (the
+ * `time` sent is ignored) and any free date up to day 45 will do. No teacher
  * approval: only time the teacher is free is accepted, at least
  * `cancelNoticeHours` ahead and on or before the cycle's last day. The same
  * session row moves and goes back to SCHEDULED with a clean slate.
@@ -65,8 +68,19 @@ export async function pickNewDate(input: {
     );
   }
 
+  // Patch 10: held for teacher leave. Past day 45 it is excused instead of moved.
+  const forLeave = session.heldForLeaveAt !== null;
+
+  if (forLeave && (await lapseHeldLeaveClass(session.id, now))) {
+    throw new RescheduleRequestError(
+      "The time to pick a new date has passed, so this class was excused.",
+      409,
+    );
+  }
+
   const date = parseDateKey(input.date.trim().slice(0, 10));
-  const time = assertValidTime(input.time);
+  // Patch 10: a leave-held class keeps its time of day.
+  const time = assertValidTime(forLeave ? (session.scheduledTime ?? "") : input.time);
 
   if (!date || !time) {
     throw new RescheduleRequestError("Pick a new date and time.");
@@ -149,7 +163,13 @@ export async function pickNewDate(input: {
             cancelledAt: null,
             cancelledByRole: null,
             cancelReason: null,
-            newDatePickedAt: now,
+            // (Not for a leave hold: that wasn't a no-show, so a later no-show
+            // on the new date is still offered a new date.)
+            ...(forLeave ? {} : { newDatePickedAt: now }),
+            // Patch 10: no longer held for leave.
+            heldForLeaveAt: null,
+            heldForLeaveId: null,
+            leaveHoldReminderTier: 0,
             // A fresh Meet room for the new time.
             meetSpaceName: null,
             meetingUri: null,
@@ -185,7 +205,9 @@ export async function pickNewDate(input: {
     action: "SESSION_NEW_DATE_PICKED",
     actorRole: "PARENT",
     actorId: input.parentId,
-    description: "Parent picked a new date for a missed class.",
+    description: forLeave
+      ? "Parent picked a new date for a class held for teacher leave."
+      : "Parent picked a new date for a missed class.",
     metadata: {
       sessionId: session.id,
       enrollmentId: session.enrollmentId,
@@ -194,5 +216,5 @@ export async function pickNewDate(input: {
     },
   });
 
-  await notifyNewDatePicked(session.id);
+  await notifyNewDatePicked(session.id, { forLeave });
 }

@@ -57,6 +57,7 @@ export function toState(session: FlowSession, role: SessionActorRole, now: Date)
       overlapPercent: null,
       cycleDeadline: null,
       pickBy: null,
+      heldForLeave: false,
       otherPartyName,
       courseTitle,
       summary: null,
@@ -112,6 +113,7 @@ export function toState(session: FlowSession, role: SessionActorRole, now: Date)
     overlapPercent: overlapPercent(times, session.overlapSeconds),
     // Patch 6C: filled in by `toStateWithGroup` for a held "nobody joined" class.
     pickBy: null,
+    heldForLeave: session.heldForLeaveAt !== null,
     cycleDeadline: session.cycle
       ? toDateKey(
           session.makeupFor?.status === ClassSessionStatus.EXCUSED

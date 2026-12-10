@@ -16,18 +16,33 @@ interface Props {
 const INPUT =
   "mt-1 w-full text-sm border border-gray-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-brand/30";
 
-/** Patch 6B/6C: the parent picks a new date for a class held after a no-show or an empty class. */
+/**
+ * Patch 6B/6C: the parent picks a new date for a class held after a no-show or an empty class.
+ * Patch 10: also for a class held for the teacher's leave — then only the date is
+ * chosen; the time of day stays the same as the class had.
+ */
 export default function PickNewDate({ state, busy, act }: Props) {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const free = useRescheduleFreeTimes("parent", state.id, date);
-  const chosenTime = free.hasWindows && !free.times.includes(time) ? "" : time;
+  const forLeave = state.heldForLeave && Boolean(state.scheduledTime);
+  const fixedTime = forLeave ? (state.scheduledTime ?? "") : "";
+  // Leave hold: the time is fixed. It must be one the teacher is free at on that date.
+  const fixedTimeFree =
+    !forLeave || !date || free.loading || !free.hasWindows || free.times.includes(fixedTime);
+  const picked = forLeave ? fixedTime : time;
+  const chosenTime = free.hasWindows && !free.times.includes(picked) ? "" : picked;
   const lastDate = free.lastDate ?? state.cycleDeadline;
   const beyondLimit = Boolean(lastDate && date > lastDate);
 
   return (
     <div className="mt-6 text-left border-t border-violet-100 pt-5">
       <p className="text-sm font-bold text-gray-800">Pick a new date</p>
+      {forLeave && (
+        <p className="text-xs text-gray-500 mt-1">
+          Same time of day as before: {formatClockTime(fixedTime)}.
+        </p>
+      )}
       {lastDate && (
         <p className="text-xs text-gray-500 mt-1">Last allowed day: {lastDate}.</p>
       )}
@@ -45,6 +60,14 @@ export default function PickNewDate({ state, busy, act }: Props) {
           />
         </label>
 
+        {forLeave ? (
+          <div className="text-xs font-semibold text-gray-600">
+            Time
+            <p className="mt-1 w-full text-sm border border-gray-100 rounded-xl px-3 py-2 bg-gray-50 text-gray-700">
+              {formatClockTime(fixedTime)}
+            </p>
+          </div>
+        ) : (
         <label className="text-xs font-semibold text-gray-600">
           Time
           {free.hasWindows ? (
@@ -73,11 +96,17 @@ export default function PickNewDate({ state, busy, act }: Props) {
             <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={INPUT} />
           )}
         </label>
+        )}
       </div>
 
       {beyondLimit && (
         <p role="alert" className="mt-2 text-xs text-red-600">
           {free.limitMessage || "That date is past the last allowed day."}
+        </p>
+      )}
+      {!fixedTimeFree && !beyondLimit && (
+        <p role="alert" className="mt-2 text-xs text-red-600">
+          The teacher isn&apos;t free at {formatClockTime(fixedTime)} on this date. Pick another date.
         </p>
       )}
       {free.error && (
@@ -88,7 +117,7 @@ export default function PickNewDate({ state, busy, act }: Props) {
 
       <button
         type="button"
-        disabled={busy || !date || !chosenTime || beyondLimit}
+        disabled={busy || !date || !chosenTime || beyondLimit || !fixedTimeFree}
         onClick={() => act("new-date", { date, time: chosenTime })}
         className="mt-3 text-sm font-bold text-white bg-brand hover:bg-brand-dark disabled:opacity-50 px-4 py-2.5 rounded-full transition-colors"
       >

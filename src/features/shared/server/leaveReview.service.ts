@@ -26,7 +26,7 @@ export interface LeaveReviewClass {
   studentName: string;
   originalDate: Date;
   originalStartsAt: Date | null;
-  outcome: "MOVES" | "NO_SLOT" | "TOO_SOON" | "ALREADY_MOVED";
+  outcome: "MOVES" | "PICK_DATE" | "NO_SLOT" | "TOO_SOON" | "ALREADY_MOVED";
   newStartsAt: Date | null;
   fitsInWindow: boolean | null;
   windowEndDate: Date | null;
@@ -104,9 +104,11 @@ export async function listLeaveReviewClasses(
       ...info,
       originalDate: row.scheduledDate,
       originalStartsAt: shift.from,
-      outcome: shift.to ? "MOVES" : "NO_SLOT",
+      // Patch 10: a hand-picked-dates class waits for the parent's new date
+      // (a free time was found inside the 45 days, so it fits).
+      outcome: shift.held ? "PICK_DATE" : shift.to ? "MOVES" : "NO_SLOT",
       newStartsAt: shift.to,
-      fitsInWindow: shift.to ? fits(shift.to) : false,
+      fitsInWindow: shift.held ? true : shift.to ? fits(shift.to) : false,
       alreadyRescheduled: row.rescheduleRequests.length > 0 || row.newDatePickedAt !== null,
     });
   }

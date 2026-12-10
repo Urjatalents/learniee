@@ -58,6 +58,12 @@ export interface SessionFlowState {
    * there is no next class (then `cycleDeadline` is the limit).
    */
   pickBy: string | null;
+  /**
+   * Patch 10: a held class that is waiting because of the teacher's approved
+   * leave. The parent picks a new date at the SAME time of day (`scheduledTime`),
+   * on or before `cycleDeadline`.
+   */
+  heldForLeave: boolean;
   /** The student's name for a teacher, the teacher's name for a parent. */
   otherPartyName: string;
   courseTitle: string | null;

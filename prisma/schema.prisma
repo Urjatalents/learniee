@@ -1169,6 +1169,13 @@ model ClassSession {
   /// Patch 6C: when the parent picked a new date for this held class (a held
   /// class is only offered once, so a second no-show on the new date just cancels).
   newDatePickedAt    DateTime?
+  /// Patch 10: set while approved teacher leave holds this class (PENDING_RESCHEDULE)
+  /// for the parent to pick a new date at the same time of day, within 45 days.
+  heldForLeaveAt     DateTime?
+  /// Patch 10: the leave request that held it (plain id, no relation — read for the Admin flag).
+  heldForLeaveId     String?
+  /// Patch 10: highest reminder tier already sent to the parent for this hold (0 = none).
+  leaveHoldReminderTier Int              @default(0)
   cycle              EnrollmentCycle?    @relation(fields: [cycleId], references: [id], onDelete: Cascade)
   enrollment         Enrollment          @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
   parent             ParentProfile       @relation(fields: [parentId], references: [id], onDelete: Cascade)
@@ -1189,6 +1196,7 @@ model ClassSession {
   @@index([meetOrganizerEmail, meetOrganizerAssignedAt])
   @@index([cycleId, settledAt])
   @@index([confirmation])
+  @@index([status, heldForLeaveAt])
 }
 
 /// One billing cycle of a (non-legacy) Enrollment — Part 1A, Sep 20,
