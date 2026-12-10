@@ -133,7 +133,7 @@ export async function applyNobodyShows(
     limit !== null &&
     compareDates(todayInPlatformTz(now), limit.deadline) <= 0 &&
     // The next class has to be still ahead, or there is nothing to be asked "before".
-    (next === null || next.startsAt.getTime() > now.getTime());
+    (next === null || next.startsAt === null || next.startsAt.getTime() > now.getTime());
 
   if (canHold && (await holdSessionForNewDate(tx, session.id, session.status))) return "HELD";
 
