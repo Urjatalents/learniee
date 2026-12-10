@@ -52,3 +52,7 @@ forged-exposed.txt
 
 # diagnostics output (scripts/diagnose)
 diagnostics/
+
+# e2e (Playwright)
+/e2e/test-results
+/e2e/playwright-report
