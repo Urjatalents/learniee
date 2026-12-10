@@ -29,6 +29,8 @@ export interface SessionFollowUpNotice {
   /** True when a make-up was wanted but no slot fits inside the 45-day window. */
   makeupWanted: boolean;
   strikeRecorded: boolean;
+  /** Patch 12: strikes in this cycle reached the repeat-strike threshold. */
+  repeatStrike?: { kind: "TEACHER" | "PARENT"; count: number } | null;
   /** Patch 6B: student no-show only. */
   parentNoShow?: ParentNoShowResult | null;
   /** Patch 6C: "nobody joined" on an Individual class. */
@@ -99,6 +101,16 @@ export function notifySessionFollowUp(notice: SessionFollowUpNotice) {
         : "";
 
     if (notice.outcome === "STUDENT_NO_SHOW") {
+      if (notice.repeatStrike?.kind === "PARENT") {
+        await notifyRepeatStrike(notice.repeatStrike, {
+          teacherId: session.teacherId,
+          parentId: session.parentId,
+          teacherName,
+          studentName,
+          courseTitle,
+        });
+      }
+
       if (notice.parentNoShow === "HELD") {
         await createNotification({
           recipientId: session.parentId,
@@ -247,16 +259,74 @@ export function notifySessionFollowUp(notice: SessionFollowUpNotice) {
       });
     }
 
-    if (notice.outcome === "TEACHER_NO_SHOW") {
+    // Patch 12: one Admin alert per recorded strike (a group class has one
+    // strike, so one alert, not one per student).
+    if (notice.outcome === "TEACHER_NO_SHOW" && notice.strikeRecorded) {
       await notifyAllAdmins({
         type: T.SESSION_TEACHER_NO_SHOW,
         title: "Teacher no-show",
         message: `${teacherName} did not join the ${classWhen} class for "${courseTitle}" (${studentName}). A strike was recorded.`,
-        link: "/admin/teacher-directory",
+        link: "/admin/teacher-strikes",
+      });
+    }
+
+    if (notice.repeatStrike?.kind === "TEACHER") {
+      await notifyRepeatStrike(notice.repeatStrike, {
+        teacherId: session.teacherId,
+        parentId: session.parentId,
+        teacherName,
+        studentName,
+        courseTitle,
       });
     }
   });
 }
+/**
+ * Patch 12: repeat-strike rule. Admin gets an alert; the teacher / parent
+ * gets a warning. Nothing is suspended automatically — Admin decides.
+ */
+async function notifyRepeatStrike(
+  hit: { kind: "TEACHER" | "PARENT"; count: number },
+  who: {
+    teacherId: string;
+    parentId: string;
+    teacherName: string;
+    studentName: string;
+    courseTitle: string;
+  },
+) {
+  const isTeacher = hit.kind === "TEACHER";
+
+  await notifyAllAdmins({
+    type: isTeacher ? T.TEACHER_STRIKE_RECORDED : T.PARENT_STRIKE_RECORDED,
+    title: isTeacher ? "Repeat teacher strikes" : "Repeat parent strikes",
+    message: isTeacher
+      ? `${who.teacherName} now has ${hit.count} strikes in one cycle of "${who.courseTitle}" (${who.studentName}). Please review.`
+      : `${who.studentName}'s parent has missed ${hit.count} classes in one cycle of "${who.courseTitle}" (teacher ${who.teacherName}). Please review.`,
+    link: isTeacher ? "/admin/teacher-strikes" : "/admin/parent-strikes",
+  });
+
+  if (isTeacher) {
+    await createNotification({
+      recipientId: who.teacherId,
+      recipientRole: R.TEACHER,
+      type: T.TEACHER_STRIKE_RECORDED,
+      title: "Repeat strikes: warning",
+      message: `You now have ${hit.count} strikes in one cycle of "${who.courseTitle}". Admin has been alerted and may review your account.`,
+      link: "/teacher/classes",
+    });
+  } else {
+    await createNotification({
+      recipientId: who.parentId,
+      recipientRole: R.PARENT,
+      type: T.PARENT_STRIKE_RECORDED,
+      title: "Repeat missed classes: warning",
+      message: `${who.studentName} has now missed ${hit.count} classes in one cycle of "${who.courseTitle}". Missed classes after the first count as done. Admin has been alerted.`,
+      link: "/parent/calendar",
+    });
+  }
+}
+
 /** Patch 6B: the parent picked a new date for a held class. Patch 10: or one held for teacher leave. */
 export function notifyNewDatePicked(sessionId: string, options: { forLeave?: boolean } = {}) {
   return safe("new date picked", async () => {

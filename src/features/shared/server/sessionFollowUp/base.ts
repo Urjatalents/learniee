@@ -40,6 +40,11 @@ import "server-only";
 /** Rolls the transaction back so the sweep retries the whole follow-up later. */
 export class FollowUpRetryLater extends Error {}
 export const COUNTED = COUNTED_SESSION_STATUSES as readonly string[];
+/** Patch 12: strikes in one cycle reached the repeat-strike threshold. */
+export interface RepeatStrikeHit {
+  kind: "TEACHER" | "PARENT";
+  count: number;
+}
 export interface AppliedFollowUp {
   plan: SessionFollowUpPlan;
   makeupStartsAt: Date | null;
@@ -50,6 +55,8 @@ export interface AppliedFollowUp {
   parentNoShow: ParentNoShowResult | null;
   /** Patch 6C: set for an Individual "nobody joined" class (HELD / CANCELLED), else NOT_APPLICABLE. */
   nobodyShows: NobodyShowsResult;
+  /** Patch 12: set only when this follow-up pushed a cycle to the repeat-strike threshold. */
+  repeatStrike: RepeatStrikeHit | null;
 }
 export type FollowUpSession = Prisma.ClassSessionGetPayload<{
   include: {

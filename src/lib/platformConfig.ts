@@ -57,6 +57,11 @@ export const SESSION_POLICY = {
   cancelNoticeHours: 4,
   /** Phase 1.4: most times one class can be moved by an approved reschedule. */
   maxReschedulesPerSession: 2,
+  /**
+   * Patch 12: strikes in ONE cycle at which the repeat-strike rule fires
+   * (Admin alert + warning to the teacher / parent). Waived strikes don't count.
+   */
+  repeatStrikeThreshold: 2,
   /** Patch 7: longest single teacher leave, counting both end days (7 = a week). */
   maxLeaveDays: 7,
   /** Phase 1.6: leave starting within this many hours of being submitted is flagged to Admin. */

@@ -26,8 +26,9 @@ import {
     TeacherStrikeReason,
 } from "@prisma/client";
 import "server-only";
-import { AppliedFollowUp, FollowUpRetryLater, FollowUpSession } from './base';
+import { AppliedFollowUp, FollowUpRetryLater, FollowUpSession, type RepeatStrikeHit } from './base';
 import { createMakeup } from './makeup';
+import { checkParentRepeatStrike, checkTeacherRepeatStrike } from './repeatStrike';
 
 export async function applySessionFollowUp(sessionId: string, now: Date): Promise<void> {
   const session = await prisma.classSession.findUnique({
@@ -103,6 +104,7 @@ export async function applySessionFollowUp(sessionId: string, now: Date): Promis
     makeupStartsAt: applied.makeupStartsAt,
     makeupWanted: applied.makeupWanted,
     strikeRecorded: applied.strikeRecorded,
+    repeatStrike: applied.repeatStrike,
     parentNoShow: applied.parentNoShow,
     nobodyShows: applied.nobodyShows,
     pickByAt: pickBy?.nextClassAt ?? null,
@@ -167,6 +169,26 @@ export async function applySessionFollowUp(sessionId: string, now: Date): Promis
           ? "Excused class: no make-up slot fits after the leave; it is dropped (not counted, not forfeited)."
           : "No make-up slot fits inside the cycle's 45-day window; the class stays uncounted.",
       metadata: { sessionId: session.id, enrollmentId: session.enrollmentId },
+    });
+  }
+
+  if (applied.repeatStrike) {
+    await logActivity({
+      action:
+        applied.repeatStrike.kind === "TEACHER"
+          ? "TEACHER_STRIKE_RECORDED"
+          : "PARENT_STRIKE_RECORDED",
+      actorRole: "SYSTEM",
+      description: `Repeat strikes: ${applied.repeatStrike.count} ${applied.repeatStrike.kind.toLowerCase()} strikes in one cycle. Admin alerted.`,
+      metadata: {
+        repeatStrike: true,
+        sessionId: session.id,
+        enrollmentId: session.enrollmentId,
+        cycleId: session.cycle.id,
+        teacherId: session.teacherId,
+        parentId: session.parentId,
+        count: applied.repeatStrike.count,
+      },
     });
   }
 
@@ -311,7 +333,17 @@ async function applyInTransaction(
       ? await applyParentNoShow(tx, session, now)
       : null;
 
+  // Patch 12: repeat-strike rule (teacher strike just written, or a parent miss).
+  let repeatStrike: RepeatStrikeHit | null = null;
+
+  if (strikeRecorded) {
+    repeatStrike = await checkTeacherRepeatStrike(tx, session.teacherId, cycle.id);
+  } else if (parentNoShow && parentNoShow !== "NOT_APPLICABLE") {
+    repeatStrike = await checkParentRepeatStrike(tx, cycle.id);
+  }
+
   return {
+    repeatStrike,
     parentNoShow,
     nobodyShows,
     plan,
