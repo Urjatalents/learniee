@@ -2,6 +2,7 @@ import {
     createNotification
 } from "@/features/shared/server/notification.service";
 import { prisma } from "@/lib/prisma";
+import { formatPlatformTime } from "@/lib/platformTime";
 import "server-only";
 import { R, T, displayName, loadEnrollmentContext, safe } from './shared';
 
@@ -124,12 +125,30 @@ export function notifyCycleRenewed(enrollmentId: string, cycleNumber: number) {
     const courseTitle = e.course.courseTitle || "your course";
     const studentName = displayName({ firstName: e.student.firstName, visibleName: e.student.visibleName });
 
+    // Patch 9: classes of this cycle that had to go past its last day because
+    // a class moved from the previous cycle already holds their date.
+    const cycle = await prisma.enrollmentCycle.findUnique({
+      where: { enrollmentId_cycleNumber: { enrollmentId, cycleNumber } },
+      select: { id: true, endDate: true },
+    });
+    const pushed = cycle
+      ? await prisma.classSession.findMany({
+          where: { cycleId: cycle.id, scheduledDate: { gt: cycle.endDate }, makeupForSessionId: null },
+          select: { startsAt: true },
+          orderBy: { startsAt: "asc" },
+        })
+      : [];
+    const pushedTimes = pushed.flatMap((s) => (s.startsAt ? [formatPlatformTime(s.startsAt, true)] : []));
+    const pushedNote = pushedTimes.length
+      ? ` Some dates are already used by classes moved from your last cycle, so these classes are at the end of this one: ${pushedTimes.join("; ")}.`
+      : "";
+
     await createNotification({
       recipientId: e.parentId,
       recipientRole: R.PARENT,
       type: T.CYCLE_RENEWED,
       title: "Renewal confirmed",
-      message: `Cycle ${cycleNumber} for ${studentName}'s "${courseTitle}" is booked and paid.`,
+      message: `Cycle ${cycleNumber} for ${studentName}'s "${courseTitle}" is booked and paid.${pushedNote}`,
       link: "/parent/enrollments",
     });
 

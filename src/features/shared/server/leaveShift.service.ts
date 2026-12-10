@@ -26,6 +26,7 @@ import {
 import { findNextFreeSlot, type FreeSlot } from "@/features/shared/utils/makeupSlots";
 import { DEFAULT_SESSION_LENGTH_MINUTES, SESSION_POLICY } from "@/lib/platformConfig";
 import { lockCycle, loadSlotContext } from "@/features/shared/server/cycleSlots.service";
+import { findEndOfPlanSlot } from "@/features/shared/server/endOfPlanSlot.service";
 import {
   notifySessionsMovedForLeave,
   type LeaveShiftNotice,
@@ -38,8 +39,11 @@ import { hasCancelNotice } from "@/features/shared/utils/sessionOutcome";
 /**
  * Teacher leave, Part 1C §2: when Admin approves a leave, the
  * teacher's not-yet-started cycle sessions that fall inside it are
- * moved to the next free slots inside each cycle's 45-day window, and
- * the parents are told. A session that has no free slot inside its
+ * moved inside each cycle's 45-day window, and the parents are told.
+ * Patch 9: on a weekly plan (repeating weekdays) a class moves to the
+ * END of the plan — same weekday and time, checked against the
+ * teacher's free time. A hand-picked-dates cycle still takes the next
+ * free slot. A session that has no free slot inside its
  * window is marked EXCUSED (Phase 2.1): no strike (the leave was
  * approved), not counted, not forfeited, and written already settled
  * so the parent's 48-hour window and the payout never wait on it. The
@@ -69,6 +73,8 @@ interface ShiftOutcome {
   kind: "MOVED" | "EXCUSED";
   from: Date;
   to: Date | null;
+  /** Patch 9: moved to the end of a weekly plan. */
+  toEnd?: boolean;
 }
 
 const PENDING_RESCHEDULE: RescheduleRequestStatus[] = [
@@ -150,7 +156,7 @@ export async function applyApprovedLeaveToSessions(
     };
 
     if (outcome.kind === "MOVED" && outcome.to) {
-      notice.moved.push({ from: outcome.from, to: outcome.to });
+      notice.moved.push({ from: outcome.from, to: outcome.to, toEnd: outcome.toEnd });
     } else {
       notice.excused.push(outcome.from);
     }
@@ -219,7 +225,15 @@ async function shiftOneSessionInTx(
       enrollment: {
         select: { scheduleTime: true, sessionLengthMinutes: true, isLegacy: true },
       },
-      cycle: { select: { startDate: true, status: true, extendedDeadline: true } },
+      cycle: {
+        select: {
+          startDate: true,
+          endDate: true,
+          customDates: true,
+          status: true,
+          extendedDeadline: true,
+        },
+      },
       makeupFor: { select: { status: true } },
     },
   });
@@ -270,11 +284,27 @@ async function shiftOneSessionInTx(
 
   let slot: FreeSlot | null = null;
 
-  if (
-    session.cycle.status === CycleStatus.OPEN &&
-    isValidTimeOfDay(time) &&
-    compareDates(earliest, deadline) <= 0
-  ) {
+  // Patch 9: no hand-picked dates = the classes repeat weekly.
+  const weeklyPlan = session.cycle.customDates.length === 0;
+  const canMove = session.cycle.status === CycleStatus.OPEN && isValidTimeOfDay(time);
+
+  if (canMove && weeklyPlan) {
+    const cycleEnd = dateToCalendarDate(session.cycle.endDate);
+
+    slot = await findEndOfPlanSlot(tx, {
+      enrollmentId: session.enrollmentId,
+      teacherId: session.teacherId,
+      studentId: session.studentId,
+      originalDate: currentDate,
+      time,
+      lengthMinutes,
+      after: compareDates(leaveEnd, cycleEnd) > 0 ? leaveEnd : cycleEnd,
+      deadline,
+      excludeSessionId: session.id,
+      extraLeave: { start: leaveStart, end: leaveEnd },
+      now,
+    });
+  } else if (canMove && compareDates(earliest, deadline) <= 0) {
     const context = await loadSlotContext(tx, {
       enrollmentId: session.enrollmentId,
       teacherId: session.teacherId,
@@ -327,6 +357,7 @@ async function shiftOneSessionInTx(
       kind: "MOVED" as const,
       from: session.startsAt,
       to: slot.startsAt,
+      toEnd: weeklyPlan,
     };
   }
 

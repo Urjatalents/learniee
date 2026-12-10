@@ -324,7 +324,8 @@ export function notifyHeldClassCancelled(sessionId: string) {
 
 export interface LeaveShiftNotice {
   enrollmentId: string;
-  moved: { from: Date; to: Date }[];
+  /** `toEnd`: moved to the end of a weekly plan (Patch 9). */
+  moved: { from: Date; to: Date; toEnd?: boolean }[];
   /** Classes that could not be moved inside the 45-day window and were excused. */
   excused: Date[];
 }
@@ -339,18 +340,20 @@ export function notifySessionsMovedForLeave(notice: LeaveShiftNotice) {
     const parts: string[] = [];
 
     if (notice.moved.length > 0) {
+      // Patch 9: every change is listed, none summarised as "and more".
       const shown = notice.moved
-        .slice(0, 3)
         .map((m) => `${formatPlatformTime(m.from, true)} to ${formatPlatformTime(m.to, true)}`)
         .join("; ");
-      const more = notice.moved.length > 3 ? ` and ${notice.moved.length - 3} more` : "";
 
-      parts.push(`Moved: ${shown}${more}.`);
+      parts.push(`Moved: ${shown}.`);
+
+      if (notice.moved.some((m) => m.toEnd)) {
+        parts.push("Classes on your weekly schedule move to the end of it, on the same day and time.");
+      }
     }
 
     if (notice.excused.length > 0) {
       const shown = notice.excused
-        .slice(0, 3)
         .map((d) => formatPlatformTime(d, true))
         .join("; ");
 

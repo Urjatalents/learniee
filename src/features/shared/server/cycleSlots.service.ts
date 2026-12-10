@@ -48,6 +48,13 @@ export interface LoadSlotContextInput {
   to: CalendarDate;
   /** A session being moved — it must not block its own new slot. */
   excludeSessionId?: string;
+  /** Patch 9: also require the slot to be inside the teacher's weekly availability. */
+  checkWindows?: boolean;
+  /**
+   * Patch 9: "HH:mm" of the class being placed. For a group course, the other
+   * members' sessions at this same time are the same class, not a clash.
+   */
+  groupClassTime?: string;
 }
 
 export async function loadSlotContext(
@@ -80,6 +87,12 @@ export async function loadSlotContext(
     select: { startDate: true, endDate: true },
   });
 
+  const enrollment = await tx.enrollment.findUnique({
+    where: { id: input.enrollmentId },
+    select: { courseId: true, course: { select: { type: true } } },
+  });
+  const group = isGroupType(enrollment?.course.type);
+
   // Other classes of this teacher or this student that could clash.
   const busyRows = await tx.classSession.findMany({
     where: {
@@ -89,19 +102,18 @@ export async function loadSlotContext(
       endsAt: { gt: platformWallClockToUtc(input.from, "00:00") },
       ...excludeId,
     },
-    select: { startsAt: true, endsAt: true },
+    select: {
+      startsAt: true,
+      endsAt: true,
+      scheduledTime: true,
+      enrollment: { select: { courseId: true } },
+    },
   });
 
   // Patch 5: a lost class is never placed on another student's time. The
   // teacher's weekly time held by other bookings and live groups (this
   // enrollment's own slot, or its own group's slot, left out) and their
   // confirmed demos count as busy, exactly as in free-time (Patch 1).
-  const enrollment = await tx.enrollment.findUnique({
-    where: { id: input.enrollmentId },
-    select: { courseId: true, course: { select: { type: true } } },
-  });
-  const group = isGroupType(enrollment?.course.type);
-
   const [heldBlocks, demoRows] = await Promise.all([
     loadHeldWeeklyBlocks(tx, input.teacherId, {
       excludeEnrollmentId: group ? undefined : input.enrollmentId,
@@ -131,7 +143,21 @@ export async function loadSlotContext(
       : [],
   );
 
+  const windows = input.checkWindows
+    ? await tx.teacherAvailability.findMany({
+        where: { teacherId: input.teacherId },
+        select: { dayOfWeek: true, startTime: true, endTime: true },
+      })
+    : undefined;
+
+  const sameGroupClass = (row: (typeof busyRows)[number]) =>
+    group &&
+    input.groupClassTime !== undefined &&
+    row.scheduledTime === input.groupClassTime &&
+    row.enrollment.courseId === enrollment?.courseId;
+
   return {
+    windows,
     heldBlocks,
     occupiedDateKeys: new Set(
       sameEnrollment.map((row) => toDateKey(dateToCalendarDate(row.scheduledDate))),
@@ -142,7 +168,9 @@ export async function loadSlotContext(
     })),
     busy: [
       ...busyRows.flatMap((row) =>
-        row.startsAt && row.endsAt ? [{ startsAt: row.startsAt, endsAt: row.endsAt }] : [],
+        row.startsAt && row.endsAt && !sameGroupClass(row)
+          ? [{ startsAt: row.startsAt, endsAt: row.endsAt }]
+          : [],
       ),
       ...demoBusy,
     ],

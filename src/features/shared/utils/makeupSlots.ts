@@ -1,3 +1,4 @@
+import { fitsAvailability, type AvailabilitySlot } from "@/features/shared/utils/availability";
 import { slotConflictDays } from "@/features/shared/utils/bookingHold";
 import type { WeeklyBusyBlock } from "@/features/shared/utils/freeTime";
 import { SESSION_POLICY } from "@/lib/platformConfig";
@@ -49,6 +50,11 @@ export interface SlotContext {
    * and tests that don't care keep working.
    */
   heldBlocks?: ReadonlyArray<WeeklyBusyBlock>;
+  /**
+   * Patch 9: the teacher's weekly availability. When non-empty, a slot must
+   * fit completely inside a window. Left out (or empty) = not checked.
+   */
+  windows?: ReadonlyArray<AvailabilitySlot>;
 }
 
 export interface FreeSlot {
@@ -89,6 +95,13 @@ export function findNextFreeSlot(input: FindSlotInput): FreeSlot | null {
     if (!daySet.has(weekdayOf(date))) continue;
     if (context.occupiedDateKeys.has(toDateKey(date))) continue;
     if (isOnLeave(date, context.leaves)) continue;
+
+    if (
+      context.windows?.length &&
+      !fitsAvailability([...context.windows], weekdayOf(date), time, lengthMinutes)
+    ) {
+      continue;
+    }
 
     if (
       context.heldBlocks &&

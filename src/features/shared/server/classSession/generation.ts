@@ -1,5 +1,10 @@
 import { isGroupType } from "@/features/courses/utils/groupClass";
-import { buildCyclePlan } from "@/features/shared/utils/cyclePlan";
+import { findEndOfPlanSlot } from "@/features/shared/server/endOfPlanSlot.service";
+import {
+    buildCyclePlan,
+    cycleDeadlineDate,
+    extendedDeadlineForLeave,
+} from "@/features/shared/utils/cyclePlan";
 import { DEFAULT_SESSION_LENGTH_MINUTES } from "@/lib/platformConfig";
 import {
     calendarDateToDate,
@@ -231,12 +236,65 @@ export async function createCycleSessions(
     };
   });
 
+  // Patch 9: a class moved to the end of the previous cycle may already sit
+  // on one of these dates (one class per enrollment per date). That class of
+  // THIS cycle moves to the end of this cycle instead of being dropped.
+  const taken = await tx.classSession.findMany({
+    where: { enrollmentId, scheduledDate: { in: rows.map((row) => row.scheduledDate) } },
+    select: { scheduledDate: true },
+  });
+  const takenTimes = new Set(taken.map((row) => row.scheduledDate.getTime()));
+
   const result = await tx.classSession.createMany({
-    data: rows,
+    data: rows.filter((row) => !takenTimes.has(row.scheduledDate.getTime())),
     skipDuplicates: true,
   });
 
-  return result.count;
+  let created = result.count;
+  const cycleStart = dateToCalendarDate(cycle.startDate);
+
+  for (const row of rows.filter((r) => takenTimes.has(r.scheduledDate.getTime()))) {
+    const search = {
+      enrollmentId: row.enrollmentId,
+      teacherId: row.teacherId,
+      studentId: row.studentId,
+      originalDate: dateToCalendarDate(row.scheduledDate),
+      time: enrollment.scheduleTime!,
+      lengthMinutes,
+      after: plan.endDate,
+      now: new Date(),
+    };
+
+    let slot = await findEndOfPlanSlot(tx, {
+      ...search,
+      deadline: cycleDeadlineDate(cycleStart),
+    });
+
+    // The class is paid for: look past day 45 rather than lose it.
+    slot ??= await findEndOfPlanSlot(tx, {
+      ...search,
+      deadline: extendedDeadlineForLeave(cycleStart, plan.endDate),
+    });
+
+    if (!slot) {
+      console.error(
+        `No free slot for session ${row.sessionNumber} of cycle ${cycle.id}; it was not created.`,
+      );
+      continue;
+    }
+
+    await tx.classSession.create({
+      data: {
+        ...row,
+        scheduledDate: calendarDateToDate(slot.date),
+        startsAt: slot.startsAt,
+        endsAt: slot.endsAt,
+      },
+    });
+    created += 1;
+  }
+
+  return created;
 }
 /** Every session for one enrollment, earliest first — the Teacher's per-enrollment sessions list. */
 export async function listSessionsForEnrollment(
