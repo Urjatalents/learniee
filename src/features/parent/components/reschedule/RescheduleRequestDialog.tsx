@@ -23,6 +23,14 @@ import {
 import type { RescheduleRequestRow } from "@/features/shared/types/rescheduleRequest";
 
 const MAX_OPTIONS = 12;
+
+/** "2026-01-24" -> "24 Jan". */
+function formatLastDay(key: string): string {
+  const [, m, d] = key.split("-").map(Number);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  return `${d} ${months[m - 1]}`;
+}
 const TEXTAREA =
   "min-h-24 w-full resize-y rounded-xl border border-pd-line2 bg-white p-3 text-sm text-pd-ink outline-none transition focus:border-pd-brand focus:ring-4 focus:ring-pd-b100 aria-invalid:border-pd-red";
 
@@ -81,10 +89,16 @@ export default function RescheduleRequestDialog({
   // Patch 5: only the times the teacher is free for the whole class.
   const free = useRescheduleFreeTimes("parent", sessionId, date);
   const chosenTime = free.hasWindows && !free.times.includes(time) ? "" : time;
+  // Patch 6A: day 45 is the last allowed day; later dates are blocked with a message.
+  const beyondLimit = Boolean(free.lastDate && date > free.lastDate);
 
   async function handleSend() {
     if (!sessionId) return;
 
+    if (beyondLimit) {
+      setFieldError(free.limitMessage || "That date is past the last allowed day.");
+      return;
+    }
     if (!date || !chosenTime) {
       setFieldError("Pick a new date and time.");
       return;
@@ -119,7 +133,7 @@ export default function RescheduleRequestDialog({
           <button
             type="button"
             onClick={handleSend}
-            disabled={submitting || loading || !sessionId}
+            disabled={submitting || loading || !sessionId || beyondLimit}
             className={PD_BTN_PRI}
           >
             {submitting ? "Sending…" : "Send request"}
@@ -168,9 +182,21 @@ export default function RescheduleRequestDialog({
               type="date"
               value={date}
               min={toIsoDate(now)}
+              max={free.lastDate ?? undefined}
+              aria-invalid={beyondLimit || undefined}
               onChange={(e) => setDate(e.target.value)}
               className={PD_INPUT}
             />
+            {free.lastDate && (
+              <span className="text-xs text-pd-ink3">
+                Last allowed day: {formatLastDay(free.lastDate)} (day 45 of this cycle).
+              </span>
+            )}
+            {beyondLimit && (
+              <span role="alert" className={PD_ERR}>
+                {free.limitMessage || "That date is past the last allowed day."}
+              </span>
+            )}
           </div>
           <div className="flex flex-col gap-2">
             <label htmlFor="rs-t" className={PD_LABEL}>

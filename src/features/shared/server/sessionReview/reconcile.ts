@@ -1,4 +1,6 @@
+import { syncTeacherFaultCredit } from "@/features/shared/server/cycleClose/teacherFaultCredit";
 import { lockCycle } from "@/features/shared/server/cycleSlots.service";
+import { notifyWalletCredited } from "@/features/shared/server/notificationTriggers.service";
 import { reconcileLedgerEntryForClosedCycle } from "@/features/shared/server/tuitionLedger.service";
 import { cycleTotals } from "@/features/shared/utils/cycleClose";
 import type { SessionStatusValue } from "@/features/shared/utils/sessionOutcome";
@@ -7,6 +9,11 @@ import {
     CycleStatus
 } from "@prisma/client";
 import "server-only";
+
+const NOTHING_DONE: {
+  warnings: string[];
+  credit: Awaited<ReturnType<typeof syncTeacherFaultCredit>>;
+} = { warnings: [], credit: null };
 
 /**
  * A decision changed how many sessions of an already-CLOSED cycle
@@ -20,7 +27,7 @@ import "server-only";
  * Returns warnings.
  */
 export async function reconcileClosedCycle(cycleId: string): Promise<string[]> {
-  return prisma.$transaction(
+  const { warnings, credit } = await prisma.$transaction(
     async (tx) => {
       await lockCycle(tx, cycleId);
 
@@ -42,7 +49,7 @@ export async function reconcileClosedCycle(cycleId: string): Promise<string[]> {
       });
 
       if (!cycle || cycle.status !== CycleStatus.CLOSED || cycle.enrollment.isLegacy) {
-        return [];
+        return NOTHING_DONE;
       }
 
       const sessions = await tx.classSession.findMany({
@@ -75,10 +82,16 @@ export async function reconcileClosedCycle(cycleId: string): Promise<string[]> {
         });
       }
 
+      // Patch 6A: an Admin decision can change which lost classes are the
+      // teacher's fault, so the parent's class credit is brought in line too
+      // (credits the difference, or takes back what is still in the Wallet).
+      const faultCredit = await syncTeacherFaultCredit(tx, cycleId);
+      const creditWarnings = faultCredit?.warning ? [faultCredit.warning] : [];
+
       // Payout not released yet — nothing more to do here; the
       // caller's follow-up `releaseClosedCyclePayout()` call will
       // pick up this corrected total once the cycle is fully settled.
-      if (!cycle.payoutReleasedAt) return [];
+      if (!cycle.payoutReleasedAt) return { warnings: creditWarnings, credit: faultCredit };
 
       const ledger = await reconcileLedgerEntryForClosedCycle(tx, {
         enrollment: cycle.enrollment,
@@ -91,7 +104,7 @@ export async function reconcileClosedCycle(cycleId: string): Promise<string[]> {
         countedSessions: counted,
       });
 
-      const warnings: string[] = [];
+      const warnings: string[] = [...creditWarnings];
 
       if (ledger === "LOCKED") {
         warnings.push(
@@ -99,8 +112,14 @@ export async function reconcileClosedCycle(cycleId: string): Promise<string[]> {
         );
       }
 
-      return warnings;
+      return { warnings, credit: faultCredit };
     },
     { timeout: 15_000 },
   );
+
+  if (credit && credit.change > 0) {
+    await notifyWalletCredited(credit.parentId, credit.change, credit.reason);
+  }
+
+  return warnings;
 }

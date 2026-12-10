@@ -50,6 +50,49 @@ export function cycleTotals(
   return { counted, forfeited: Math.max(0, payable - counted), excused };
 }
 
+/**
+ * Patch 6A: a session lost through the teacher's fault — a teacher no-show,
+ * or a class the teacher cancelled. (Leave-excused classes and "nobody
+ * joined" are nobody's fault, so they are not here.)
+ */
+export function isTeacherFaultSession(s: {
+  status: SessionStatusValue;
+  cancelledByRole: string | null;
+}): boolean {
+  return (
+    s.status === "TEACHER_NO_SHOW" || (s.status === "CANCELLED" && s.cancelledByRole === "TEACHER")
+  );
+}
+
+/**
+ * Patch 6A: how many classes the parent paid for that were lost through the
+ * teacher's fault and never replaced, so the parent is owed Wallet credit.
+ *
+ * A teacher-fault class is replaced when its make-up counted, was itself lost
+ * by the teacher (that one is then counted on its own), or was given up by the
+ * parent or student side (cancelled by the parent, excused). It is NOT replaced
+ * when no make-up fitted inside the window, or the make-up was never held
+ * (still scheduled / under review when the cycle closed). Never more than the
+ * cycle's forfeited count — a credit can't exceed what was actually lost.
+ */
+export function teacherFaultCreditCount(
+  sessions: {
+    status: SessionStatusValue;
+    cancelledByRole: string | null;
+    makeup: { status: SessionStatusValue; cancelledByRole: string | null } | null;
+  }[],
+  forfeited: number,
+): number {
+  const unreplaced = sessions.filter((s) => {
+    if (!isTeacherFaultSession(s)) return false;
+    if (!s.makeup) return true;
+
+    return s.makeup.status === "SCHEDULED" || s.makeup.status === "NEEDS_REVIEW";
+  }).length;
+
+  return Math.max(0, Math.min(unreplaced, forfeited));
+}
+
 export type CycleCloseDecision =
   | { close: false }
   | {

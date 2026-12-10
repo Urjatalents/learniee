@@ -14,7 +14,9 @@ import {
     EnrollmentStatus
 } from "@prisma/client";
 import "server-only";
+import { notifyWalletCredited } from "@/features/shared/server/notificationTriggers.service";
 import { releaseClosedCyclePayout } from './release';
+import { syncTeacherFaultCredit } from './teacherFaultCredit';
 
 /**
  * Cycle close (Part 1C §4 and §5, adjusted by Part 2B §1). A
@@ -145,7 +147,12 @@ export async function closeCycleIfDue(
 
       if (claimed.count === 0) return null;
 
+      // Patch 6A: classes the teacher lost that no make-up replaced are
+      // credited to the parent's Wallet in the same transaction as the close.
+      const faultCredit = await syncTeacherFaultCredit(tx, cycleId);
+
       return {
+        faultCredit,
         enrollmentId: cycle.enrollment.id,
         cycleNumber: cycle.cycleNumber,
         reason: decision.reason,
@@ -181,8 +188,17 @@ export async function closeCycleIfDue(
         countedSessions: done.countedSessions,
         forfeitedSessions: done.forfeitedSessions,
         excusedSessions: done.excusedSessions,
+        teacherFaultCredit: done.faultCredit?.change ?? 0,
       },
     });
+
+    if (done.faultCredit && done.faultCredit.change > 0) {
+      await notifyWalletCredited(
+        done.faultCredit.parentId,
+        done.faultCredit.change,
+        done.faultCredit.reason,
+      );
+    }
 
     // Part 2B: does the Enrollment continue (a next cycle already
     // exists — renewed in time) or is it done? Independent of

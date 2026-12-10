@@ -133,7 +133,7 @@ export async function assertCycleSlotAllowed(
 
   const cycle = await prisma.enrollmentCycle.findUnique({
     where: { id: session.cycleId },
-    select: { startDate: true, status: true, extendedDeadline: true },
+    select: { status: true },
   });
 
   // Part 1C: nothing can be scheduled or extended once a cycle has closed.
@@ -144,40 +144,67 @@ export async function assertCycleSlotAllowed(
     );
   }
 
-  if (cycle) {
-    const cycleStart = dateToCalendarDate(cycle.startDate);
+  const limit = await getRescheduleDeadline(session);
 
-    // Phase 2.2: the make-up of an excused class may sit past day 45,
-    // up to the cycle's extended deadline. Every other class stops at day 45.
-    let deadline = cycleDeadlineDate(cycleStart);
-    let extended = false;
-
-    if (cycle.extendedDeadline) {
-      const excusedMakeup = await prisma.classSession.findFirst({
-        where: { id: session.id, makeupFor: { status: ClassSessionStatus.EXCUSED } },
-        select: { id: true },
-      });
-
-      if (excusedMakeup) {
-        deadline = excusedMakeupDeadlineDate(cycleStart, dateToCalendarDate(cycle.extendedDeadline));
-        extended = true;
-      }
-    }
-
-    if (compareDates(proposedDate, deadline) > 0) {
-      throw new RescheduleRequestError(
-        `Classes can only be moved to a slot on or before ${formatDayMonth(
-          deadline,
-        )} — the end of this ${
-          extended
-            ? "make-up class's extended window"
-            : `cycle's ${SESSION_POLICY.completionWindowDays}-day window`
-        }.`,
-        409,
-      );
-    }
+  if (limit && compareDates(proposedDate, limit.deadline) > 0) {
+    throw new RescheduleRequestError(limitMessage(limit), 409);
   }
 }
+
+export interface RescheduleDeadline {
+  deadline: CalendarDate;
+  /** True for the make-up of an excused class (its window runs past day 45). */
+  extended: boolean;
+}
+
+/**
+ * Patch 6A: the last calendar day a cycle session may be moved to — day 45 of
+ * its cycle, or (make-up of a leave-excused class only) the cycle's extended
+ * deadline. Null when the session isn't part of a cycle.
+ */
+export async function getRescheduleDeadline(session: {
+  id: string;
+  cycleId: string | null;
+}): Promise<RescheduleDeadline | null> {
+  if (!session.cycleId) return null;
+
+  const cycle = await prisma.enrollmentCycle.findUnique({
+    where: { id: session.cycleId },
+    select: { startDate: true, extendedDeadline: true },
+  });
+
+  if (!cycle) return null;
+
+  const cycleStart = dateToCalendarDate(cycle.startDate);
+
+  // Phase 2.2: the make-up of an excused class may sit past day 45,
+  // up to the cycle's extended deadline. Every other class stops at day 45.
+  if (cycle.extendedDeadline) {
+    const excusedMakeup = await prisma.classSession.findFirst({
+      where: { id: session.id, makeupFor: { status: ClassSessionStatus.EXCUSED } },
+      select: { id: true },
+    });
+
+    if (excusedMakeup) {
+      return {
+        deadline: excusedMakeupDeadlineDate(cycleStart, dateToCalendarDate(cycle.extendedDeadline)),
+        extended: true,
+      };
+    }
+  }
+
+  return { deadline: cycleDeadlineDate(cycleStart), extended: false };
+}
+
+/** The clear message shown when a date is past the last allowed day. */
+export function limitMessage(limit: RescheduleDeadline): string {
+  const last = formatDayMonth(limit.deadline);
+
+  return limit.extended
+    ? `The last day this make-up class can be moved to is ${last} (end of its extended window). Please pick a date on or before ${last}.`
+    : `The last allowed day is ${last} (day ${SESSION_POLICY.completionWindowDays} of this cycle). Classes can't be moved to a later date — please pick a date on or before ${last}.`;
+}
+
 /**
  * Phase 2.5: legacy (non-cycle) sessions get the same notice rule as
  * cycle sessions: a request can only be made, and approved, up to

@@ -7,11 +7,22 @@ import { loadTeacherFreeTime } from "@/features/shared/server/teacherFreeTime.se
 import { fitsAvailability } from "@/features/shared/utils/availability";
 import { freeStartTimes } from "@/features/shared/utils/freeTime";
 import { DEFAULT_SESSION_LENGTH_MINUTES } from "@/lib/platformConfig";
-import { parseDateKey, weekdayOf, type CalendarDate } from "@/lib/platformTime";
+import {
+    compareDates,
+    parseDateKey,
+    toDateKey,
+    weekdayOf,
+    type CalendarDate,
+} from "@/lib/platformTime";
 import { prisma } from "@/lib/prisma";
 import { ClassSessionStatus } from "@prisma/client";
 import "server-only";
-import { ActorRole, RescheduleRequestError } from './base';
+import {
+    ActorRole,
+    getRescheduleDeadline,
+    limitMessage,
+    RescheduleRequestError,
+} from './base';
 
 /**
  * Patch 5 — a moved class may only land in time the teacher is FREE
@@ -138,6 +149,22 @@ export async function loadRescheduleOptions(input: {
     };
   }
 
+  // Patch 6A: the last allowed day (day 45), so the screens can show it and
+  // block later dates with a clear message instead of offering free times.
+  const limit = await getRescheduleDeadline(session);
+  const lastDate = limit ? toDateKey(limit.deadline) : null;
+
+  if (limit && compareDates(date, limit.deadline) > 0) {
+    return {
+      hasWindows: true,
+      lengthMinutes: session.lengthMinutes ?? DEFAULT_SESSION_LENGTH_MINUTES,
+      times: [] as string[],
+      lastDate,
+      beyondLimit: true,
+      limitMessage: limitMessage(limit),
+    };
+  }
+
   const free = await loadRescheduleFreeTimes(session, date, options);
 
   return {
@@ -145,5 +172,8 @@ export async function loadRescheduleOptions(input: {
     hasWindows: free.hasWindows,
     lengthMinutes: free.lengthMinutes,
     times: free.times,
+    lastDate,
+    beyondLimit: false,
+    limitMessage: null as string | null,
   };
 }

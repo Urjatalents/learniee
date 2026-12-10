@@ -11,6 +11,14 @@ import {
   useRescheduleFreeTimes,
 } from "@/features/shared/hooks/useRescheduleFreeTimes";
 
+/** "2026-01-24" -> "24 Jan". */
+function formatLastDay(key: string): string {
+  const [, m, d] = key.split("-").map(Number);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  return `${d} ${months[m - 1]}`;
+}
+
 /**
  * Reached from the "Request a reschedule" picker on
  * /teacher/reschedule (the Reschedule page itself), or directly by
@@ -32,6 +40,8 @@ export default function TeacherProposeReschedulePage({
   // Patch 5: only the times the teacher is free for the whole class.
   const free = useRescheduleFreeTimes("teacher", sessionId, date);
   const [done, setDone] = useState<"SENT" | "CANCELLED" | null>(null);
+  // Patch 6A: day 45 is the last allowed day; later dates are blocked with a message.
+  const beyondLimit = Boolean(free.lastDate && date > free.lastDate);
 
   async function send(confirmLateCancel: boolean) {
     const result = await submit(
@@ -110,9 +120,20 @@ export default function TeacherProposeReschedulePage({
             type="date"
             required
             value={date}
+            max={free.lastDate ?? undefined}
             onChange={(e) => setDate(e.target.value)}
             className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-brand"
           />
+          {free.lastDate && (
+            <p className="mt-1 text-xs text-gray-500">
+              Last allowed day: {formatLastDay(free.lastDate)} (day 45 of this cycle).
+            </p>
+          )}
+          {beyondLimit && (
+            <p role="alert" className="mt-1 text-xs text-red-600">
+              {free.limitMessage || "That date is past the last allowed day."}
+            </p>
+          )}
         </div>
 
         <div>
@@ -163,7 +184,7 @@ export default function TeacherProposeReschedulePage({
 
         <button
           type="submit"
-          disabled={submitting || !date}
+          disabled={submitting || !date || beyondLimit}
           className="w-full text-sm font-bold text-white bg-brand hover:bg-brand-dark disabled:opacity-40 px-4 py-3 rounded-full transition-colors"
         >
           {submitting ? "Sending…" : "Send reschedule request"}

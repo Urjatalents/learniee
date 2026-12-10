@@ -23,6 +23,9 @@ export function useRescheduleFreeTimes(
 ) {
   const [times, setTimes] = useState<string[]>([]);
   const [hasWindows, setHasWindows] = useState(true);
+  // Patch 6A: the last allowed day (day 45), once known, and the message for a later date.
+  const [lastDate, setLastDate] = useState<string | null>(null);
+  const [limitMessage, setLimitMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -30,6 +33,7 @@ export function useRescheduleFreeTimes(
     if (!sessionId || !date) {
       setTimes([]);
       setError("");
+      setLimitMessage("");
       return;
     }
 
@@ -55,6 +59,8 @@ export function useRescheduleFreeTimes(
 
         setTimes(Array.isArray(data.times) ? data.times : []);
         setHasWindows(data.hasWindows !== false);
+        setLastDate(typeof data.lastDate === "string" ? data.lastDate : null);
+        setLimitMessage(data.beyondLimit && typeof data.limitMessage === "string" ? data.limitMessage : "");
       })
       .catch(() => {
         if (!cancelled) {
@@ -71,5 +77,5 @@ export function useRescheduleFreeTimes(
     };
   }, [role, sessionId, date]);
 
-  return { times, hasWindows, loading, error };
+  return { times, hasWindows, loading, error, lastDate, limitMessage };
 }
