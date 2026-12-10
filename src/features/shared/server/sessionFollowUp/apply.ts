@@ -4,6 +4,13 @@ import { lockCycle } from "@/features/shared/server/cycleSlots.service";
 import { lockGroupClass } from "@/features/shared/server/groupClass.service";
 import { recomputeEnrollmentCounters } from "@/features/shared/server/classSession.service";
 import { applyParentNoShow, type ParentNoShowResult } from "@/features/shared/server/parentNoShow/hold";
+import {
+    applyNobodyShows,
+    hasFreeTimeToMove,
+    isIndividualNobodyShows,
+    type NobodyShowsResult,
+} from "@/features/shared/server/parentNoShow/nobodyShows";
+import { holdPickBy } from "@/features/shared/server/parentNoShow/pickBy";
 import { notifySessionFollowUp } from "@/features/shared/server/notificationTriggers.service";
 import {
     planSessionFollowUp,
@@ -60,11 +67,17 @@ export async function applySessionFollowUp(sessionId: string, now: Date): Promis
     return;
   }
 
+  // Patch 6C: "nobody joined" on an Individual class is held for a new date
+  // when the teacher has free time left; looked up here, outside the transaction.
+  const freeTimeExists = isIndividualNobodyShows(session)
+    ? await hasFreeTimeToMove(session, now)
+    : false;
+
   let applied: AppliedFollowUp | null;
 
   try {
     applied = await prisma.$transaction(
-      (tx) => applyInTransaction(tx, session, plan, now),
+      (tx) => applyInTransaction(tx, session, plan, now, freeTimeExists),
       { timeout: 15_000 },
     );
   } catch (err) {
@@ -82,6 +95,7 @@ export async function applySessionFollowUp(sessionId: string, now: Date): Promis
   if (!applied) return;
 
   const outcome = notificationOutcome(session, plan);
+  const pickBy = applied.nobodyShows === "HELD" ? await holdPickBy(session) : null;
 
   await notifySessionFollowUp({
     sessionId: session.id,
@@ -90,7 +104,24 @@ export async function applySessionFollowUp(sessionId: string, now: Date): Promis
     makeupWanted: applied.makeupWanted,
     strikeRecorded: applied.strikeRecorded,
     parentNoShow: applied.parentNoShow,
+    nobodyShows: applied.nobodyShows,
+    pickByAt: pickBy?.nextClassAt ?? null,
+    pickByDay: pickBy?.lastDay ?? null,
   });
+
+  if (applied.nobodyShows === "HELD") {
+    await logActivity({
+      action: "CLASS_SESSION_OUTCOME",
+      actorRole: "SYSTEM",
+      description:
+        "Nobody joined: the class is held until the parent picks a new date (before the next class, within 45 days).",
+      metadata: {
+        sessionId: session.id,
+        enrollmentId: session.enrollmentId,
+        cycleId: session.cycle.id,
+      },
+    });
+  }
 
   if (applied.parentNoShow === "HELD" || applied.parentNoShow === "STRIKE_COUNTED") {
     await logActivity({
@@ -193,6 +224,7 @@ async function applyInTransaction(
   session: FollowUpSession,
   plan: SessionFollowUpPlan,
   now: Date,
+  freeTimeExists: boolean,
 ): Promise<AppliedFollowUp | null> {
   const cycle = session.cycle!;
 
@@ -212,7 +244,11 @@ async function applyInTransaction(
   let makeupSessionId: string | null = null;
   let makeupWanted = false;
 
-  if (plan.makeup) {
+  // Patch 6C: an Individual "nobody joined" class is held for a new date (or
+  // cancelled) instead of getting a make-up.
+  const nobodyShows: NobodyShowsResult = await applyNobodyShows(tx, session, now, freeTimeExists);
+
+  if (plan.makeup && nobodyShows === "NOT_APPLICABLE") {
     makeupWanted = true;
 
     const freshCycle = await tx.enrollmentCycle.findUniqueOrThrow({
@@ -277,6 +313,7 @@ async function applyInTransaction(
 
   return {
     parentNoShow,
+    nobodyShows,
     plan,
     makeupStartsAt,
     makeupWanted: makeupWanted && makeupSessionId === null,

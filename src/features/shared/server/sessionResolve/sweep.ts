@@ -1,4 +1,5 @@
 import { closeDueCycles, releaseDueCyclePayouts } from "@/features/shared/server/cycleClose.service";
+import { lapseDueHeldClasses } from "@/features/shared/server/parentNoShow/nobodyShows";
 import { expireStaleRescheduleRequests } from "@/features/shared/server/rescheduleRequest/close";
 import { reapplyApprovedLeaves } from "@/features/shared/server/leaveShift.service";
 import {
@@ -52,6 +53,13 @@ export async function resolveEndedSessionsForEnrollments(
     }
   }
 
+  // Patch 6C: a held class whose time to pick ran out is cancelled on read too.
+  try {
+    await lapseDueHeldClasses(now, { enrollmentIds });
+  } catch (err) {
+    console.error("Read-time held-class lapse failed:", err);
+  }
+
   // Part 2A: anything already past the parent's 48 hours with no
   // action is accepted (the "read" trigger of the confirmation rule).
   await acceptExpiredConfirmationsQuietly(now, { enrollmentIds });
@@ -70,6 +78,8 @@ export interface SessionSweepResult {
   leaveSessionsShifted: number;
   /** Phase 1.3: unanswered reschedule requests closed because the class started. */
   rescheduleRequestsExpired: number;
+  /** Patch 6C: held "nobody joined" classes cancelled because no new date was picked in time. */
+  heldClassesCancelled: number;
   /** Part 1C: cycles closed by this run. */
   cyclesClosed: number;
   /** Part 2A: sessions accepted because the parent's 48 hours passed with no action. */
@@ -142,6 +152,7 @@ export async function runSessionSweep(now: Date = new Date()): Promise<SessionSw
   let followUpsRepaired = 0;
   let leaveSessionsShifted = 0;
   let rescheduleRequestsExpired = 0;
+  let heldClassesCancelled = 0;
   let cyclesClosed = 0;
   let confirmationsAccepted = 0;
   let payoutsReleased = 0;
@@ -174,6 +185,14 @@ export async function runSessionSweep(now: Date = new Date()): Promise<SessionSw
     console.error("Sweep leave re-apply failed:", err);
   }
 
+  // Patch 6C: a held class whose next class has started (or whose 45 days are
+  // over) is cancelled before the cycle-close step looks at it.
+  try {
+    heldClassesCancelled = await lapseDueHeldClasses(now);
+  } catch (err) {
+    console.error("Sweep held-class lapse failed:", err);
+  }
+
   try {
     const closing = await closeDueCycles(now);
     cyclesClosed = closing.closed;
@@ -200,6 +219,7 @@ export async function runSessionSweep(now: Date = new Date()): Promise<SessionSw
     followUpsRepaired,
     leaveSessionsShifted,
     rescheduleRequestsExpired,
+    heldClassesCancelled,
     cyclesClosed,
     confirmationsAccepted,
     payoutsReleased,

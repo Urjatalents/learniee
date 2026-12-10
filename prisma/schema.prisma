@@ -1166,6 +1166,9 @@ model ClassSession {
   strike             TeacherStrike?
   parentStrikes      ParentStrike[]
   outcomeDecisions   SessionOutcomeDecision[]
+  /// Patch 6C: when the parent picked a new date for this held class (a held
+  /// class is only offered once, so a second no-show on the new date just cancels).
+  newDatePickedAt    DateTime?
   cycle              EnrollmentCycle?    @relation(fields: [cycleId], references: [id], onDelete: Cascade)
   enrollment         Enrollment          @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
   parent             ParentProfile       @relation(fields: [parentId], references: [id], onDelete: Cascade)

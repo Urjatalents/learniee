@@ -1,4 +1,5 @@
 import { countGroupClassStudents } from "@/features/shared/server/groupClass.service";
+import { holdPickBy } from "@/features/shared/server/parentNoShow/pickBy";
 import {
     isCohostConfirmed
 } from "@/features/shared/server/sessionMeeting.service";
@@ -55,6 +56,7 @@ export function toState(session: FlowSession, role: SessionActorRole, now: Date)
       cancelledByRole: null,
       overlapPercent: null,
       cycleDeadline: null,
+      pickBy: null,
       otherPartyName,
       courseTitle,
       summary: null,
@@ -108,6 +110,8 @@ export function toState(session: FlowSession, role: SessionActorRole, now: Date)
     studentJoinedAt: iso(session.studentJoinedAt),
     cancelledByRole: session.cancelledByRole,
     overlapPercent: overlapPercent(times, session.overlapSeconds),
+    // Patch 6C: filled in by `toStateWithGroup` for a held "nobody joined" class.
+    pickBy: null,
     cycleDeadline: session.cycle
       ? toDateKey(
           session.makeupFor?.status === ClassSessionStatus.EXCUSED
@@ -164,6 +168,16 @@ export async function toStateWithGroup(
   now: Date,
 ): Promise<SessionFlowState> {
   const state = toState(session, role, now);
+
+  // Patch 6C: a held "nobody joined" class — the parent must pick before the
+  // next class starts.
+  if (
+    state.status === ClassSessionStatus.PENDING_RESCHEDULE &&
+    session.cancelledByRole === "SYSTEM" &&
+    isCycleSession(session)
+  ) {
+    state.pickBy = iso((await holdPickBy(session)).nextClassAt);
+  }
 
   if (role !== "TEACHER" || !isCycleSession(session)) return state;
 

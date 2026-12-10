@@ -1,6 +1,7 @@
 import { logActivity } from "@/features/shared/server/activityLog.service";
 import { lockCycle } from "@/features/shared/server/cycleSlots.service";
 import { notifyNewDatePicked } from "@/features/shared/server/notificationTriggers.service";
+import { lapseHeldClass } from "@/features/shared/server/parentNoShow/nobodyShows";
 import {
     assertNotOnTeacherLeave,
     assertValidTime,
@@ -22,7 +23,8 @@ import { ClassSessionStatus, CycleStatus, Prisma } from "@prisma/client";
 import "server-only";
 
 /**
- * Patch 6B — the parent picks the new date of a held class. No teacher
+ * Patch 6B/6C — the parent picks the new date of a held class (a missed class,
+ * or an Individual class nobody joined). No teacher
  * approval: only time the teacher is free is accepted, at least
  * `cancelNoticeHours` ahead and on or before the cycle's last day. The same
  * session row moves and goes back to SCHEDULED with a clean slate.
@@ -52,6 +54,15 @@ export async function pickNewDate(input: {
     !session.lengthMinutes
   ) {
     throw new RescheduleRequestError("This class isn't waiting for a new date.", 409);
+  }
+
+  // Patch 6C: a held "nobody joined" class has to be moved before the next
+  // class starts; if that time is up it is cancelled here rather than moved.
+  if (session.cancelledByRole === "SYSTEM" && (await lapseHeldClass(session.id, now))) {
+    throw new RescheduleRequestError(
+      "The time to pick a new date has passed, so this class was cancelled.",
+      409,
+    );
   }
 
   const date = parseDateKey(input.date.trim().slice(0, 10));
@@ -133,6 +144,12 @@ export async function pickNewDate(input: {
             teacherSummary: null,
             teacherSummaryAt: null,
             reminderSentAt: null,
+            // Patch 6C: a held "nobody joined" class is a normal class again,
+            // and is only ever offered a new date once.
+            cancelledAt: null,
+            cancelledByRole: null,
+            cancelReason: null,
+            newDatePickedAt: now,
             // A fresh Meet room for the new time.
             meetSpaceName: null,
             meetingUri: null,

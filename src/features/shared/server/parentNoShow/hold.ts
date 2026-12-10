@@ -54,35 +54,71 @@ export async function holdSessionForNewDate(
 }
 
 /**
- * Ends every hold in a cycle: the classes count as done. `settle` = true when
- * nothing is left for the parent to confirm; otherwise the normal 48-hour
- * window starts now. Returns the sessions released.
+ * A held class that came from a "nobody joined" outcome (Patch 6C) keeps the
+ * system cancel marker; a held parent no-show (Patch 6B) never has one.
+ */
+export function isNobodyShowsHold(session: {
+  status: ClassSessionStatus | string;
+  cancelledByRole: string | null;
+}): boolean {
+  return session.status === ClassSessionStatus.PENDING_RESCHEDULE && session.cancelledByRole === "SYSTEM";
+}
+
+export interface ReleasedHolds {
+  /** Parent no-show holds: the class counts as done. */
+  counted: string[];
+  /** Nobody-shows holds (Patch 6C): the class is cancelled, not counted. */
+  cancelled: string[];
+}
+
+/**
+ * Ends every hold in a cycle. A held parent no-show counts as done; a held
+ * nobody-shows class is cancelled (the parent is charged, the teacher isn't
+ * paid). `settle` = true when nothing is left for the parent to confirm;
+ * otherwise the normal 48-hour window starts now. Returns the sessions released.
  */
 export async function countHeldSessions(
   tx: Prisma.TransactionClient,
   cycleId: string,
   now: Date,
   settle = false,
-): Promise<string[]> {
+): Promise<ReleasedHolds> {
   const held = await tx.classSession.findMany({
     where: { cycleId, status: ClassSessionStatus.PENDING_RESCHEDULE },
-    select: { id: true },
+    select: { id: true, status: true, cancelledByRole: true },
   });
-  const ids = held.map((s) => s.id);
+  const cancelled = held.filter((s) => isNobodyShowsHold(s)).map((s) => s.id);
+  const counted = held.filter((s) => !isNobodyShowsHold(s)).map((s) => s.id);
 
-  if (ids.length === 0) return ids;
+  const settled = settle ? { confirmation: OutcomeConfirmation.ADMIN_DECIDED, settledAt: now } : {};
 
-  await tx.classSession.updateMany({
-    where: { id: { in: ids }, status: ClassSessionStatus.PENDING_RESCHEDULE },
-    data: {
-      status: ClassSessionStatus.STUDENT_NO_SHOW,
-      resolvedAt: now,
-      followUpAppliedAt: now,
-      ...(settle ? { confirmation: OutcomeConfirmation.ADMIN_DECIDED, settledAt: now } : {}),
-    },
-  });
+  if (counted.length > 0) {
+    await tx.classSession.updateMany({
+      where: { id: { in: counted }, status: ClassSessionStatus.PENDING_RESCHEDULE },
+      data: {
+        status: ClassSessionStatus.STUDENT_NO_SHOW,
+        resolvedAt: now,
+        followUpAppliedAt: now,
+        ...settled,
+      },
+    });
+  }
 
-  return ids;
+  if (cancelled.length > 0) {
+    await tx.classSession.updateMany({
+      where: { id: { in: cancelled }, status: ClassSessionStatus.PENDING_RESCHEDULE },
+      data: {
+        status: ClassSessionStatus.CANCELLED,
+        cancelledAt: now,
+        resolvedAt: now,
+        followUpAppliedAt: now,
+        cancelReason: "Nobody joined, and no new date was picked in time.",
+        ...settled,
+      },
+    });
+  }
+
+  return { counted, cancelled };
 }
 
 /** Runs inside the follow-up transaction, under the cycle lock. */

@@ -3,6 +3,7 @@ import {
     type SessionFollowUpPlan
 } from "@/features/shared/utils/sessionOutcome";
 import type { ParentNoShowResult } from "@/features/shared/server/parentNoShow/hold";
+import type { NobodyShowsResult } from "@/features/shared/server/parentNoShow/nobodyShows";
 import {
     Prisma
 } from "@prisma/client";
@@ -12,7 +13,8 @@ import "server-only";
  * Follow-ups after a cycle session reaches a final outcome (Part 1C):
  *
  *   teacher no-show   make-up + strike + Admin alert
- *   nobody joined     make-up
+ *   nobody joined     make-up (group); Individual class: held for a new date
+ *                     or cancelled, no make-up (Patch 6C)
  *   teacher cancel    make-up + strike
  *   student no-show   notice to the parent; first time in a cycle, strike
  *                     and the class is held for a new date (Patch 6B)
@@ -46,6 +48,8 @@ export interface AppliedFollowUp {
   makeupSessionId: string | null;
   /** Patch 6B: set for a student no-show only. */
   parentNoShow: ParentNoShowResult | null;
+  /** Patch 6C: set for an Individual "nobody joined" class (HELD / CANCELLED), else NOT_APPLICABLE. */
+  nobodyShows: NobodyShowsResult;
 }
 export type FollowUpSession = Prisma.ClassSessionGetPayload<{
   include: {

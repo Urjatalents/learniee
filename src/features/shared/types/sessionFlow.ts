@@ -52,6 +52,12 @@ export interface SessionFlowState {
   overlapPercent: number | null;
   /** Last day (YYYY-MM-DD) the cycle's sessions can be held or moved to. */
   cycleDeadline: string | null;
+  /**
+   * Patch 6C: a held "nobody joined" class only — when the next class starts
+   * (ISO), the parent's limit to pick a new date. Null otherwise, and when
+   * there is no next class (then `cycleDeadline` is the limit).
+   */
+  pickBy: string | null;
   /** The student's name for a teacher, the teacher's name for a parent. */
   otherPartyName: string;
   courseTitle: string | null;

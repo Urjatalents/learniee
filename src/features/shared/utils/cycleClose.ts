@@ -21,6 +21,8 @@ import {
  *
  * Patch 6B: a class still held for the parent's new date when the window ends
  * counts as done (the teacher attended; the parent never picked).
+ * Patch 6C: a held "nobody joined" class is cancelled instead: it doesn't count
+ * (the teacher isn't paid) and, being paid for, it is forfeited.
  */
 
 export interface CloseCheckSession {
@@ -147,7 +149,14 @@ export function decideCycleClose(input: {
 
   const totals = cycleTotals(
     sessions.map((s) =>
-      s.status === "PENDING_RESCHEDULE" ? { ...s, status: "STUDENT_NO_SHOW" as const } : s,
+      s.status === "PENDING_RESCHEDULE"
+        ? {
+            ...s,
+            // Patch 6C: a held nobody-shows class is cancelled, a held parent
+            // no-show counts as done.
+            status: s.cancelledByRole === "SYSTEM" ? ("CANCELLED" as const) : ("STUDENT_NO_SHOW" as const),
+          }
+        : s,
     ),
     sessionCount,
   );

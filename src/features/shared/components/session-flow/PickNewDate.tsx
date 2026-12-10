@@ -16,7 +16,7 @@ interface Props {
 const INPUT =
   "mt-1 w-full text-sm border border-gray-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-brand/30";
 
-/** Patch 6B: the parent picks a new date for a class held after a no-show. */
+/** Patch 6B/6C: the parent picks a new date for a class held after a no-show or an empty class. */
 export default function PickNewDate({ state, busy, act }: Props) {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");

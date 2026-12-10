@@ -94,6 +94,21 @@ export function describeSession(
       };
 
     case "PENDING_RESCHEDULE":
+      // Patch 6C: a held "nobody joined" class (kept the system cancel marker).
+      if (state.cancelledByRole === "SYSTEM") {
+        return {
+          tone: "warn",
+          title: isTeacher ? "Nobody joined: waiting for a new date" : "Nobody joined: pick a new date",
+          body: isTeacher
+            ? "The parent will pick a new date. If they don't, the class is cancelled and you are not paid for it."
+            : `Pick a new date ${
+                state.pickBy
+                  ? `before the next class starts (${formatPlatformTime(new Date(state.pickBy), true)})`
+                  : `by ${state.cycleDeadline ?? "the end of this cycle's 45 days"}`
+              }. If you don't, or no free time fits, it is cancelled: you are still charged and the teacher is not paid.`,
+        };
+      }
+
       return {
         tone: "warn",
         title: isTeacher ? "Student absent: waiting for a new date" : "You didn't join: pick a new date",

@@ -4,6 +4,7 @@ import {
 } from "@/features/shared/server/notification.service";
 import { isGroupType } from "@/features/courses/utils/groupClass";
 import type { ParentNoShowResult } from "@/features/shared/server/parentNoShow/hold";
+import type { NobodyShowsResult } from "@/features/shared/server/parentNoShow/nobodyShows";
 import { formatPlatformTime } from "@/lib/platformTime";
 import { prisma } from "@/lib/prisma";
 import "server-only";
@@ -29,6 +30,12 @@ export interface SessionFollowUpNotice {
   strikeRecorded: boolean;
   /** Patch 6B: student no-show only. */
   parentNoShow?: ParentNoShowResult | null;
+  /** Patch 6C: "nobody joined" on an Individual class. */
+  nobodyShows?: NobodyShowsResult | null;
+  /** Patch 6C (HELD): when the next class starts — the pick-a-date limit. */
+  pickByAt?: Date | null;
+  /** Patch 6C (HELD): the cycle's last allowed day (YYYY-MM-DD). */
+  pickByDay?: string | null;
 }
 /**
  * One call per applied follow-up (the caller only invokes it for the
@@ -159,6 +166,42 @@ export function notifySessionFollowUp(notice: SessionFollowUpNotice) {
       return;
     }
 
+    if (notice.outcome === "NOBODY_JOINED" && notice.nobodyShows === "HELD") {
+      const limit = notice.pickByAt
+        ? `before your next class starts (${formatPlatformTime(notice.pickByAt, true)})`
+        : `by ${notice.pickByDay ?? "the end of this cycle's 45 days"}`;
+
+      await createNotification({
+        recipientId: session.parentId,
+        recipientRole: R.PARENT,
+        type: T.SESSION_TEACHER_NO_SHOW,
+        title: "Nobody joined: pick a new date",
+        message: `Nobody joined the ${classWhen} class for "${courseTitle}". Pick a new date for it ${limit}. If you don't, or no free time fits, it is cancelled: you are still charged for it and the teacher is not paid.`,
+        link: `/parent/classes/${session.id}/join`,
+      });
+      await createNotification({
+        recipientId: session.teacherId,
+        recipientRole: R.TEACHER,
+        type: T.SESSION_STUDENT_NO_SHOW,
+        title: "Nobody joined",
+        message: `Nobody joined the ${classWhen} class for "${courseTitle}" (${studentName}). The parent will pick a new date. If they don't, the class is cancelled and you are not paid for it.`,
+        link: "/teacher/calendar",
+      });
+      return;
+    }
+
+    if (notice.outcome === "NOBODY_JOINED" && notice.nobodyShows === "CANCELLED") {
+      await createNotification({
+        recipientId: session.parentId,
+        recipientRole: R.PARENT,
+        type: T.SESSION_TEACHER_NO_SHOW,
+        title: "Class cancelled",
+        message: `Nobody joined the ${classWhen} class for "${courseTitle}", and it can't be moved (no free time left in this cycle's 45 days, or it was already moved once), so it is cancelled. You are still charged for it and the teacher is not paid.`,
+        link: "/parent/calendar",
+      });
+      return;
+    }
+
     const parentMessage =
       notice.outcome === "TEACHER_NO_SHOW"
         ? `${teacherName} did not join the ${classWhen} ${classNoun} for "${courseTitle}".${makeupLine}`
@@ -246,6 +289,35 @@ export function notifyHeldClassCounted(sessionId: string) {
       title: "Missed class counted",
       message: `No new date was picked for the missed "${courseTitle}" class before the cycle ended, so it counts as done.`,
       link: `/parent/classes/${sessionId}/join`,
+    });
+  });
+}
+
+/** Patch 6C: no new date was picked in time, so the held class was cancelled. */
+export function notifyHeldClassCancelled(sessionId: string) {
+  return safe("held class cancelled", async () => {
+    const session = await loadSessionNoticeContext(sessionId);
+    if (!session) return;
+
+    const courseTitle = session.enrollment.course.courseTitle || "the course";
+    const studentName = displayName(session.student);
+
+    await createNotification({
+      recipientId: session.parentId,
+      recipientRole: R.PARENT,
+      type: T.SESSION_TEACHER_NO_SHOW,
+      title: "Class cancelled",
+      message: `No new date was picked for the "${courseTitle}" class nobody joined, so it is cancelled. You are still charged for it and the teacher is not paid.`,
+      link: "/parent/calendar",
+    });
+
+    await createNotification({
+      recipientId: session.teacherId,
+      recipientRole: R.TEACHER,
+      type: T.SESSION_STUDENT_NO_SHOW,
+      title: "Class cancelled",
+      message: `No new date was picked for the "${courseTitle}" class with ${studentName}, so it is cancelled. It does not count, so you are not paid for it.`,
+      link: "/teacher/calendar",
     });
   });
 }
