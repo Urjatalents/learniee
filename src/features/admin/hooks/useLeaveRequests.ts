@@ -4,6 +4,24 @@ import { useEffect, useState } from "react";
 import { useAutoRefresh } from "@/features/shared/hooks/useAutoRefresh";
 import { isBackgroundRefresh } from "@/lib/refreshBus";
 
+export interface AdminLeaveClass {
+  sessionId: string;
+  subject: string;
+  studentName: string;
+  /** Where the class was (for ALREADY_MOVED, its time before the reschedule). */
+  originalDate: string;
+  originalStartsAt: string | null;
+  /** MOVES: would get a new slot. NO_SLOT: would be excused. TOO_SOON: can't be moved.
+   *  ALREADY_MOVED: was rescheduled out of these dates earlier. */
+  outcome: "MOVES" | "NO_SLOT" | "TOO_SOON" | "ALREADY_MOVED";
+  newStartsAt: string | null;
+  /** Whether the new date is inside the cycle's 45 days. Null when there is no new date. */
+  fitsInWindow: boolean | null;
+  /** The cycle's day 45 (calendar date). */
+  windowEndDate: string | null;
+  alreadyRescheduled: boolean;
+}
+
 export interface AdminLeaveRequest {
   id: string;
   startDate: string;
@@ -16,7 +34,13 @@ export interface AdminLeaveRequest {
   /** Leave starts in under 24 hours from when it was submitted. */
   isEmergency: boolean;
   /** Pending only: what approving would do. Null if it could not be worked out. */
-  impact: { moving: number; excused: number; tooSoon: number } | null;
+  impact: {
+    moving: number;
+    excused: number;
+    tooSoon: number;
+    /** Null if the class list could not be loaded. */
+    classes: AdminLeaveClass[] | null;
+  } | null;
   teacher: {
     id: string;
     firstName: string;

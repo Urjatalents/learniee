@@ -12,6 +12,10 @@ import {
   type LeaveImpact,
 } from "@/features/shared/server/leaveShift.service";
 import {
+  listLeaveReviewClasses,
+  type LeaveReviewClass,
+} from "@/features/shared/server/leaveReview.service";
+import {
   isEmergencyLeave,
   isLeaveTooLong,
 } from "@/features/shared/utils/leaveRules";
@@ -247,6 +251,8 @@ const teacherSelect = {
  * classes would move, be cancelled for lack of a slot, or be left
  * alone for being under 4 hours away. `impact` is null when it could
  * not be worked out — the approval itself never depends on it.
+ * Patch 8: `impact.classes` lists each affected class (null if the list
+ * could not be loaded; the counts still show).
  */
 export async function listLeaveRequestsForAdmin() {
   const rows = await prisma.leaveRequest.findMany({
@@ -261,11 +267,29 @@ export async function listLeaveRequestsForAdmin() {
   const result = [];
 
   for (const row of rows) {
-    let impact: LeaveImpact | null = null;
+    let impact:
+      | (Pick<LeaveImpact, "moving" | "excused" | "tooSoon"> & {
+          classes: LeaveReviewClass[] | null;
+        })
+      | null = null;
 
     if (row.status === LeaveRequestStatus.PENDING) {
       try {
-        impact = await previewLeaveImpact(row, now);
+        const preview = await previewLeaveImpact(row, now);
+        let classes: LeaveReviewClass[] | null = null;
+
+        try {
+          classes = await listLeaveReviewClasses(row, preview);
+        } catch (err) {
+          console.error(`Leave class list failed for ${row.id}:`, err);
+        }
+
+        impact = {
+          moving: preview.moving,
+          excused: preview.excused,
+          tooSoon: preview.tooSoon,
+          classes,
+        };
       } catch (err) {
         console.error(`Leave impact preview failed for ${row.id}:`, err);
       }

@@ -378,6 +378,10 @@ export interface LeaveImpact {
   tooSoon: number;
   /** Patch 7: the classes counted in `excused` (they cannot fit inside their window). */
   blockedClasses: { sessionId: string; enrollmentId: string; startsAt: Date }[];
+  /** Patch 8: every class that would be shifted. `to` is null when it has no free slot. */
+  shifts: { sessionId: string; from: Date; to: Date | null }[];
+  /** Patch 8: the classes counted in `tooSoon`. */
+  tooSoonSessionIds: string[];
 }
 
 /** Thrown on purpose to roll back the preview transaction. */
@@ -411,9 +415,13 @@ export async function previewLeaveImpact(
 
   const noticeCutoff = new Date(now.getTime() + SESSION_POLICY.cancelNoticeHours * 3_600_000);
 
-  const tooSoon = await prisma.classSession.count({
+  const tooSoonRows = await prisma.classSession.findMany({
     where: { ...base, startsAt: { gt: now, lt: noticeCutoff } },
+    select: { id: true },
+    orderBy: { startsAt: "asc" },
   });
+  const tooSoonSessionIds = tooSoonRows.map((row) => row.id);
+  const tooSoon = tooSoonSessionIds.length;
 
   const affected = await prisma.classSession.findMany({
     where: { ...base, startsAt: { gte: noticeCutoff } },
@@ -426,9 +434,13 @@ export async function previewLeaveImpact(
       async (tx) => {
         let moving = 0;
         const blockedClasses: LeaveImpact["blockedClasses"] = [];
+        const shifts: LeaveImpact["shifts"] = [];
 
         for (const { id } of affected) {
           const outcome = await shiftOneSessionInTx(tx, id, leaveStart, leaveEnd, now);
+          if (outcome) {
+            shifts.push({ sessionId: outcome.sessionId, from: outcome.from, to: outcome.to });
+          }
           if (outcome?.kind === "MOVED") moving += 1;
           else if (outcome?.kind === "EXCUSED") {
             blockedClasses.push({
@@ -444,6 +456,8 @@ export async function previewLeaveImpact(
           excused: blockedClasses.length,
           tooSoon,
           blockedClasses,
+          shifts,
+          tooSoonSessionIds,
         });
       },
       { timeout: 30_000 },
@@ -453,7 +467,14 @@ export async function previewLeaveImpact(
     throw err;
   }
 
-  return { moving: 0, excused: 0, tooSoon, blockedClasses: [] };
+  return {
+    moving: 0,
+    excused: 0,
+    tooSoon,
+    blockedClasses: [],
+    shifts: [],
+    tooSoonSessionIds,
+  };
 }
 
 /**

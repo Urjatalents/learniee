@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
+import LeaveClassList from "@/features/admin/components/LeaveClassList";
 import { ADMIN_CONTROL, adminBtn, adminTag, type AdminTagColor } from "@/features/admin/components/ui/adminStyles";
 import { AdminField, AdminInitials } from "@/features/admin/components/ui/design";
 import {
@@ -161,6 +162,13 @@ export default function LeaveRequestCard({
             </>
           )}
         </AdminGoldNote>
+      )}
+
+      {pending && request.impact && <LeaveClassList classes={request.impact.classes} />}
+      {pending && !request.impact && (
+        <p className="text-[13px] text-pd-ink3">
+          Couldn&apos;t work out the affected classes right now. Refresh to try again.
+        </p>
       )}
     </AdminReviewCard>
   );
