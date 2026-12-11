@@ -28,14 +28,14 @@ export const COURSE_TABS: Record<string, CourseCard[]> = {
   Hobby: [
     { title: "Doodle Art", symbol: "✎", bg: "#B7A3F5", meta: "Group · 7 yrs+", rate: "₹349", image: "/images/courses/doodle.webp" },
     { title: "Learn Mandarin, Beginner", symbol: "汉", bg: "#FFD25E", meta: "Group · 9 yrs+", rate: "₹1,299", image: "/images/courses/mandarin.webp" },
-    { title: "Keyboard for Kids", symbol: "♪", bg: "#DCD1FF", meta: "1-to-1 · 6 yrs+", rate: "₹499" },
-    { title: "Coding with Python", symbol: "</>", bg: "#ECE6FF", meta: "Group · 10 yrs+", rate: "₹399" },
+    { title: "Keyboard for Kids", symbol: "♪", bg: "#DCD1FF", meta: "1-to-1 · 6 yrs+", rate: "₹499", image: "/images/courses/keyboard.webp" },
+    { title: "Coding with Python", symbol: "</>", bg: "#ECE6FF", meta: "Group · 10 yrs+", rate: "₹399", image: "/images/courses/python.webp" },
   ],
   "Competitive exams": [
-    { title: "IIT Preparation Crash Course", symbol: "IIT", bg: "#DCD1FF", meta: "Group · 16 yrs+", rate: "₹699" },
-    { title: "NEET Biology", symbol: "Bio", bg: "#FFD25E", meta: "Group · 16 yrs+", rate: "₹649" },
-    { title: "Olympiad Maths", symbol: "Ol", bg: "#B7A3F5", meta: "Group · 10 yrs+", rate: "₹399" },
-    { title: "GRE Verbal", symbol: "GRE", bg: "#ECE6FF", meta: "1-to-1 · 18 yrs+", rate: "₹799" },
+    { title: "IIT Preparation Crash Course", symbol: "IIT", bg: "#DCD1FF", meta: "Group · 16 yrs+", rate: "₹699", image: "/images/courses/iit.webp" },
+    { title: "NEET Biology", symbol: "Bio", bg: "#FFD25E", meta: "Group · 16 yrs+", rate: "₹649", image: "/images/courses/neet.webp" },
+    { title: "Olympiad Maths", symbol: "Ol", bg: "#B7A3F5", meta: "Group · 10 yrs+", rate: "₹399", image: "/images/courses/olympiad.webp" },
+    { title: "GRE Verbal", symbol: "GRE", bg: "#ECE6FF", meta: "1-to-1 · 18 yrs+", rate: "₹799", image: "/images/courses/gre.webp" },
   ],
 };
 
