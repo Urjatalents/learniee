@@ -15,6 +15,8 @@ export interface CalEvent {
   teacherName: string;
   studentId: string;
   studentName: string;
+  /** Classes only: used to merge a group class into one block. */
+  courseId?: string;
   /** "upcoming" = still to happen, "held" = happened, "missed" = a no-show. */
   state: "upcoming" | "held" | "missed";
   /** Where the row links to (null = not clickable). */
@@ -66,6 +68,7 @@ export function occurrenceToEvent(o: CalendarOccurrence): CalEvent | null {
     teacherName: o.teacherName,
     studentId: o.studentId,
     studentName: o.studentName,
+    courseId: o.courseId,
     state:
       o.status === "COMPLETED"
         ? "held"

@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 
 import { requireParentId } from "@/features/parent/server/auth";
-import { getTeacherFreeTime } from "@/features/shared/server/teacherFreeTime.service";
+import {
+  getTeacherFreeTime,
+  loadTeacherFreeMonth,
+} from "@/features/shared/server/teacherFreeTime.service";
 import { parseDateKey } from "@/lib/platformTime";
 
 /**
@@ -10,6 +13,8 @@ import { parseDateKey } from "@/lib/platformTime";
  *
  * Optional `?date=YYYY-MM-DD` narrows it to that one date (IST): it also
  * removes demos, one-off classes, approved leave and time already past.
+ * Optional `?month=YYYY-MM` returns the same date-accurate free time for
+ * every date of that month (`{ hasWindows, days }`), for the course calendar.
  * Parents never get the teacher's raw windows from here.
  */
 export async function GET(
@@ -21,7 +26,20 @@ export async function GET(
     if ("error" in parent) return parent.error;
 
     const { teacherId } = await params;
-    const dateParam = new URL(req.url).searchParams.get("date");
+    const query = new URL(req.url).searchParams;
+
+    const monthParam = query.get("month");
+    if (monthParam !== null) {
+      const first = parseDateKey(`${monthParam}-01`);
+      if (!first) {
+        return NextResponse.json({ error: "That month isn't valid (use YYYY-MM)." }, { status: 400 });
+      }
+
+      const result = await loadTeacherFreeMonth(teacherId, { year: first.year, month: first.month });
+      return NextResponse.json({ success: true, ...result });
+    }
+
+    const dateParam = query.get("date");
     const date = dateParam ? parseDateKey(dateParam) : undefined;
 
     if (dateParam && !date) {

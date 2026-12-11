@@ -1,13 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import {
-  availableHours,
-  availableWeekdays,
-  type AvailabilitySlot,
-} from "@/features/shared/utils/availability";
+import { useTeacherFreeMonth } from "@/features/parent/hooks/useTeacherAvailability";
+import { availableHours } from "@/features/shared/utils/availability";
 
 const WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
 
@@ -36,9 +33,8 @@ interface Props {
   selectedHour: number | null;
   onSelectDate: (date: Date) => void;
   onSelectHour: (hour: number) => void;
-  /** The teacher's weekly availability (IST). Dates and times outside it can't be picked. */
-  availability: AvailabilitySlot[];
-  availabilityLoading?: boolean;
+  /** Only this teacher's free dates and times (IST) can be picked. */
+  teacherId: string;
 }
 
 /**
@@ -60,29 +56,27 @@ export default function BookingCalendar({
   selectedHour,
   onSelectDate,
   onSelectHour,
-  availability,
-  availabilityLoading = false,
+  teacherId,
 }: Props) {
   const today = useMemo(() => startOfDay(new Date()), []);
   const [visibleMonth, setVisibleMonth] = useState(
     () => new Date(today.getFullYear(), today.getMonth(), 1),
   );
 
-  const openWeekdays = useMemo(() => availableWeekdays(availability), [availability]);
+  // A date picked on the course availability calendar moves this one to its month.
+  useEffect(() => {
+    if (selectedDate) setVisibleMonth(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1));
+  }, [selectedDate]);
 
-  // Hours offered on the selected date: inside the teacher's availability and,
-  // for today, still in the future (the platform timezone is IST, UTC+5:30).
-  const hours = useMemo(() => {
-    if (!selectedDate) return [];
-    const all = availableHours(availability, selectedDate.getDay(), 60);
-    const nowIst = new Date(Date.now() + 330 * 60_000);
-    const isToday =
-      nowIst.getUTCFullYear() === selectedDate.getFullYear() &&
-      nowIst.getUTCMonth() === selectedDate.getMonth() &&
-      nowIst.getUTCDate() === selectedDate.getDate();
-    const nowMinutes = nowIst.getUTCHours() * 60 + nowIst.getUTCMinutes();
-    return isToday ? all.filter((h) => h * 60 > nowMinutes) : all;
-  }, [availability, selectedDate]);
+  const keyOf = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const { days: freeDays, hasWindows, loading: availabilityLoading } = useTeacherFreeMonth(
+    teacherId,
+    keyOf(visibleMonth).slice(0, 7),
+  );
+
+  const hoursOn = (d: Date) => availableHours(freeDays[keyOf(d)] ?? [], d.getDay(), 60);
+  const hours = selectedDate ? hoursOn(selectedDate) : [];
 
   const monthLabel = visibleMonth.toLocaleDateString(undefined, {
     month: "long",
@@ -172,7 +166,7 @@ export default function BookingCalendar({
           }
 
           const isPast = date < today;
-          const isClosed = !openWeekdays.includes(date.getDay());
+          const isClosed = hoursOn(date).length === 0;
           const isSelected = selectedDate && isSameDay(date, selectedDate);
 
           return (
@@ -203,7 +197,7 @@ export default function BookingCalendar({
 
         {availabilityLoading ? (
           <p className="text-xs text-gray-400">Loading the teacher&apos;s timings…</p>
-        ) : openWeekdays.length === 0 ? (
+        ) : !hasWindows ? (
           <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2">
             This teacher hasn&apos;t set their availability yet, so demos
             can&apos;t be booked right now. Please check back soon.
@@ -238,7 +232,7 @@ export default function BookingCalendar({
         )}
 
         <p className="text-[11px] text-gray-400 mt-3 leading-relaxed">
-          Times are in IST and follow the teacher&apos;s weekly availability.
+          Times are in IST and show only when the teacher is free.
         </p>
       </div>
     </div>

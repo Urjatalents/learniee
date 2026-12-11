@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -11,6 +11,10 @@ import CourseMediaPanel from "@/features/parent/components/course-detail/CourseM
 import CourseInfoSection from "@/features/parent/components/course-detail/CourseInfoSection";
 import TeacherProfileCard from "@/features/parent/components/course-detail/TeacherProfileCard";
 import BookingPanel from "@/features/parent/components/course-detail/BookingPanel";
+import TeacherAvailabilityCalendar, {
+  type SlotPick,
+} from "@/features/parent/components/course-detail/TeacherAvailabilityCalendar";
+import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
 import ReviewsSection from "@/features/parent/components/course-detail/ReviewsSection";
 import OtherCoursesByTeacher from "@/features/parent/components/course-detail/OtherCoursesByTeacher";
 
@@ -40,6 +44,8 @@ export default function CourseDetailPage() {
   );
   // Group classes fix their own days, time and price (null for a normal course).
   const group = useMemo(() => (course ? groupBookingFromCourse(course) : null), [course]);
+
+  const [pick, setPick] = useState<SlotPick | null>(null);
 
   if (loading) {
     return (
@@ -95,6 +101,13 @@ export default function CourseDetailPage() {
               course details. */}
           <TeacherProfileCard teacher={course.teacher} />
 
+          <TeacherAvailabilityCalendar
+            teacherId={course.teacherId}
+            sessionLengthMinutes={sessionLengthForCourse(course.duration)}
+            isGroup={!!group}
+            onPick={setPick}
+          />
+
           <CourseInfoSection course={course} />
 
           <ReviewsSection courseId={course.id} />
@@ -112,6 +125,7 @@ export default function CourseDetailPage() {
               subject={course.subject}
               duration={course.duration}
               group={group}
+              pick={pick}
             />
           </Suspense>
         </div>

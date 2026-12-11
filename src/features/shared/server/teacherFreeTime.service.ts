@@ -10,6 +10,8 @@ import {
   todayInPlatformTz,
   weekdayOf,
   compareDates,
+  daysInMonth,
+  toDateKey,
   type CalendarDate,
 } from "@/lib/platformTime";
 import { getTeacherAvailability } from "@/features/shared/server/teacherAvailability.service";
@@ -166,6 +168,95 @@ export async function loadTeacherFreeTime(
   if (onLeave) return { hasWindows: true, slots: [] };
 
   return { hasWindows: true, slots: subtractRangesFromDay(weekly, day, ranges) };
+}
+
+/**
+ * Free windows for every date of one month (IST), keyed "YYYY-MM-DD". Same
+ * rules as the one-date view, but loaded in one pass for the course calendar.
+ */
+export async function loadTeacherFreeMonth(
+  teacherId: string,
+  month: { year: number; month: number },
+  now: Date = new Date(),
+): Promise<{ hasWindows: boolean; days: Record<string, AvailabilitySlot[]> }> {
+  const windows = await getTeacherAvailability(teacherId);
+  if (windows.length === 0) return { hasWindows: false, days: {} };
+
+  const first: CalendarDate = { ...month, day: 1 };
+  const total = daysInMonth(month.year, month.month);
+  const monthStart = platformWallClockToUtc(first, "00:00");
+  const monthEnd = platformWallClockToUtc(addDays(first, total), "00:00");
+
+  const [blocks, leaves, demos, sessions] = await Promise.all([
+    loadWeeklyBlocks(teacherId),
+    prisma.leaveRequest.findMany({
+      where: {
+        teacherId,
+        status: LeaveRequestStatus.APPROVED,
+        startDate: { lte: calendarDateToDate(addDays(first, total - 1)) },
+        endDate: { gte: calendarDateToDate(first) },
+      },
+      select: { startDate: true, endDate: true },
+    }),
+    prisma.demoBooking.findMany({
+      where: {
+        teacherId,
+        status: DemoBookingStatus.CONFIRMED,
+        scheduledAt: { gte: monthStart, lt: monthEnd },
+      },
+      select: { scheduledAt: true },
+    }),
+    prisma.classSession.findMany({
+      where: {
+        teacherId,
+        status: ClassSessionStatus.SCHEDULED,
+        startsAt: { lt: monthEnd },
+        endsAt: { gt: monthStart },
+      },
+      select: { startsAt: true, endsAt: true },
+    }),
+  ]);
+
+  const taken: Array<[Date, Date]> = [];
+  for (const d of demos) {
+    if (d.scheduledAt) {
+      taken.push([d.scheduledAt, new Date(d.scheduledAt.getTime() + DEMO_SESSION_MINUTES * 60_000)]);
+    }
+  }
+  for (const s of sessions) {
+    if (s.startsAt && s.endsAt) taken.push([s.startsAt, s.endsAt]);
+  }
+
+  const weekly = subtractWeeklyBusy(windows, blocks);
+  const today = todayInPlatformTz(now);
+  const days: Record<string, AvailabilitySlot[]> = {};
+
+  for (let i = 0; i < total; i++) {
+    const date = addDays(first, i);
+    const key = toDateKey(date);
+    const dbDate = calendarDateToDate(date);
+
+    if (compareDates(date, today) < 0 || leaves.some((l) => l.startDate <= dbDate && l.endDate >= dbDate)) {
+      days[key] = [];
+      continue;
+    }
+
+    const dayStart = platformWallClockToUtc(date, "00:00").getTime();
+    const toMinutes = (d: Date) => Math.round((d.getTime() - dayStart) / 60_000);
+    const ranges: MinuteRange[] = [];
+
+    for (const [start, end] of taken) {
+      const a = Math.max(0, toMinutes(start));
+      const b = Math.min(24 * 60, toMinutes(end));
+      if (b > a) ranges.push([a, b]);
+    }
+    // Time already gone today can't be booked.
+    if (compareDates(date, today) === 0) ranges.push([0, toMinutes(now)]);
+
+    days[key] = subtractRangesFromDay(weekly, weekdayOf(date), ranges);
+  }
+
+  return { hasWindows: true, days };
 }
 
 /** Free windows only — the shape the booking screens already understand. */

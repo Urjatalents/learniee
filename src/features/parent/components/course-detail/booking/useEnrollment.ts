@@ -166,6 +166,26 @@ export function useEnrollment({
     setScheduleDays((current) => toggleWeekday(current, day));
   }
 
+  /**
+   * A time picked on the course availability calendar. The same time on
+   * another day adds that weekday; a new time starts the selection again.
+   */
+  function pickSlot(dateKey: string, day: number, time: string) {
+    setScheduleMode("WEEKDAYS");
+
+    if (time === scheduleTimeState && scheduleDays.length > 0) {
+      setScheduleDays((current) =>
+        current.includes(day) ? current : toggleWeekday(current, day),
+      );
+      if (dateKey < startDate) setStartDate(dateKey);
+      return;
+    }
+
+    setScheduleDays([day]);
+    setScheduleTime(time);
+    setStartDate(dateKey);
+  }
+
   function toggleCustomDate(dateKey: string) {
     setCustomDates((current) =>
       current.includes(dateKey)
@@ -361,6 +381,7 @@ export function useEnrollment({
     scheduleDays,
     effectiveScheduleDays,
     toggleScheduleDay,
+    pickSlot,
     scheduleTime,
     setScheduleTime,
     ratePerSession,
