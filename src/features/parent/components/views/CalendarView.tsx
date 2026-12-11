@@ -22,14 +22,14 @@ import { useDemoBookings } from "@/features/parent/hooks/useDemoBookings";
 import { useParentRescheduleRequests } from "@/features/parent/hooks/useRescheduleRequests";
 import { useStudents } from "@/features/parent/hooks/useStudents";
 import ErrorBanner from "@/features/shared/components/ErrorBanner";
-import Planner from "@/features/shared/components/planner/Planner";
+import SimpleCalendar from "@/features/shared/components/planner/SimpleCalendar";
 import { isPendingOnViewer } from "@/features/shared/utils/rescheduleStatus";
 
 const SYNC_MONTHS_AHEAD = 2;
 
 /**
- * Parent Calendar: every scheduled class and demo across the children in a
- * day / week / month / agenda planner, optionally filtered to one learner.
+ * Parent Calendar: a simple month view (dots per class, tap a day to read it),
+ * optionally filtered to one learner.
  */
 export default function CalendarView() {
   const now = useMemo(() => new Date(), []);
@@ -98,8 +98,7 @@ export default function CalendarView() {
         </Link>
       )}
 
-      <Planner
-        role="parent"
+      <SimpleCalendar
         toEvent={occurrenceToEvent}
         demos={demos}
         include={include}

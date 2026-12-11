@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import ChildPicker from "./booking/ChildPicker";
-import type { SlotPick } from "./TeacherAvailabilityCalendar";
 import DemoBookingSection from "./booking/DemoBookingSection";
 import EnrollSection from "./booking/EnrollSection";
 import GroupEnrollSection from "./booking/GroupEnrollSection";
@@ -25,8 +24,6 @@ interface Props {
   duration?: string | null;
   /** Set for a group class: fixed days, time and price chosen by the teacher. */
   group?: GroupBookingInfo | null;
-  /** A date and time chosen on the course availability calendar. */
-  pick?: SlotPick | null;
 }
 
 /**
@@ -62,7 +59,6 @@ export default function BookingPanel({
   subject,
   duration,
   group = null,
-  pick = null,
 }: Props) {
   // Pre-fill from the post-demo survey: /parent/courses/<id>?mode=enroll
   // &studentId=<child>&from=demo-survey opens the Enroll tab with the child
@@ -118,28 +114,6 @@ export default function BookingPanel({
     searchParams.get("mode") === "enroll" ? "enroll" : "demo",
   );
 
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  // Applied once per click (`nonce`), so the parent can still change it after.
-  useEffect(() => {
-    if (!pick) return;
-
-    const [y, m, d] = pick.dateKey.split("-").map(Number);
-    const date = new Date(y, m - 1, d);
-
-    if (pick.kind === "demo") {
-      setMode("demo");
-      demo.onSelectDate(date);
-      demo.onSelectHour(Number(pick.time.slice(0, 2)));
-    } else {
-      setMode("enroll");
-      enroll.pickSlot(pick.dateKey, date.getDay(), pick.time);
-    }
-
-    panelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pick?.nonce]);
-
   const tabs = [
     {
       value: "demo" as const,
@@ -155,7 +129,6 @@ export default function BookingPanel({
 
   return (
     <div
-      ref={panelRef}
       className="bg-white border border-violet-100 rounded-3xl shadow-sm p-5 sm:p-6 lg:sticky lg:top-20"
     >
       <h2 className="font-heading text-base font-bold text-gray-800 mb-4">

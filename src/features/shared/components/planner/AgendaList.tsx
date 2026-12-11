@@ -1,5 +1,6 @@
 "use client";
 
+import type { CalEvent } from "@/features/parent/components/calendar/calendarLogic";
 import { kcStyle } from "@/features/parent/components/home/HomeBits";
 import {
   blockName,
@@ -12,7 +13,7 @@ import {
 interface Props {
   days: Date[];
   byDay: Map<string, PlanBlock[]>;
-  colorOf: (studentId: string) => string | null;
+  colorOf: (e: CalEvent) => string | null;
   onOpen: (block: PlanBlock) => void;
 }
 
@@ -50,7 +51,7 @@ export default function AgendaList({ days, byDay, colorOf, onOpen }: Props) {
                   key={b.id}
                   type="button"
                   onClick={() => onOpen(b)}
-                  style={kcStyle(b.members.length > 1 ? null : colorOf(first.studentId))}
+                  style={kcStyle(b.members.length > 1 ? null : colorOf(first))}
                   className="flex w-full items-center gap-3 border-t border-pd-line px-4 py-2.5 text-left transition-colors hover:bg-pd-b50"
                 >
                   <i className="h-9 w-1 shrink-0 rounded-full bg-(--kc)" />

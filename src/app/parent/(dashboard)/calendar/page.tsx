@@ -15,7 +15,7 @@ export default function ParentCalendarHubPage() {
     <Suspense fallback={null}>
       <PdHubTabs
         title="Calendar"
-        subtitle="Every scheduled class across your children — filter to one child if you like."
+        subtitle="Tap a day to see its classes. Pick a child to see only theirs."
         defaultTab="schedule"
         action={
           <Link href="/parent/calendar?tab=leave" scroll={false} className={PD_BTN_PRI}>

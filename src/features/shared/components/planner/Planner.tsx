@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 
 import type { CalEvent } from "@/features/parent/components/calendar/calendarLogic";
+import { kcStyle } from "@/features/parent/components/home/HomeBits";
 import { KID_PALETTE } from "@/features/parent/components/home/homeLogic";
 import ErrorBanner from "@/features/shared/components/ErrorBanner";
 import AgendaList from "@/features/shared/components/planner/AgendaList";
@@ -11,6 +12,7 @@ import BlockDialog from "@/features/shared/components/planner/BlockDialog";
 import MonthPlan from "@/features/shared/components/planner/MonthPlan";
 import TimeGrid from "@/features/shared/components/planner/TimeGrid";
 import {
+  blockName,
   buildBlocks,
   clashingIds,
   clockLabel,
@@ -21,6 +23,7 @@ import {
   rangeDays,
   rangeTitle,
   shiftAnchor,
+  timeRange,
   toIstWall,
   type PlanBlock,
   type PlannerView,
@@ -45,16 +48,15 @@ interface Props {
   /** Must be a stable (module-level) function. */
   toEvent: (o: CalendarOccurrence) => CalEvent | null;
   demos: CalEvent[];
-  /** Extra filter from the page (e.g. one child). */
-  include?: (e: CalEvent) => boolean;
-  /** Colour per student. Default: one palette colour per student on screen. */
-  colorOf?: (studentId: string) => string | null;
   /** Teacher's weekly windows, shaded on the grid. */
   availability?: AvailabilitySlot[];
 }
 
-/** Day / week / month / agenda planner shared by the Parent and Teacher calendars. */
-export default function Planner({ role, toEvent, demos, include, colorOf, availability }: Props) {
+/**
+ * Teacher planner: day / week / month / agenda, coloured by course, with the
+ * weekly hours shaded, per-day load, free hours and overlaps flagged.
+ */
+export default function Planner({ role, toEvent, demos, availability }: Props) {
   const isTeacher = role === "teacher";
   const [now, setNow] = useState(() => toIstWall(new Date()));
   const [view, setView] = useState<PlannerView>("week");
@@ -65,6 +67,7 @@ export default function Planner({ role, toEvent, demos, include, colorOf, availa
   const [open, setOpen] = useState<PlanBlock | null>(null);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"all" | "class" | "demo">("all");
+  const [course, setCourse] = useState("all");
 
   // A 7-column grid is unreadable on a phone, so start on the day view there.
   useEffect(() => {
@@ -85,32 +88,62 @@ export default function Planner({ role, toEvent, demos, include, colorOf, availa
 
   const { occurrences, loading, error } = useCalendarMonths(role, months);
 
+  const allEvents = useMemo(
+    () => [...occurrences.map(toEvent), ...demos].filter((e): e is CalEvent => e !== null),
+    [occurrences, toEvent, demos],
+  );
+
+  // One colour per course, in a stable order, so the legend and the grid agree.
+  const courses = useMemo(() => [...new Set(allEvents.map((e) => e.title))].sort(), [allEvents]);
+  const color = useCallback(
+    (e: CalEvent) => KID_PALETTE[Math.max(0, courses.indexOf(e.title)) % KID_PALETTE.length],
+    [courses],
+  );
+  const activeCourse = course !== "all" && courses.includes(course) ? course : "all";
+
   const events = useMemo(() => {
     const q = query.trim().toLowerCase();
 
-    return [...occurrences.map(toEvent), ...demos]
-      .filter((e): e is CalEvent => e !== null)
-      .filter((e) => (include ? include(e) : true))
+    return allEvents
       .filter((e) => kind === "all" || e.kind === kind)
+      .filter((e) => activeCourse === "all" || e.title === activeCourse)
       .filter((e) => !q || `${e.studentName} ${e.title} ${e.subject} ${e.teacherName}`.toLowerCase().includes(q));
-  }, [occurrences, toEvent, demos, include, kind, query]);
+  }, [allEvents, kind, activeCourse, query]);
 
   const byDay = useMemo(() => buildBlocks(events, isTeacher), [events, isTeacher]);
 
-  const palette = useMemo(() => {
-    const ids = [...new Set(events.map((e) => e.studentId))].sort();
-    return new Map(ids.map((id, i) => [id, KID_PALETTE[i % KID_PALETTE.length]]));
-  }, [events]);
-  const color = colorOf ?? ((id: string) => palette.get(id) ?? null);
-
   const inRange = days.flatMap((d) => byDay.get(dateKeyOf(d)) ?? []);
-  const stats = [
+  // Open hours left in the range: weekly windows minus what is booked.
+  const freeMinutes = availability
+    ? days.reduce((n, d) => {
+        const windows: MinuteRange[] = availability
+          .filter((s) => s.dayOfWeek === d.getDay())
+          .map((s) => [timeToMinutes(s.startTime) ?? 0, timeToMinutes(s.endTime) ?? 0]);
+        const busy: MinuteRange[] = (byDay.get(dateKeyOf(d)) ?? [])
+          .filter((b) => b.hasTime)
+          .map((b) => [minutesOfDay(b.start), endMinute(b)]);
+        return n + subtractRanges(windows, busy).reduce((t, [a, z]) => t + z - a, 0);
+      }, 0)
+    : null;
+
+  const todayBlocks = byDay.get(dateKeyOf(now)) ?? [];
+  const nextUp = useMemo(
+    () =>
+      [...byDay.values()]
+        .flat()
+        .filter((b) => b.members[0].state === "upcoming" && b.end >= now)
+        .sort((a, z) => a.start.getTime() - z.start.getTime())[0] ?? null,
+    [byDay, now],
+  );
+
+  const stats: { label: string; value: number; alert?: boolean; good?: boolean }[] = [
     { label: "Classes", value: inRange.filter((b) => b.members[0].kind === "class").length },
     { label: "Demos", value: inRange.filter((b) => b.members[0].kind === "demo").length },
     {
       label: isTeacher ? "Teaching hours" : "Class hours",
       value: Math.round(inRange.reduce((n, b) => n + (b.hasTime ? endMinute(b) - minutesOfDay(b.start) : 0), 0) / 6) / 10,
     },
+    ...(freeMinutes === null ? [] : [{ label: "Free hours", value: Math.round(freeMinutes / 6) / 10, good: true }]),
     {
       label: "Overlaps",
       value: days.reduce((n, d) => n + clashingIds(byDay.get(dateKeyOf(d)) ?? []).size, 0),
@@ -174,6 +207,50 @@ export default function Planner({ role, toEvent, demos, include, colorOf, availa
         </div>
       </div>
 
+      <div className="grid gap-2 sm:grid-cols-2">
+        <div className="rounded-xl border border-pd-line bg-white px-3 py-2.5">
+          <small className="block text-xs font-semibold text-pd-ink3">Today</small>
+          <b className="block text-sm font-semibold text-pd-ink">
+            {todayBlocks.length
+              ? `${todayBlocks.length} ${todayBlocks.length === 1 ? "class" : "classes"}`
+              : "Nothing booked"}
+          </b>
+          {todayBlocks.some((b) => b.hasTime) && (
+            <span className="block truncate text-xs text-pd-ink2">
+              {todayBlocks
+                .filter((b) => b.hasTime)
+                .slice(0, 3)
+                .map((b) => clockLabel(minutesOfDay(b.start)))
+                .join(" · ")}
+              {todayBlocks.length > 3 ? " …" : ""}
+            </span>
+          )}
+        </div>
+        {nextUp ? (
+          <button
+            type="button"
+            onClick={() => setOpen(nextUp)}
+            className="rounded-xl border border-pd-line bg-white px-3 py-2.5 text-left transition-colors hover:bg-pd-b50"
+          >
+            <small className="block text-xs font-semibold text-pd-ink3">Next up</small>
+            <b className="block truncate text-sm font-semibold text-pd-ink">
+              {blockName(nextUp)} · {nextUp.members[0].title}
+            </b>
+            <span className="block truncate text-xs text-pd-ink2">
+              {dateKeyOf(nextUp.start) === dateKeyOf(now)
+                ? "Today"
+                : nextUp.start.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}{" "}
+              · {timeRange(nextUp)}
+            </span>
+          </button>
+        ) : (
+          <div className="rounded-xl border border-pd-line bg-white px-3 py-2.5">
+            <small className="block text-xs font-semibold text-pd-ink3">Next up</small>
+            <b className="block text-sm font-semibold text-pd-ink">No upcoming classes loaded</b>
+          </div>
+        )}
+      </div>
+
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-pd-line bg-white px-3 sm:max-w-xs">
           <Search size={15} className="shrink-0 text-pd-ink3" />
@@ -198,17 +275,57 @@ export default function Planner({ role, toEvent, demos, include, colorOf, availa
         </select>
       </div>
 
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {stats.map((s) => (
           <div
             key={s.label}
-            className={`rounded-xl border border-pd-line px-3 py-2 ${s.alert && s.value > 0 ? "bg-pd-red-bg" : "bg-white"}`}
+            className={`rounded-xl border border-pd-line px-3 py-2 ${
+              s.alert && s.value > 0 ? "bg-pd-red-bg" : s.good ? "bg-pd-green-bg" : "bg-white"
+            }`}
           >
             <dt className="text-xs text-pd-ink3">{s.label}</dt>
             <dd className="font-heading text-xl font-semibold text-pd-ink">{s.value}</dd>
           </div>
         ))}
       </dl>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        {courses.length > 1 && (
+          <button
+            type="button"
+            aria-pressed={activeCourse === "all"}
+            onClick={() => setCourse("all")}
+            className={`h-7 rounded-full border px-3 text-xs font-semibold ${
+              activeCourse === "all" ? "border-pd-brand bg-pd-brand text-white" : "border-pd-line bg-white text-pd-ink2"
+            }`}
+          >
+            All courses
+          </button>
+        )}
+        {courses.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={activeCourse === c}
+            onClick={() => setCourse(activeCourse === c ? "all" : c)}
+            style={kcStyle(color({ title: c } as CalEvent))}
+            className={`flex h-7 max-w-[200px] items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium ${
+              activeCourse === c ? "border-(--kc) bg-pd-b50 text-pd-ink" : "border-pd-line bg-white text-pd-ink2"
+            }`}
+          >
+            <i className="size-2.5 shrink-0 rounded-full bg-(--kc)" />
+            <span className="truncate">{c}</span>
+          </button>
+        ))}
+        {availability && (
+          <span className="flex items-center gap-1.5 text-xs text-pd-ink3">
+            <i className="size-2.5 rounded bg-pd-green-bg ring-1 ring-pd-line" /> Open hours
+          </span>
+        )}
+        <span className="flex items-center gap-1.5 text-xs text-pd-ink3">
+          <i className="size-2.5 rounded ring-2 ring-pd-red" /> Overlap
+        </span>
+      </div>
 
       {error && <ErrorBanner size="compact">{error}</ErrorBanner>}
 
@@ -255,7 +372,7 @@ export default function Planner({ role, toEvent, demos, include, colorOf, availa
             onPickDay={openDay}
           />
         )}
-        {view === "month" && <MonthPlan days={days} byDay={byDay} colorOf={color} now={now} onPickDay={openDay} />}
+        {view === "month" && <MonthPlan days={days} byDay={byDay} colorOf={color} availability={availability} now={now} onPickDay={openDay} />}
         {view === "agenda" && <AgendaList days={days} byDay={byDay} colorOf={color} onOpen={setOpen} />}
       </div>
 

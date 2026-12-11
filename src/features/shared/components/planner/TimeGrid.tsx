@@ -1,5 +1,6 @@
 "use client";
 
+import type { CalEvent } from "@/features/parent/components/calendar/calendarLogic";
 import { kcStyle } from "@/features/parent/components/home/HomeBits";
 import {
   blockName,
@@ -22,7 +23,7 @@ interface Props {
   byDay: Map<string, PlanBlock[]>;
   /** Weekly windows to shade (teacher only). */
   availability?: AvailabilitySlot[];
-  colorOf: (studentId: string) => string | null;
+  colorOf: (e: CalEvent) => string | null;
   /** IST wall-clock "now". */
   now: Date;
   onOpen: (block: PlanBlock) => void;
@@ -58,8 +59,14 @@ export default function TimeGrid({ days, byDay, availability = [], colorOf, now,
         <div className="grid border-b border-pd-line" style={columns}>
           <div className="px-2 py-3 text-[11px] font-semibold text-pd-ink3">IST</div>
           {days.map((d) => {
-            const count = (byDay.get(dateKeyOf(d)) ?? []).length;
+            const list = byDay.get(dateKeyOf(d)) ?? [];
+            const count = list.length;
             const today = dateKeyOf(d) === dateKeyOf(now);
+            const open = availability
+              .filter((s) => s.dayOfWeek === d.getDay())
+              .reduce((n, s) => n + Math.max(0, (timeToMinutes(s.endTime) ?? 0) - (timeToMinutes(s.startTime) ?? 0)), 0);
+            const booked = list.filter((b) => b.hasTime).reduce((n, b) => n + endMinute(b) - minutesOfDay(b.start), 0);
+            const load = open > 0 ? Math.min(1, booked / open) : 0;
             return (
               <button
                 key={dateKeyOf(d)}
@@ -77,7 +84,15 @@ export default function TimeGrid({ days, byDay, availability = [], colorOf, now,
                 >
                   {d.getDate()}
                 </span>
-                <span className="block text-[11px] text-pd-ink3">{count ? `${count} booked` : "Free"}</span>
+                <span className="block text-[11px] text-pd-ink3">{count ? `${count} booked` : open > 0 ? "Free" : "—"}</span>
+                {open > 0 && (
+                  <span
+                    className="mx-auto mt-1 block h-1 w-10 max-w-full overflow-hidden rounded-full bg-pd-green-bg"
+                    title={`${Math.round(booked / 6) / 10}h booked of ${Math.round(open / 6) / 10}h open`}
+                  >
+                    <i className={`block h-full rounded-full ${load >= 1 ? "bg-pd-red" : "bg-pd-green"}`} style={{ width: `${load * 100}%` }} />
+                  </span>
+                )}
               </button>
             );
           })}
@@ -153,7 +168,7 @@ export default function TimeGrid({ days, byDay, availability = [], colorOf, now,
                       onClick={() => onOpen(block)}
                       title={`${timeRange(block)} · ${blockName(block)} · ${first.title}`}
                       style={{
-                        ...kcStyle(block.members.length > 1 ? null : colorOf(first.studentId)),
+                        ...kcStyle(block.members.length > 1 ? null : colorOf(first)),
                         top: top(start) + 1,
                         height,
                         left: `calc(${(lane / lanes) * 100}% + 2px)`,

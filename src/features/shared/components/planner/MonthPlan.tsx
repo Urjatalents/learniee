@@ -1,5 +1,6 @@
 "use client";
 
+import type { CalEvent } from "@/features/parent/components/calendar/calendarLogic";
 import { kcStyle } from "@/features/parent/components/home/HomeBits";
 import {
   blockName,
@@ -9,6 +10,7 @@ import {
   minutesOfDay,
   type PlanBlock,
 } from "@/features/shared/components/planner/plannerLogic";
+import type { AvailabilitySlot } from "@/features/shared/utils/availability";
 import { WEEKDAY_LABELS } from "@/features/shared/utils/weekdays";
 
 const CHIPS_PER_DAY = 3;
@@ -16,13 +18,15 @@ const CHIPS_PER_DAY = 3;
 interface Props {
   days: Date[];
   byDay: Map<string, PlanBlock[]>;
-  colorOf: (studentId: string) => string | null;
+  colorOf: (e: CalEvent) => string | null;
+  /** Weekly windows: an open day with nothing booked is tinted green. */
+  availability?: AvailabilitySlot[];
   now: Date;
   onPickDay: (day: Date) => void;
 }
 
 /** Month overview: how loaded each day is. Tapping a day opens it. */
-export default function MonthPlan({ days, byDay, colorOf, now, onPickDay }: Props) {
+export default function MonthPlan({ days, byDay, colorOf, availability, now, onPickDay }: Props) {
   return (
     <div className="rounded-2xl border border-pd-line bg-white p-2 sm:p-4">
       <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
@@ -41,6 +45,7 @@ export default function MonthPlan({ days, byDay, colorOf, now, onPickDay }: Prop
           const list = byDay.get(key) ?? [];
           const today = key === dateKeyOf(now);
           const clash = clashingIds(list).size > 0;
+          const openDay = list.length === 0 && !!availability?.some((s) => s.dayOfWeek === d.getDay());
 
           return (
             <button
@@ -50,7 +55,7 @@ export default function MonthPlan({ days, byDay, colorOf, now, onPickDay }: Prop
               aria-label={`${d.toLocaleDateString("en-IN", { day: "numeric", month: "long" })}, ${list.length} booked`}
               className={`flex min-h-16 min-w-0 flex-col gap-1 rounded-lg border px-1 py-1 text-left transition-colors hover:bg-pd-b50 sm:min-h-28 ${
                 clash ? "border-pd-red" : "border-pd-line"
-              }`}
+              } ${openDay ? "bg-pd-green-bg" : ""}`}
             >
               <span className="flex items-center justify-between gap-1">
                 <span
@@ -71,7 +76,7 @@ export default function MonthPlan({ days, byDay, colorOf, now, onPickDay }: Prop
                 {list.slice(0, CHIPS_PER_DAY).map((b) => (
                   <span
                     key={b.id}
-                    style={kcStyle(b.members.length > 1 ? null : colorOf(b.members[0].studentId))}
+                    style={kcStyle(b.members.length > 1 ? null : colorOf(b.members[0]))}
                     className="truncate rounded bg-[color-mix(in_srgb,var(--kc)_14%,#fff)] px-1 text-[11px] text-pd-ink2"
                   >
                     <b className="text-(--kc)">{b.hasTime ? clockLabel(minutesOfDay(b.start)) : "•"}</b> {blockName(b)}
