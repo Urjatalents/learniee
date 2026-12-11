@@ -62,11 +62,6 @@ export default function TimeGrid({ days, byDay, availability = [], colorOf, now,
             const list = byDay.get(dateKeyOf(d)) ?? [];
             const count = list.length;
             const today = dateKeyOf(d) === dateKeyOf(now);
-            const open = availability
-              .filter((s) => s.dayOfWeek === d.getDay())
-              .reduce((n, s) => n + Math.max(0, (timeToMinutes(s.endTime) ?? 0) - (timeToMinutes(s.startTime) ?? 0)), 0);
-            const booked = list.filter((b) => b.hasTime).reduce((n, b) => n + endMinute(b) - minutesOfDay(b.start), 0);
-            const load = open > 0 ? Math.min(1, booked / open) : 0;
             return (
               <button
                 key={dateKeyOf(d)}
@@ -84,15 +79,7 @@ export default function TimeGrid({ days, byDay, availability = [], colorOf, now,
                 >
                   {d.getDate()}
                 </span>
-                <span className="block text-[11px] text-pd-ink3">{count ? `${count} booked` : open > 0 ? "Free" : "—"}</span>
-                {open > 0 && (
-                  <span
-                    className="mx-auto mt-1 block h-1 w-10 max-w-full overflow-hidden rounded-full bg-pd-green-bg"
-                    title={`${Math.round(booked / 6) / 10}h booked of ${Math.round(open / 6) / 10}h open`}
-                  >
-                    <i className={`block h-full rounded-full ${load >= 1 ? "bg-pd-red" : "bg-pd-green"}`} style={{ width: `${load * 100}%` }} />
-                  </span>
-                )}
+                <span className="block text-[11px] text-pd-ink3">{count ? `${count} booked` : "Free"}</span>
               </button>
             );
           })}
