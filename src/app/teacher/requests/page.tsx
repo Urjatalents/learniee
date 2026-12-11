@@ -5,23 +5,29 @@ import { Suspense } from "react";
 import PdHubTabs from "@/features/parent/components/PdHubTabs";
 import DemoRequestsTab from "@/features/teacher/components/requests/DemoRequestsTab";
 import EnrollmentRequestsTab from "@/features/teacher/components/requests/EnrollmentRequestsTab";
-import RescheduleRequestsTab from "@/features/teacher/components/requests/RescheduleRequestsTab";
-import { useTeacherRequestCount } from "@/features/teacher/hooks/useTeacherRequestCount";
 
-/** Everything waiting for the teacher's answer, with a count on each tab. */
+/**
+ * Enrollment and demo requests, each its own item in the side menu.
+ * Reschedule requests moved to /teacher/reschedule (Leave and Reschedule);
+ * the old `?tab=reschedules` link is sent there.
+ */
 export default function TeacherRequestsHubPage() {
-  const { enrollments, reschedules } = useTeacherRequestCount();
-
   return (
     <Suspense fallback={null}>
       <PdHubTabs
-        title="Requests"
-        subtitle="New enrollments, demos and reschedules."
+        title="Enrollment requests"
+        subtitle="New enrollments waiting for your answer."
         defaultTab="enrollments"
+        asPages
+        redirectTabs={{ reschedules: "/teacher/reschedule?tab=reschedule" }}
         tabs={[
-          { key: "enrollments", label: "Enrollments", badge: enrollments, content: <EnrollmentRequestsTab /> },
-          { key: "demos", label: "Demos", content: <DemoRequestsTab /> },
-          { key: "reschedules", label: "Reschedules", badge: reschedules, content: <RescheduleRequestsTab /> },
+          { key: "enrollments", label: "Enrollment requests", content: <EnrollmentRequestsTab /> },
+          {
+            key: "demos",
+            label: "Demo requests",
+            heading: { title: "Demo requests", subtitle: "Trial classes parents have booked with you." },
+            content: <DemoRequestsTab />,
+          },
         ]}
       />
     </Suspense>

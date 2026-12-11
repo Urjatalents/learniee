@@ -378,7 +378,7 @@ export async function getTeacherHome(
           : "Reschedule needs your response",
       sub: `${who ? nameOf(who) : "A parent"} asked to move a class.`,
       button: "Respond",
-      href: "/teacher/requests?tab=reschedules",
+      href: "/teacher/reschedule",
       tone: "amber",
     });
   }
@@ -469,7 +469,7 @@ export async function getTeacherHome(
           ? `${who} declined the new time you proposed. The class stays as scheduled.`
           : `${who} cancelled their request to move a class. It stays as scheduled.`,
       button: "View",
-      href: "/teacher/requests?tab=reschedules",
+      href: "/teacher/reschedule",
       tone: "amber",
     });
   }

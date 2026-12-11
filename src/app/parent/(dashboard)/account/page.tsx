@@ -11,9 +11,10 @@ export default function ParentAccountHubPage() {
   return (
     <Suspense fallback={null}>
       <PdHubTabs
-        title="Account"
-        subtitle="Your profile, children and settings."
+        title="Profile"
+        subtitle="Your details as a parent."
         defaultTab="profile"
+        asPages
         tabs={[
           { key: "profile", label: "Profile", content: <ProfileView /> },
           { key: "students", label: "Students", content: <StudentsView /> },

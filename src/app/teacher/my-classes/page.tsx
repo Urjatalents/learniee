@@ -17,6 +17,7 @@ export default function TeacherMyClassesHubPage() {
         title="My classes"
         subtitle="Every course you teach, with its students, homework and resources."
         defaultTab="classes"
+        asPages
         tabs={[
           { key: "classes", label: "Classes", content: <ClassesTab /> },
           { key: "students", label: "Students", content: <StudentsTab /> },

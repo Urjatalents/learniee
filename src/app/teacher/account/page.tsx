@@ -11,9 +11,10 @@ export default function TeacherAccountHubPage() {
   return (
     <Suspense fallback={null}>
       <PdHubTabs
-        title="Account"
-        subtitle="Your profile and settings."
+        title="Profile"
+        subtitle="Your public profile and details."
         defaultTab="profile"
+        asPages
         tabs={[
           { key: "profile", label: "Profile", content: <ProfileView /> },
           { key: "settings", label: "Settings", content: <SettingsView /> },

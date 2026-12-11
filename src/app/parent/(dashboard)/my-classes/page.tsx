@@ -30,6 +30,7 @@ export default function ParentMyClassesHubPage() {
         title="My classes"
         subtitle="Join classes, track progress and stay in touch with teachers."
         defaultTab="courses"
+        asPages
         action={
           <Link href="/parent/courses" className={PD_BTN_PRI}>
             <Search size={16} />

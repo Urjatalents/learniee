@@ -14,7 +14,7 @@ import RecommendedCourses from "./RecommendedCourses";
 import SetupCard from "./SetupCard";
 import UpNextHero from "./UpNextHero";
 import WalletCard from "./WalletCard";
-import WeekAgenda from "./WeekAgenda";
+import OpenCalendarLink from "@/features/shared/components/home/OpenCalendarLink";
 import {
   attentionItems,
   countdown,
@@ -134,7 +134,7 @@ export default function ParentHomeScreen() {
             </>
           )}
           <KidsProgress data={data} filter={filter} now={now} />
-          <WeekAgenda data={data} filter={filter} now={now} />
+          <OpenCalendarLink href="/parent/calendar" />
           <RecommendedCourses data={data} filter={filter} />
         </div>
 

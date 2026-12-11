@@ -13,9 +13,10 @@ export default function TeacherCoursesHubPage() {
   return (
     <Suspense fallback={null}>
       <PdHubTabs
-        title="Courses"
+        title="My courses"
         subtitle="Manage what you teach and pick up new requests."
         defaultTab="courses"
+        asPages
         action={
           <Link href="/teacher/course-management/new" className={PD_BTN_PRI}>
             <Plus size={16} />

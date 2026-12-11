@@ -12,5 +12,5 @@ export default async function ParentProposeRescheduleRedirectPage({
 }) {
   const { sessionId } = await params;
 
-  redirect(`/parent/calendar?tab=reschedule&new=${encodeURIComponent(sessionId)}`);
+  redirect(`/parent/reschedule?tab=reschedule&new=${encodeURIComponent(sessionId)}`);
 }

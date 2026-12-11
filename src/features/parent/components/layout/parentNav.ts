@@ -1,148 +1,156 @@
 import {
-  LayoutDashboard,
-  Search,
-  ListChecks,
-  Video,
-  Calendar,
-  RefreshCw,
+  Award,
   BookOpen,
+  Calendar,
+  CalendarClock,
+  ClipboardList,
   CreditCard,
-  User,
-  Newspaper,
+  Gift,
+  GraduationCap,
+  LayoutDashboard,
   LifeBuoy,
-  UsersRound,
+  ListChecks,
   Megaphone,
-  type LucideIcon,
+  MessageCircle,
+  Newspaper,
+  Search,
+  Settings,
+  User,
+  Users,
+  UsersRound,
+  Video,
+  Wallet,
 } from "lucide-react";
 
-export interface ParentNavItem {
-  id: string;
-  label: string;
-  /** Where the item links to (hub tab URLs included). */
-  href: string;
-  icon: LucideIcon;
-  /** Route prefix that owns this item. */
-  base: string;
-  /** Extra prefixes that keep the item highlighted (detail pages, old routes). */
-  matches?: string[];
-  /** Hub tab (?tab=) this item points at; `excludeTabs` are tabs that belong to a sibling item. */
-  tab?: string;
-  excludeTabs?: string[];
-}
+import type { RoleNavConfig } from "@/features/shared/components/nav/roleNav";
 
-export const PARENT_NAV: Record<string, ParentNavItem> = {
-  home: { id: "home", label: "Home", href: "/parent", base: "/parent", icon: LayoutDashboard },
-  courses: {
-    id: "courses",
-    label: "Courses",
-    href: "/parent/courses",
-    base: "/parent/courses",
-    matches: ["/parent/teachers", "/parent/request-class"],
-    icon: Search,
+/**
+ * Parent menu. Every tab of a hub page (`?tab=`) is now its own menu item,
+ * grouped under a collapsible heading like the Admin sidebar. Tab keys are
+ * unchanged, so old links and notification deep links still work.
+ */
+export const PARENT_NAV_CONFIG: RoleNavConfig = {
+  items: {
+    home: { id: "home", label: "Home", href: "/parent", exact: true, icon: LayoutDashboard },
+
+    courses: { id: "courses", label: "Find a course", short: "Courses", href: "/parent/courses", icon: Search },
+    teachers: {
+      id: "teachers",
+      label: "Teachers",
+      href: "/parent/courses?tab=teachers",
+      matches: ["/parent/teachers"],
+      icon: GraduationCap,
+    },
+    requestClass: {
+      id: "requestClass",
+      label: "Request a class",
+      href: "/parent/courses?tab=request",
+      matches: ["/parent/request-class"],
+      icon: ClipboardList,
+    },
+    groups: { id: "groups", label: "Group classes", href: "/parent/group-classes", icon: UsersRound },
+
+    classes: {
+      id: "classes",
+      label: "My classes",
+      short: "Classes",
+      href: "/parent/my-classes",
+      matches: ["/parent/enrollments"],
+      icon: ListChecks,
+    },
+    homework: {
+      id: "homework",
+      label: "Homework",
+      href: "/parent/my-classes?tab=homework",
+      matches: ["/parent/homework-tests"],
+      icon: BookOpen,
+    },
+    messages: {
+      id: "messages",
+      label: "Messages",
+      href: "/parent/my-classes?tab=chat",
+      matches: ["/parent/chat"],
+      icon: MessageCircle,
+    },
+    demos: {
+      id: "demos",
+      label: "Demos",
+      href: "/parent/my-classes?tab=demos",
+      matches: ["/parent/demo-feedback", "/parent/free-demo"],
+      icon: Video,
+    },
+    library: {
+      id: "library",
+      label: "Library",
+      href: "/parent/my-classes?tab=resources",
+      matches: ["/parent/resources", "/parent/certificates"],
+      icon: Award,
+    },
+
+    calendar: {
+      id: "calendar",
+      label: "Calendar",
+      href: "/parent/calendar",
+      matches: ["/parent/classes"],
+      icon: Calendar,
+    },
+    leaveReschedule: {
+      id: "leaveReschedule",
+      label: "Leave and Reschedule",
+      href: "/parent/reschedule",
+      icon: CalendarClock,
+    },
+
+    payments: { id: "payments", label: "Payments", href: "/parent/payments", icon: CreditCard },
+    wallet: {
+      id: "wallet",
+      label: "Wallet",
+      href: "/parent/payments?tab=wallet",
+      matches: ["/parent/wallet"],
+      icon: Wallet,
+    },
+    referral: {
+      id: "referral",
+      label: "Referral",
+      href: "/parent/payments?tab=referral",
+      matches: ["/parent/referral"],
+      icon: Gift,
+    },
+
+    profile: {
+      id: "profile",
+      label: "Profile",
+      href: "/parent/account",
+      matches: ["/parent/profile"],
+      icon: User,
+    },
+    students: {
+      id: "students",
+      label: "Students",
+      href: "/parent/account?tab=students",
+      matches: ["/parent/students"],
+      icon: Users,
+    },
+    settings: {
+      id: "settings",
+      label: "Settings",
+      href: "/parent/account?tab=settings",
+      matches: ["/parent/settings"],
+      icon: Settings,
+    },
+
+    community: { id: "community", label: "Community", href: "/parent/community", icon: Megaphone },
+    blogs: { id: "blogs", label: "Blogs", href: "/parent/blogs", icon: Newspaper },
+    help: { id: "help", label: "Help", href: "/parent/complain", icon: LifeBuoy },
   },
-  groups: {
-    id: "groups",
-    label: "Group classes",
-    href: "/parent/group-classes",
-    base: "/parent/group-classes",
-    icon: UsersRound,
-  },
-  classes: {
-    id: "classes",
-    label: "My classes",
-    href: "/parent/my-classes",
-    base: "/parent/my-classes",
-    matches: [
-      "/parent/homework-tests",
-      "/parent/chat",
-      "/parent/enrollments",
-      "/parent/certificates",
-    ],
-    excludeTabs: ["demos", "resources"],
-    icon: ListChecks,
-  },
-  demos: {
-    id: "demos",
-    label: "Demos",
-    href: "/parent/my-classes?tab=demos",
-    base: "/parent/my-classes",
-    matches: ["/parent/demo-feedback"],
-    tab: "demos",
-    icon: Video,
-  },
-  calendar: {
-    id: "calendar",
-    label: "Calendar",
-    href: "/parent/calendar",
-    base: "/parent/calendar",
-    matches: ["/parent/classes"],
-    excludeTabs: ["reschedule"],
-    icon: Calendar,
-  },
-  reschedule: {
-    id: "reschedule",
-    label: "Reschedule",
-    href: "/parent/calendar?tab=reschedule",
-    base: "/parent/calendar",
-    tab: "reschedule",
-    icon: RefreshCw,
-  },
-  library: {
-    id: "library",
-    label: "Library",
-    href: "/parent/my-classes?tab=resources",
-    base: "/parent/my-classes",
-    tab: "resources",
-    icon: BookOpen,
-  },
-  payments: {
-    id: "payments",
-    label: "Payments",
-    href: "/parent/payments",
-    base: "/parent/payments",
-    matches: ["/parent/wallet", "/parent/referral"],
-    icon: CreditCard,
-  },
-  account: {
-    id: "account",
-    label: "Account",
-    href: "/parent/account",
-    base: "/parent/account",
-    matches: ["/parent/profile", "/parent/settings", "/parent/students"],
-    icon: User,
-  },
-  community: {
-    id: "community",
-    label: "Community",
-    href: "/parent/community",
-    base: "/parent/community",
-    icon: Megaphone,
-  },
-  blogs: { id: "blogs", label: "Blogs", href: "/parent/blogs", base: "/parent/blogs", icon: Newspaper },
-  help: { id: "help", label: "Help", href: "/parent/complain", base: "/parent/complain", icon: LifeBuoy },
+  groups: [
+    { ids: ["home"] },
+    { label: "Find a course", ids: ["courses", "teachers", "requestClass", "groups"] },
+    { label: "My classes", ids: ["classes", "homework", "messages", "demos", "library"] },
+    { label: "Schedule", ids: ["calendar", "leaveReschedule"] },
+    { label: "Payments", ids: ["payments", "wallet", "referral"] },
+    { label: "Account", ids: ["profile", "students", "settings"] },
+    { ids: ["community", "blogs", "help"] },
+  ],
+  bottomIds: ["home", "courses", "classes", "calendar"],
 };
-
-/** Sidebar order, with separators between groups. */
-export const SIDEBAR_GROUPS: string[][] = [
-  ["home", "courses", "groups", "classes", "demos", "calendar", "reschedule", "library"],
-  ["payments", "account"],
-  ["community", "blogs", "help"],
-];
-
-export const BOTTOM_NAV_IDS = ["home", "courses", "classes", "calendar"];
-export const MORE_NAV_IDS = ["groups", "demos", "reschedule", "library", "payments", "community", "blogs", "account", "help"];
-
-const under = (path: string, p: string) => path === p || path.startsWith(`${p}/`);
-
-export function isNavActive(
-  item: ParentNavItem,
-  pathname: string,
-  tab: string | null,
-): boolean {
-  if (item.id === "home") return pathname === "/parent";
-  if (item.tab) return under(pathname, item.base) && tab === item.tab;
-  if (under(pathname, item.base)) {
-    return !(tab && item.excludeTabs?.includes(tab));
-  }
-  return (item.matches ?? []).some((p) => under(pathname, p));
-}

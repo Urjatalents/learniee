@@ -1,8 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import type { HubTab } from "@/features/shared/components/HubTabs";
 
@@ -20,6 +20,27 @@ interface Props {
   defaultTab?: string;
   /** Optional button(s) on the right of the heading. */
   action?: ReactNode;
+  /**
+   * Each tab is its own page, reached from the side menu: no pill bar, and the
+   * heading is the tab's own (`heading`, else its label). The default tab keeps
+   * the page title, subtitle and action.
+   */
+  asPages?: boolean;
+  /** Old `?tab=` values that now live on another page: tab key → target URL. */
+  redirectTabs?: Record<string, string>;
+}
+
+/** `target` plus every query parameter of `current` except `tab`. */
+function withCarriedParams(target: string, current: URLSearchParams): string {
+  const [base, query = ""] = target.split("?");
+  const qs = new URLSearchParams(query);
+
+  current.forEach((value, key) => {
+    if (key !== "tab" && !qs.has(key)) qs.append(key, value);
+  });
+
+  const out = qs.toString();
+  return out ? `${base}?${out}` : base;
 }
 
 /**
@@ -32,18 +53,29 @@ export default function PdHubTabs({
   tabs,
   defaultTab,
   action: pageAction,
+  asPages = false,
+  redirectTabs,
 }: Props) {
   const pathname = usePathname();
-  const requested = useSearchParams().get("tab");
-  const active =
-    tabs.find((t) => t.key === requested) ??
-    tabs.find((t) => t.key === defaultTab) ??
-    tabs[0];
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const requested = searchParams.get("tab");
+  const redirectTo = requested ? redirectTabs?.[requested] : undefined;
+
+  useEffect(() => {
+    if (redirectTo) router.replace(withCarriedParams(redirectTo, searchParams));
+  }, [redirectTo, router, searchParams]);
+
+  const fallback = tabs.find((t) => t.key === defaultTab) ?? tabs[0];
+  const active = tabs.find((t) => t.key === requested) ?? fallback;
+  const isDefault = active.key === fallback.key;
 
   const head = active.heading;
-  const title = head?.title ?? pageTitle;
-  const subtitle = head ? head.subtitle : pageSubtitle;
-  const action = head ? head.action : pageAction;
+  const title = head?.title ?? (asPages && !isDefault ? active.label : pageTitle);
+  const subtitle = head ? head.subtitle : asPages && !isDefault ? undefined : pageSubtitle;
+  const action = head ? head.action : asPages && !isDefault ? undefined : pageAction;
+
+  if (redirectTo) return null;
 
   return (
     <div className="mx-auto max-w-[1160px] px-4 pb-12 pt-6 sm:px-6 sm:pt-8">
@@ -57,7 +89,7 @@ export default function PdHubTabs({
         {action}
       </header>
 
-      {!active.standalone && (
+      {!active.standalone && !asPages && (
         <div
           role="tablist"
           aria-label={`${title} sections`}

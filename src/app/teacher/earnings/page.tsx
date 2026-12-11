@@ -15,6 +15,7 @@ export default function TeacherEarningsHubPage() {
         title="Earnings"
         subtitle="What you’ve earned, when it’s paid, and where it goes."
         defaultTab="earnings"
+        asPages
         tabs={[
           { key: "earnings", label: "Earnings", content: <TeacherEarningsTab /> },
           { key: "bank", label: "Bank account", content: <TeacherBankTab /> },

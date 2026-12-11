@@ -14,6 +14,7 @@ export default function ParentPaymentsHubPage() {
         title="Payments"
         subtitle="Invoices, wallet and referral rewards."
         defaultTab="payments"
+        asPages
         tabs={[
           { key: "payments", label: "Payments", content: <PaymentsView /> },
           { key: "wallet", label: "Wallet", content: <WalletView /> },

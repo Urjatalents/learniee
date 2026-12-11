@@ -14,7 +14,7 @@ import TeacherCourseTiles from "./TeacherCourseTiles";
 import TeacherDemoStrip from "./TeacherDemoStrip";
 import TeacherEarningsCard from "./TeacherEarningsCard";
 import TeacherUpNextHero from "./TeacherUpNextHero";
-import TeacherWeekAgenda from "./TeacherWeekAgenda";
+import OpenCalendarLink from "@/features/shared/components/home/OpenCalendarLink";
 import { isSessionUpcoming } from "./teacherHomeLogic";
 
 const PAGE = "mx-auto max-w-[1160px] px-4 pb-12 pt-6 sm:px-6 sm:pt-8";
@@ -142,7 +142,7 @@ export default function TeacherHomeScreen() {
             />
           </div>
           <AttentionList items={data.attention} />
-          <TeacherWeekAgenda sessions={data.sessions} studentNames={data.studentNames} now={now} />
+          <OpenCalendarLink href="/teacher/calendar" />
           <TeacherCourseTiles courses={data.courses} sessions={data.sessions} now={now} />
         </div>
 

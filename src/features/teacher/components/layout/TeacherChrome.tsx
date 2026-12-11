@@ -27,7 +27,10 @@ export default function TeacherChrome() {
     router.push("/login");
   };
 
-  const badges = { requests: requestCount.total };
+  const badges = {
+    enrollmentRequests: requestCount.enrollments,
+    leaveReschedule: requestCount.reschedules,
+  };
 
   return (
     <div className="print:hidden">

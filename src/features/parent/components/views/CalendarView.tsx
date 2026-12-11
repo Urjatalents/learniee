@@ -87,7 +87,7 @@ export default function CalendarView() {
 
       {needsResponse > 0 && (
         <Link
-          href="/parent/calendar?tab=reschedule"
+          href="/parent/reschedule"
           className="mt-4 flex w-full items-center justify-between gap-2.5 rounded-[14px] bg-pd-amber-bg px-3.5 py-3 text-left text-[13px] font-semibold text-pd-amber"
         >
           <span className="flex items-center gap-2">

@@ -14,6 +14,7 @@ export default function ParentFindCourseHubPage() {
         title="Find a course"
         subtitle="Browse approved courses, meet teachers, or request something custom."
         defaultTab="courses"
+        asPages
         tabs={[
           { key: "courses", label: "Courses", content: <CoursesView /> },
           { key: "teachers", label: "Teachers", content: <TeachersView /> },

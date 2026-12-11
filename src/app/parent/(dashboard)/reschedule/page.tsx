@@ -1,19 +1,43 @@
-import { redirect } from "next/navigation";
+"use client";
 
-import {
-  buildTabUrl,
-  type RawSearchParams,
-} from "@/features/shared/utils/tabRedirect";
+import { Suspense } from "react";
+import Link from "next/link";
+import { RefreshCw } from "lucide-react";
 
-/**
- * Kept so old links, bookmarks and notification deep links keep working.
- * The content now lives in the "reschedule" tab of /parent/calendar; any other query
- * parameters are passed along.
- */
-export default async function ParentRescheduleRedirectPage({
-  searchParams,
-}: {
-  searchParams: Promise<RawSearchParams>;
-}) {
-  redirect(buildTabUrl("/parent/calendar", "reschedule", await searchParams));
+import { PD_BTN_PRI } from "@/features/parent/components/courses/pdUi";
+import PdHubTabs from "@/features/parent/components/PdHubTabs";
+import ParentLeaveTab from "@/features/parent/components/calendar/ParentLeaveTab";
+import RescheduleView from "@/features/parent/components/views/RescheduleView";
+
+const TITLE = "Leave and Reschedule";
+
+/** Leave and Reschedule: reschedule requests and a child's leave, two tabs. "?new=1" opens the reschedule dialog. */
+export default function ParentLeaveReschedulePage() {
+  return (
+    <Suspense fallback={null}>
+      <PdHubTabs
+        title={TITLE}
+        subtitle="Tell us when your child can't attend. Their classes are moved for you."
+        defaultTab="reschedule"
+        tabs={[
+          {
+            key: "reschedule",
+            label: "Reschedule",
+            heading: {
+              title: TITLE,
+              subtitle: "Move a class to a new time. The other side always approves first.",
+              action: (
+                <Link href="/parent/reschedule?tab=reschedule&new=1" scroll={false} className={PD_BTN_PRI}>
+                  <RefreshCw size={16} />
+                  Request a reschedule
+                </Link>
+              ),
+            },
+            content: <RescheduleView />,
+          },
+          { key: "leave", label: "Leave", content: <ParentLeaveTab /> },
+        ]}
+      />
+    </Suspense>
+  );
 }
