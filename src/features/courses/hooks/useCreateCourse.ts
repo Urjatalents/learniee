@@ -42,7 +42,8 @@ export function useCreateCourse() {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("classRequestId");
 
-    // "Create group class" links here with ?type=group: start with Class type = Group.
+    // Class type starts empty; only "Create group class" (?type=group) starts it on Group.
+    // A saved draft never decides the type, so an old draft can't preselect Group.
     if (!id) {
       const group = params.get("type")?.toLowerCase() === "group";
       const key = courseDraftKey(group ? "group" : "course");
@@ -50,11 +51,15 @@ export function useCreateCourse() {
 
       draftKey.current = key;
 
-      if (draft || group) {
-        setInitialValues({ ...(group ? { type: GROUP_CLASS_TYPE } : {}), ...(draft ?? {}) });
-      }
+      const draftRest: Partial<CourseFormData> = { ...(draft ?? {}) };
+      delete draftRest.type;
+      const values: Partial<CourseFormData> = group
+        ? { ...draftRest, type: GROUP_CLASS_TYPE }
+        : { ...draftRest, type: "" };
 
-      if (draft) setDraftRestored(true);
+      setInitialValues(values);
+
+      if (draft && Object.keys(draftRest).length > 0) setDraftRestored(true);
 
       return;
     }

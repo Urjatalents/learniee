@@ -15,6 +15,12 @@ import { Tag } from "@/features/parent/components/home/HomeBits";
 import { maskAccountNumber } from "@/features/teacher/components/earnings/earningsLogic";
 import { RequestsSkeleton } from "@/features/teacher/components/requests/RequestsUi";
 import { useBankAccount, type BankAccount } from "@/features/teacher/hooks/useBankAccount";
+import {
+  BANK_TEXT_MAX,
+  HOLDER_NAME_MAX,
+  normalizeBankAccount,
+  validateBankAccount,
+} from "@/features/shared/utils/bankAccountFormat";
 
 const STATUS_TAG = {
   APPROVED: { label: "Approved", tone: "green" },
@@ -141,21 +147,34 @@ function BankForm({
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
 
+    const fields = {
+      accountHolderName: holder,
+      accountNumber: number,
+      confirmAccountNumber: confirm,
+      ifscCode: ifsc,
+      bankName: bank,
+      branchName: branch,
+    };
+    const found = validateBankAccount(fields);
     const next: Record<string, string> = {};
-    if (holder.trim().length < 2) next.holder = "Enter the name on the account.";
-    if (number.length < 6) next.number = "Enter the account number.";
-    if (confirm !== number) next.confirm = "Account numbers don’t match.";
-    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc.trim())) next.ifsc = "Enter a valid IFSC, e.g. HDFC0001234.";
+    if (found.accountHolderName) next.holder = found.accountHolderName;
+    if (found.accountNumber) next.number = found.accountNumber;
+    if (found.confirmAccountNumber) next.confirm = found.confirmAccountNumber;
+    if (found.ifscCode) next.ifsc = found.ifscCode;
+    if (found.bankName) next.bank = found.bankName;
+    if (found.branchName) next.branch = found.branchName;
 
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
+    const clean = normalizeBankAccount(fields);
+
     await onSave({
-      accountHolderName: holder.trim(),
-      accountNumber: number,
-      ifscCode: ifsc.trim(),
-      bankName: bank.trim() || undefined,
-      branchName: branch.trim() || undefined,
+      accountHolderName: clean.accountHolderName,
+      accountNumber: clean.accountNumber,
+      ifscCode: clean.ifscCode,
+      bankName: clean.bankName || undefined,
+      branchName: clean.branchName || undefined,
     });
   }
 
@@ -167,6 +186,8 @@ function BankForm({
           className={PD_INPUT}
           value={holder}
           onChange={(e) => setHolder(e.target.value)}
+          maxLength={HOLDER_NAME_MAX}
+          autoComplete="name"
           placeholder="As it appears on your bank account"
           aria-invalid={Boolean(errors.holder)}
         />
@@ -177,6 +198,8 @@ function BankForm({
           <input
             id="bk-number"
             inputMode="numeric"
+            maxLength={18}
+            autoComplete="off"
             className={PD_INPUT}
             value={number}
             onChange={(e) => setNumber(e.target.value.replace(/\D/g, ""))}
@@ -187,6 +210,8 @@ function BankForm({
           <input
             id="bk-confirm"
             inputMode="numeric"
+            maxLength={18}
+            autoComplete="off"
             className={PD_INPUT}
             value={confirm}
             onChange={(e) => setConfirm(e.target.value.replace(/\D/g, ""))}
@@ -200,18 +225,34 @@ function BankForm({
           id="bk-ifsc"
           className={`${PD_INPUT} uppercase`}
           value={ifsc}
-          onChange={(e) => setIfsc(e.target.value.toUpperCase())}
+          onChange={(e) => setIfsc(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+          maxLength={11}
+          autoComplete="off"
           placeholder="e.g. HDFC0001234"
           aria-invalid={Boolean(errors.ifsc)}
         />
       </PdField>
 
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2">
-        <PdField id="bk-bank" label="Bank name (optional)">
-          <input id="bk-bank" className={PD_INPUT} value={bank} onChange={(e) => setBank(e.target.value)} />
+        <PdField id="bk-bank" label="Bank name (optional)" error={errors.bank}>
+          <input
+            id="bk-bank"
+            className={PD_INPUT}
+            value={bank}
+            maxLength={BANK_TEXT_MAX}
+            onChange={(e) => setBank(e.target.value)}
+            aria-invalid={Boolean(errors.bank)}
+          />
         </PdField>
-        <PdField id="bk-branch" label="Branch (optional)">
-          <input id="bk-branch" className={PD_INPUT} value={branch} onChange={(e) => setBranch(e.target.value)} />
+        <PdField id="bk-branch" label="Branch (optional)" error={errors.branch}>
+          <input
+            id="bk-branch"
+            className={PD_INPUT}
+            value={branch}
+            maxLength={BANK_TEXT_MAX}
+            onChange={(e) => setBranch(e.target.value)}
+            aria-invalid={Boolean(errors.branch)}
+          />
         </PdField>
       </div>
 

@@ -7,7 +7,8 @@ import {
     BankAccountStatus
 } from "@prisma/client";
 import "server-only";
-import { IFSC_PATTERN, TeacherPayoutError } from './base';
+import { TeacherPayoutError } from './base';
+import { normalizeBankAccount, validateBankAccount } from "@/features/shared/utils/bankAccountFormat";
 import { teacherDisplayName } from './records';
 
 export interface UpsertBankAccountInput {
@@ -24,21 +25,17 @@ export async function upsertBankAccountForTeacher(
   teacherId: string,
   input: UpsertBankAccountInput,
 ) {
-  const accountHolderName = input.accountHolderName?.trim();
-  const accountNumber = input.accountNumber?.trim();
-  const ifscCode = input.ifscCode?.trim().toUpperCase();
+  // Same format rules as the Bank account form (bankAccountFormat.ts).
+  const firstError = Object.values(validateBankAccount(input))[0];
 
-  if (!accountHolderName) {
-    throw new TeacherPayoutError("Account holder name is required.");
+  if (firstError) {
+    throw new TeacherPayoutError(firstError);
   }
 
-  if (!accountNumber || !/^\d{9,18}$/.test(accountNumber)) {
-    throw new TeacherPayoutError("Enter a valid bank account number (9–18 digits).");
-  }
-
-  if (!ifscCode || !IFSC_PATTERN.test(ifscCode)) {
-    throw new TeacherPayoutError("Enter a valid IFSC code (e.g. HDFC0001234).");
-  }
+  const clean = normalizeBankAccount(input);
+  const { accountHolderName, accountNumber, ifscCode } = clean;
+  const bankName = clean.bankName || null;
+  const branchName = clean.branchName || null;
 
   // Every save — first-time or an edit to already-APPROVED details —
   // resets status to PENDING and clears any prior review. This is
@@ -53,16 +50,16 @@ export async function upsertBankAccountForTeacher(
       accountHolderName,
       accountNumber,
       ifscCode,
-      bankName: input.bankName?.trim() || null,
-      branchName: input.branchName?.trim() || null,
+      bankName,
+      branchName,
       status: BankAccountStatus.PENDING,
     },
     update: {
       accountHolderName,
       accountNumber,
       ifscCode,
-      bankName: input.bankName?.trim() || null,
-      branchName: input.branchName?.trim() || null,
+      bankName,
+      branchName,
       status: BankAccountStatus.PENDING,
       reviewedByStaffSub: null,
       reviewedAt: null,

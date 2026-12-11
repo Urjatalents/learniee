@@ -2,9 +2,36 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Flag, Send } from "lucide-react";
+import { ArrowLeft, Flag, Send, ShieldCheck } from "lucide-react";
 
 import type { ChatMessage, ChatSenderRole } from "@/features/chat/types/chat";
+
+/** Three short chat rules, shown to the Parent and the Teacher (never to Admin's read-only view). */
+const CHAT_RULES: Record<ChatSenderRole, [string, string, string]> = {
+  PARENT: [
+    "Keep messages about your child’s classes and learning.",
+    "Don’t share phone numbers, emails or social handles — messages are screened.",
+    "Pay only through Learniee, and report anything inappropriate with the flag.",
+  ],
+  TEACHER: [
+    "Keep messages about classes, homework and the student’s progress.",
+    "Don’t share phone numbers, emails or social handles — messages are screened.",
+    "Never ask for payment outside Learniee; report anything inappropriate.",
+  ],
+};
+
+function ChatRulesBanner({ role }: { role: ChatSenderRole }) {
+  return (
+    <div className="flex gap-2 border-b border-violet-100 bg-violet-50 px-4 py-2 text-xs leading-snug text-violet-900">
+      <ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden />
+      <ul className="m-0 list-none space-y-0.5 p-0" aria-label="Chat rules">
+        {CHAT_RULES[role].map((rule) => (
+          <li key={rule}>{rule}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 function formatTime(value: string) {
   return new Date(value).toLocaleTimeString(undefined, {
@@ -139,6 +166,8 @@ export default function ChatWindow({
           </div>
         </div>
       )}
+
+      {viewerSenderRole && CHAT_RULES[viewerSenderRole] && <ChatRulesBanner role={viewerSenderRole} />}
 
       {banner}
 

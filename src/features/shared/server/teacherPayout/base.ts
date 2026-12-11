@@ -24,4 +24,4 @@ export class TeacherPayoutError extends Error {
 // Bank account — Teacher self-service
 // ---------------------------------------------------------------------------
 
-export const IFSC_PATTERN = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+export { IFSC_PATTERN } from "@/features/shared/utils/bankAccountFormat";

@@ -13,7 +13,6 @@ import FreeDemoView from "@/features/parent/components/views/FreeDemoView";
 import HomeworkTestsView from "@/features/parent/components/views/HomeworkTestsView";
 import ChatListView from "@/features/parent/components/views/ChatListView";
 import ResourcesView from "@/features/parent/components/views/ResourcesView";
-import CertificatesView from "@/features/parent/components/views/CertificatesView";
 
 const WAITING = new Set(["PENDING_APPROVAL", "PENDING_TEACHER_APPROVAL", "PENDING_ADMIN_APPROVAL", "APPROVED"]);
 
@@ -87,7 +86,6 @@ export default function ParentMyClassesHubPage() {
             },
             content: <ResourcesView />,
           },
-          { key: "certificates", label: "Certificates", content: <CertificatesView /> },
         ]}
       />
     </Suspense>
