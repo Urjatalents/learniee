@@ -62,7 +62,7 @@ export default function CourseBrowser() {
                   alt=""
                   fill
                   sizes="(max-width: 600px) 92vw, (max-width: 920px) 46vw, 280px"
-                  style={{ objectFit: "cover", objectPosition: "50% 30%" }}
+                  style={{ objectFit: "cover", objectPosition: "50% 15%" }}
                 />
               ) : (
                 <span aria-hidden="true">{c.symbol}</span>
