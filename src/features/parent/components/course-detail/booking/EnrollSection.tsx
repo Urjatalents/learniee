@@ -1,19 +1,18 @@
 "use client";
 
-import { useEffect } from "react";
-import { CheckCircle2, Info, Loader2, MessageCircle } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import CustomDatePicker from "@/features/shared/components/CustomDatePicker";
 import {
   availableWeekdays,
   commonStartTimes,
-  formatSlotRange,
   formatTime12,
   type AvailabilitySlot,
 } from "@/features/shared/utils/availability";
 import { WEEKDAY_LABELS } from "@/features/shared/utils/weekdays";
 import { formatCycleSummary } from "@/features/shared/utils/cyclePlan";
+import EnrollStep from "./EnrollStep";
+import PayActions from "./PayActions";
 import type { useEnrollment } from "./useEnrollment";
 
 interface Props {
@@ -26,6 +25,27 @@ interface Props {
   sessionLengthMinutes: number;
 }
 
+const PLANS = [
+  { value: "WEEKDAYS", title: "Weekly", hint: "Same days every week" },
+  { value: "DATES", title: "Exact dates", hint: "Any dates in the month" },
+] as const;
+
+const formatDay = (key: string) =>
+  new Date(`${key}T00:00:00Z`).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+const NEXT_BTN =
+  "mt-3 w-full rounded-full bg-violet-50 px-4 py-2 text-sm font-bold text-brand-dark hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-40";
+
+/**
+ * Enrollment in four steps: plan → days and time → start date → pay.
+ * One enrollment is one monthly cycle; the session count and total are
+ * always recalculated server-side in enrollment.service.ts.
+ */
 export default function EnrollSection({
   enroll,
   studentsLoading,
@@ -34,7 +54,7 @@ export default function EnrollSection({
   availabilityLoading,
   sessionLengthMinutes,
 }: Props) {
-  const router = useRouter();
+  const [openStep, setOpenStep] = useState<1 | 2 | 3 | 4>(1);
   const {
     scheduleMode,
     setScheduleMode,
@@ -56,13 +76,6 @@ export default function EnrollSection({
     planProblem,
     pricePreview,
     enrolling,
-    enrollError,
-    enrollSuccess,
-    enrollChatRoomId,
-    handleEnroll,
-    handleEnrollWithWallet,
-    handleEnrollPartWallet,
-    walletBalance,
   } = enroll;
 
   const openWeekdays = availableWeekdays(availability);
@@ -89,146 +102,125 @@ export default function EnrollSection({
     { label: "Evening", times: validTimes.filter((t) => t >= "17:00") },
   ].filter((g) => g.times.length > 0);
 
-  return (
-    <>
-      {/* ENROLL — one enrollment is one monthly cycle: weekdays +
-          time + start date (Part 1A). The session count and total
-          are always calculated server-side in enrollment.service.ts;
-          this preview is client-side only so the parent sees the
-          total before paying. Payment via
-          Razorpay is required before the Enrollment row is created
-          (resolves 06-OPEN-DECISIONS.md #36); dual approval (Teacher
-          + Admin, #2 still open) hasn't been built either, so a paid
-          enrollment starts "Pending approval". */}
-      <div>
-        {noAvailability ? (
-          <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2 mb-3">
-            This teacher hasn&apos;t set their availability yet, so enrollment
-            isn&apos;t open right now. Please check back soon.
-          </p>
-        ) : null}
+  // In "exact dates" mode a too-short selection is fixed in step 2, not step 3.
+  const datesProblem = scheduleMode === "DATES" ? planProblem : null;
+  const daysDone = scheduleReady && !!scheduleTime && !datesProblem;
+  const dateDone = !!startDate && !startInPast && !!cyclePlan && !planProblem;
+  // Never leave "Pay" open once an earlier answer stops being valid.
+  const step = openStep !== 4 ? openStep : !daysDone ? 2 : !dateDone ? 3 : 4;
 
-        <div className="mb-3">
-          <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">
-            How should classes repeat?
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            {(
-              [
-                { value: "WEEKDAYS", title: "Repeat weekly", hint: "Pick weekdays; they repeat every week for the month" },
-                { value: "DATES", title: "Pick exact dates", hint: "Choose any dates you want within the month" },
-              ] as const
-            ).map((option) => {
-              const active = scheduleMode === option.value;
+  const chosenDays =
+    scheduleMode === "DATES"
+      ? `${customDates.length} date${customDates.length === 1 ? "" : "s"}`
+      : [...scheduleDays].sort((a, b) => a - b).map((d) => WEEKDAY_LABELS[d]).join(", ");
+
+  if (noAvailability) {
+    return (
+      <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2">
+        This teacher hasn&apos;t set their availability yet, so enrollment isn&apos;t open right now. Please check back
+        soon.
+      </p>
+    );
+  }
+
+  return (
+    <div>
+      <EnrollStep
+        number={1}
+        title="Plan"
+        summary={PLANS.find((p) => p.value === scheduleMode)?.title}
+        open={step === 1}
+        done
+        onOpen={() => setOpenStep(1)}
+      >
+        <div className="grid grid-cols-2 gap-2">
+          {PLANS.map((option) => {
+            const active = scheduleMode === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setScheduleMode(option.value);
+                  setOpenStep(2);
+                }}
+                className={`rounded-2xl border-2 px-3 py-3 text-left transition-colors ${
+                  active ? "border-brand bg-violet-50" : "border-violet-100 bg-white hover:border-brand/40"
+                }`}
+              >
+                <span className="block text-sm font-bold text-gray-800">{option.title}</span>
+                <span className="block text-[11px] text-gray-500 mt-0.5">{option.hint}</span>
+              </button>
+            );
+          })}
+        </div>
+        {ratePerSession && (
+          <p className="mt-2 text-xs text-gray-500">₹{ratePerSession.toLocaleString("en-IN")} per session</p>
+        )}
+      </EnrollStep>
+
+      <EnrollStep
+        number={2}
+        title="Days and time"
+        summary={daysDone ? `${chosenDays} · ${formatTime12(scheduleTime)} IST` : undefined}
+        open={step === 2}
+        done={daysDone}
+        onOpen={() => setOpenStep(2)}
+      >
+        {scheduleMode === "WEEKDAYS" ? (
+          <div className="grid grid-cols-7 gap-1">
+            {WEEKDAY_LABELS.map((label, day) => {
+              const active = scheduleDays.includes(day);
+              const closed = !availabilityLoading && !openWeekdays.includes(day);
               return (
                 <button
-                  key={option.value}
+                  key={label}
                   type="button"
-                  onClick={() => setScheduleMode(option.value)}
+                  disabled={closed}
                   aria-pressed={active}
-                  className={`text-left rounded-xl border px-3 py-2 transition-colors ${
+                  title={closed ? "Teacher isn't available on this day" : undefined}
+                  onClick={() => toggleScheduleDay(day)}
+                  className={`rounded-lg border py-2 text-xs font-bold transition-colors ${
                     active
-                      ? "bg-violet-50 border-brand text-brand-dark"
-                      : "bg-white border-violet-100 text-gray-600 hover:border-brand/40"
+                      ? "bg-brand text-white border-brand"
+                      : closed
+                        ? "bg-gray-50 text-gray-300 border-gray-100 cursor-not-allowed"
+                        : "bg-white text-gray-600 border-violet-100 hover:border-brand/40"
                   }`}
                 >
-                  <span className="block text-xs font-bold">{option.title}</span>
-                  <span className="block text-[11px] text-gray-500 mt-0.5">{option.hint}</span>
+                  {label}
                 </button>
               );
             })}
           </div>
-        </div>
-
-        <div className="mb-3">
-          <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">
-            Start date
-          </label>
-          <input
-            type="date"
-            min={minStartDate}
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            className="w-full text-sm border border-violet-100 rounded-xl px-3 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-brand/30"
-          />
-        </div>
-
-        {scheduleMode === "WEEKDAYS" ? (
-          <div className="mb-3">
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">
-              Class days (repeat every week)
-            </label>
-            <div className="flex gap-1.5 flex-wrap">
-              {WEEKDAY_LABELS.map((label, day) => {
-                const active = scheduleDays.includes(day);
-                const closed =
-                  !availabilityLoading && !openWeekdays.includes(day);
-                const ranges = availability
-                  .filter((slot) => slot.dayOfWeek === day)
-                  .map(formatSlotRange);
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    disabled={closed}
-                    title={closed ? "Teacher isn't available on this day" : undefined}
-                    onClick={() => toggleScheduleDay(day)}
-                    className={`flex flex-col items-center min-w-[4.25rem] px-2.5 py-1.5 rounded-xl border transition-colors ${
-                      active
-                        ? "bg-brand text-white border-brand"
-                        : closed
-                          ? "bg-gray-50 text-gray-300 border-gray-100 cursor-not-allowed"
-                          : "bg-white text-gray-600 border-violet-100 hover:border-brand/40"
-                    }`}
-                  >
-                    <span className="text-xs font-bold">{label}</span>
-                    <span
-                      className={`text-[10px] leading-tight mt-0.5 ${
-                        active ? "text-white/80" : closed ? "text-gray-300" : "text-gray-400"
-                      }`}
-                    >
-                      {closed ? "Off" : ranges.join(", ")}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         ) : (
-          <div className="mb-3">
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">
-              Class dates
-            </label>
+          <>
             <CustomDatePicker
               startDateKey={startDate}
               selected={customDates}
               onToggle={toggleCustomDate}
               onClear={clearCustomDates}
             />
-          </div>
+            <p className="text-[11px] text-gray-400">For later dates, change the start date in step 3.</p>
+            {datesProblem && <p className="mt-1 text-xs text-red-600">{datesProblem}</p>}
+          </>
         )}
 
-        <div className="mb-3">
-          <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">
-            Class time (IST)
-          </label>
-
+        <div className="mt-3">
           {!scheduleReady ? (
-            <p className="text-xs text-gray-400">
-              Pick your class days first — we&apos;ll show the times the teacher is free.
-            </p>
+            <p className="text-xs text-gray-400">Pick your days to see the free times.</p>
           ) : availabilityLoading ? (
             <p className="text-xs text-gray-400">Loading the teacher&apos;s timings…</p>
           ) : validTimes.length === 0 ? (
             <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2">
-              The teacher has no time that works on all the days you picked.
-              Remove a day, or choose days with overlapping hours.
+              No time works on all these days. Remove a day or try others.
             </p>
           ) : (
             <div className="space-y-2.5">
               {timeGroups.map((group) => (
                 <div key={group.label}>
-                  <p className="text-[11px] font-semibold text-gray-400 mb-1">{group.label}</p>
+                  <p className="text-[11px] font-semibold text-gray-400 mb-1">{group.label} (IST)</p>
                   <div className="flex flex-wrap gap-1.5">
                     {group.times.map((t) => {
                       const active = scheduleTime === t;
@@ -255,141 +247,64 @@ export default function EnrollSection({
           )}
         </div>
 
-        {startInPast && (
-          <p className="text-xs text-red-600 mb-3">
-            The start date can&apos;t be in the past.
-          </p>
-        )}
+        <button type="button" onClick={() => setOpenStep(3)} disabled={!daysDone} className={NEXT_BTN}>
+          Continue
+        </button>
+      </EnrollStep>
 
-        {cyclePlan && !startInPast && (
-          <div className="text-xs text-gray-600 bg-violet-50 rounded-xl px-3 py-2.5 mb-3 space-y-0.5">
-            <p className="font-bold text-gray-800">
-              {formatCycleSummary(cyclePlan)}
-            </p>
-            {planProblem ? (
-              <p className="text-red-600">{planProblem}</p>
-            ) : (
-              pricePreview &&
-              ratePerSession && (
-                <p>
-                  {pricePreview.sessionCount} × ₹
-                  {ratePerSession.toLocaleString("en-IN")} ={" "}
-                  <span className="font-bold text-gray-800">
-                    ₹{pricePreview.totalAmount.toLocaleString("en-IN")}
-                  </span>
-                </p>
-              )
-            )}
-          </div>
-        )}
-
-        {enrollError && (
-          <p className="text-xs text-red-600 mb-2">{enrollError}</p>
-        )}
-
-        {enrollSuccess && (
-          <div className="mb-2">
-            <div className="flex items-start gap-2 text-xs text-emerald-600 font-semibold">
-              <CheckCircle2 size={14} className="flex-shrink-0 mt-0.5" />
-              {enrollSuccess}
-            </div>
-
-            {enrollChatRoomId && (
-              <button
-                type="button"
-                onClick={() => router.push(`/parent/chat/${enrollChatRoomId}`)}
-                className="mt-2 w-full flex items-center justify-center gap-2 text-xs font-bold text-brand-dark bg-violet-50 hover:bg-violet-100 px-4 py-2 rounded-full transition-colors"
-              >
-                <MessageCircle size={14} />
-                Chat with your teacher
-              </button>
-            )}
-          </div>
-        )}
-
+      <EnrollStep
+        number={3}
+        title="Start date"
+        summary={startDate ? formatDay(startDate) : undefined}
+        open={step === 3}
+        done={dateDone && daysDone}
+        onOpen={() => setOpenStep(3)}
+      >
+        <input
+          type="date"
+          aria-label="Start date"
+          min={minStartDate}
+          value={startDate}
+          onChange={(e) => setStartDate(e.target.value)}
+          className="w-full text-sm border border-violet-100 rounded-xl px-3 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-brand/30"
+        />
+        {startInPast && <p className="mt-1 text-xs text-red-600">The start date can&apos;t be in the past.</p>}
+        {!startInPast && planProblem && <p className="mt-1 text-xs text-red-600">{planProblem}</p>}
         <button
           type="button"
-          onClick={handleEnroll}
-          disabled={
-            enrolling ||
-            noAvailability ||
-            studentsLoading ||
-            studentCount === 0 ||
-            !scheduleReady ||
-            !scheduleTime ||
-            !startDate ||
-            startInPast ||
-            !cyclePlan ||
-            !!planProblem
-          }
-          title={
-            !scheduleReady || !scheduleTime
-              ? "Pick class days/dates and time first"
-              : startInPast || !startDate
-                ? "Pick a start date that isn't in the past"
-                : planProblem
-                  ? planProblem
-                  : undefined
-          }
-          className="w-full text-sm font-bold text-white bg-brand-dark px-4 py-2.5 rounded-full disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors"
+          onClick={() => setOpenStep(daysDone ? 4 : 2)}
+          disabled={!startDate || startInPast || (daysDone && !dateDone)}
+          className={NEXT_BTN}
         >
-          {enrolling && <Loader2 size={14} className="animate-spin" />}
-          {pricePreview
-            ? `Pay ₹${pricePreview.totalAmount.toLocaleString("en-IN")} & Enroll`
-            : "Enroll Now"}
+          Continue
         </button>
+      </EnrollStep>
 
-        {pricePreview && walletBalance !== null && walletBalance >= pricePreview.totalAmount && (
-          <button
-            type="button"
-            onClick={handleEnrollWithWallet}
-            disabled={
-              enrolling ||
-              studentsLoading ||
-              studentCount === 0 ||
-              !scheduleReady ||
-              !scheduleTime ||
-              !startDate ||
-              startInPast ||
-              !cyclePlan ||
-              !!planProblem
-            }
-            className="w-full mt-2 text-sm font-bold text-brand-dark bg-violet-50 hover:bg-violet-100 px-4 py-2.5 rounded-full disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors"
-          >
-            {`Pay ₹${pricePreview.totalAmount.toLocaleString("en-IN")} from wallet (₹${walletBalance.toLocaleString("en-IN")} available)`}
-          </button>
+      <EnrollStep
+        number={4}
+        title="Pay"
+        summary={pricePreview ? `₹${pricePreview.totalAmount.toLocaleString("en-IN")}` : undefined}
+        open={step === 4}
+        done={false}
+        disabled={!daysDone || !dateDone}
+        onOpen={() => setOpenStep(4)}
+      >
+        {cyclePlan && pricePreview && ratePerSession && (
+          <div className="mb-3 rounded-xl bg-violet-50 px-3 py-2.5 text-xs text-gray-600">
+            <p className="font-bold text-gray-800">{formatCycleSummary(cyclePlan)}</p>
+            <p>
+              {pricePreview.sessionCount} × ₹{ratePerSession.toLocaleString("en-IN")} ={" "}
+              <span className="font-bold text-gray-800">₹{pricePreview.totalAmount.toLocaleString("en-IN")}</span>
+            </p>
+          </div>
         )}
-
-        {pricePreview && walletBalance !== null && walletBalance >= 1 && walletBalance < pricePreview.totalAmount && (
-          <button
-            type="button"
-            onClick={handleEnrollPartWallet}
-            disabled={
-              enrolling ||
-              studentsLoading ||
-              studentCount === 0 ||
-              !scheduleReady ||
-              !scheduleTime ||
-              !startDate ||
-              startInPast ||
-              !cyclePlan ||
-              !!planProblem
-            }
-            className="w-full mt-2 text-sm font-bold text-brand-dark bg-violet-50 hover:bg-violet-100 px-4 py-2.5 rounded-full disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors"
-          >
-            {`Use ₹${walletBalance.toLocaleString("en-IN")} from wallet + pay the rest by card`}
-          </button>
-        )}
-
-
-        <p className="flex items-start gap-2 mt-3 text-[11px] text-gray-400 leading-relaxed">
-          <Info size={13} className="flex-shrink-0 mt-0.5" />
-          Payment is collected via Razorpay before your enrollment is
-          created. After that, it&apos;s waiting for teacher approval —
-          you&apos;ll be able to track it and chat with your teacher from
-          &quot;My Classes&quot;.
-        </p>
-      </div>
-    </>
+        <PayActions
+          enroll={enroll}
+          total={pricePreview?.totalAmount ?? null}
+          action="Enroll"
+          disabled={enrolling || studentsLoading || studentCount === 0 || !daysDone || !dateDone}
+        />
+      </EnrollStep>
+    </div>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
-import { CheckCircle2, Info, Loader2, MessageCircle, Users } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Users } from "lucide-react";
 
 import {
   ageFitsGroup,
@@ -16,6 +15,7 @@ import { formatTime12 } from "@/features/shared/utils/availability";
 import { formatCycleSummary } from "@/features/shared/utils/cyclePlan";
 import { WEEKDAY_LABELS } from "@/features/shared/utils/weekdays";
 import { todayInPlatformTz } from "@/lib/platformTime";
+import PayActions from "./PayActions";
 import type { useEnrollment } from "./useEnrollment";
 
 interface Props {
@@ -50,7 +50,6 @@ export default function GroupEnrollSection({
   studentCount,
   studentAge,
 }: Props) {
-  const router = useRouter();
   const {
     startDate,
     setStartDate,
@@ -60,13 +59,6 @@ export default function GroupEnrollSection({
     planProblem,
     pricePreview,
     enrolling,
-    enrollError,
-    enrollSuccess,
-    enrollChatRoomId,
-    handleEnroll,
-    handleEnrollWithWallet,
-    handleEnrollPartWallet,
-    walletBalance,
   } = enroll;
 
   const timeBound = group.mode === "TIME_BOUND";
@@ -256,65 +248,7 @@ export default function GroupEnrollSection({
         </div>
       )}
 
-      {enrollError && <p className="text-xs text-red-600 mb-2">{enrollError}</p>}
-
-      {enrollSuccess && (
-        <div className="mb-2">
-          <div className="flex items-start gap-2 text-xs text-emerald-600 font-semibold">
-            <CheckCircle2 size={14} className="flex-shrink-0 mt-0.5" />
-            {enrollSuccess}
-          </div>
-
-          {enrollChatRoomId && (
-            <button
-              type="button"
-              onClick={() => router.push(`/parent/chat/${enrollChatRoomId}`)}
-              className="mt-2 w-full flex items-center justify-center gap-2 text-xs font-bold text-brand-dark bg-violet-50 hover:bg-violet-100 px-4 py-2 rounded-full transition-colors"
-            >
-              <MessageCircle size={14} />
-              Chat with your teacher
-            </button>
-          )}
-        </div>
-      )}
-
-      <button
-        type="button"
-        onClick={handleEnroll}
-        disabled={cannotPay}
-        className="w-full text-sm font-bold text-white bg-brand-dark px-4 py-2.5 rounded-full disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors"
-      >
-        {enrolling && <Loader2 size={14} className="animate-spin" />}
-        {`Pay ₹${total.toLocaleString("en-IN")} & Join group`}
-      </button>
-
-      {pricePreview && walletBalance !== null && walletBalance >= pricePreview.totalAmount && (
-        <button
-          type="button"
-          onClick={handleEnrollWithWallet}
-          disabled={cannotPay}
-          className="w-full mt-2 text-sm font-bold text-brand-dark bg-violet-50 hover:bg-violet-100 px-4 py-2.5 rounded-full disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors"
-        >
-          {`Pay ₹${pricePreview.totalAmount.toLocaleString("en-IN")} from wallet (₹${walletBalance.toLocaleString("en-IN")} available)`}
-        </button>
-      )}
-
-      {pricePreview && walletBalance !== null && walletBalance >= 1 && walletBalance < pricePreview.totalAmount && (
-        <button
-          type="button"
-          onClick={handleEnrollPartWallet}
-          disabled={cannotPay}
-          className="w-full mt-2 text-sm font-bold text-brand-dark bg-violet-50 hover:bg-violet-100 px-4 py-2.5 rounded-full disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors"
-        >
-          {`Use ₹${walletBalance.toLocaleString("en-IN")} from wallet + pay the rest by card`}
-        </button>
-      )}
-
-      <p className="flex items-start gap-2 mt-3 text-[11px] text-gray-400 leading-relaxed">
-        <Info size={13} className="flex-shrink-0 mt-0.5" />
-        Payment is collected via Razorpay before your child is added to the group. After that it&apos;s waiting for
-        teacher approval — you can track it and chat with your teacher from &quot;My Classes&quot;.
-      </p>
+      <PayActions enroll={enroll} total={total} action="Join group" disabled={cannotPay} />
     </div>
   );
 }
