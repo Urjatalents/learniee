@@ -32,6 +32,10 @@ export interface ParentCourse {
   grade: string | null;
   board: string | null;
   type: string | null;
+  duration?: string | null;
+  language?: string | null;
+  frequency?: string | null;
+  modules?: string | null;
   /** Group classes only (type "Group"). */
   groupMaxStudents?: number | null;
   groupPricePerCycle?: string | null;

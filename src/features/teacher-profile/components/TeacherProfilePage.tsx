@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, GraduationCap, Loader2, MapPin, Star, Video } from "lucide-react";
 
 import ChildAvatar from "@/features/parent/components/ChildAvatar";
-import CourseCard from "@/features/parent/components/CourseCard";
+import CourseCard, { COURSE_GRID } from "@/features/shared/components/courses/CourseCard";
 
 import { useTeacherPublicProfile } from "../hooks/useTeacherPublicProfile";
 
@@ -128,18 +127,14 @@ export default function TeacherProfilePage({
             <p className="mt-1 text-sm text-gray-500">This teacher hasn&apos;t published a course yet.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {courses.map((course) =>
-              courseBasePath ? (
-                <Link key={course.id} href={`${courseBasePath}/${course.id}`}>
-                  <CourseCard course={course} />
-                </Link>
-              ) : (
-                <div key={course.id}>
-                  <CourseCard course={course} />
-                </div>
-              ),
-            )}
+          <div className={COURSE_GRID}>
+            {courses.map((course) => (
+              <CourseCard
+                key={course.id}
+                course={course}
+                href={courseBasePath ? `${courseBasePath}/${course.id}` : undefined}
+              />
+            ))}
           </div>
         )}
       </section>

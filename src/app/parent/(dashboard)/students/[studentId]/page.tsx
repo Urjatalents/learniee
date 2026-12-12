@@ -7,7 +7,10 @@ import { ArrowLeft, Trash2 } from "lucide-react";
 
 import { useStudentProfile } from "@/features/parent/hooks/useStudentProfile";
 import { useParentCalendar } from "@/features/parent/hooks/useCalendar";
-import ChildAvatar from "@/features/parent/components/ChildAvatar";
+import InlineField from "@/features/parent/components/student-profile/InlineField";
+import PhotoEditor from "@/features/parent/components/student-profile/PhotoEditor";
+import { PD_CARD } from "@/features/parent/components/payments/paymentsUi";
+import { BOARD_OPTIONS, GENDER_OPTIONS } from "@/features/parent/types/student";
 import MonthCalendar from "@/features/shared/components/calendar/MonthCalendar";
 import StudentCertificates from "@/features/parent/components/StudentCertificates";
 
@@ -33,7 +36,7 @@ function shiftMonth(month: string, delta: number) {
 export default function StudentProfilePage() {
   const params = useParams<{ studentId: string }>();
   const router = useRouter();
-  const { student, loading, removing, error, removeStudent } =
+  const { student, loading, removing, error, removeStudent, updateStudent } =
     useStudentProfile(params.studentId);
 
   const [confirmingRemove, setConfirmingRemove] = useState(false);
@@ -73,48 +76,51 @@ export default function StudentProfilePage() {
   return (
     <div className="max-w-3xl mx-auto p-5 sm:p-8">
       <Link
-        href="/parent"
+        href="/parent/account?tab=students"
         className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-6"
       >
-        <ArrowLeft size={16} /> Back to dashboard
+        <ArrowLeft size={16} /> All children
       </Link>
 
-      {/* PROFILE HEADER */}
-      <div className="bg-white border rounded-2xl p-6 flex flex-col sm:flex-row gap-6 items-center sm:items-start mb-8">
-        <ChildAvatar src={student.photoViewUrl} name={displayName} size="lg" />
-
-        <div className="flex-1 text-center sm:text-left">
-          <h1 className="text-xl font-bold text-gray-800">{displayName}</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            {[
-              student.age != null ? `Age ${student.age}` : null,
-              student.standard,
-              student.board,
-            ]
-              .filter(Boolean)
-              .join(" · ") || "No details set yet"}
-          </p>
-        </div>
-      </div>
-
-      {/* DETAILS */}
-      <div className="bg-white border rounded-2xl p-6 mb-8">
-        <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">
-          Details
-        </h2>
-
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-6 text-sm">
-          <DetailRow label="Gender" value={student.gender} />
-          <DetailRow label="Age" value={student.age?.toString() ?? null} />
-          <DetailRow label="Standard / Grade" value={student.standard} />
-          <DetailRow label="Board" value={student.board} />
-          <DetailRow label="School" value={student.currentSchoolName} />
-          <DetailRow
-            label="Learning difficulties"
-            value={student.learningDifficulties}
+      {/* PHOTO + BASICS — edited in place, one field at a time */}
+      <section className={`${PD_CARD} mb-4`}>
+        <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
+          <PhotoEditor
+            src={student.photoViewUrl}
+            name={displayName}
+            onSave={(photoKey) => updateStudent({ photoKey })}
           />
-        </dl>
-      </div>
+
+          <div className="w-full min-w-0 flex-1">
+            <h1 className="mb-3 text-center font-heading text-xl font-semibold text-pd-ink sm:text-left">
+              {displayName}
+            </h1>
+
+            <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+              <InlineField label="First name" required value={student.firstName} onSave={(v) => updateStudent({ firstName: v })} />
+              <InlineField label="Last name" required value={student.lastName} onSave={(v) => updateStudent({ lastName: v })} />
+              <InlineField label="Age" type="number" value={student.age?.toString() ?? ""} onSave={(v) => updateStudent({ age: v })} />
+              <InlineField label="Standard / Grade" value={student.standard ?? ""} onSave={(v) => updateStudent({ standard: v })} />
+              <InlineField label="Board" options={BOARD_OPTIONS} value={student.board ?? ""} onSave={(v) => updateStudent({ board: v })} />
+              <InlineField label="Gender" type="select" options={GENDER_OPTIONS} value={student.gender ?? ""} onSave={(v) => updateStudent({ gender: v })} />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className={`${PD_CARD} mb-8`}>
+        <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+          <InlineField label="Display name" value={student.visibleName ?? ""} onSave={(v) => updateStudent({ visibleName: v })} />
+          <InlineField label="School" value={student.currentSchoolName ?? ""} onSave={(v) => updateStudent({ currentSchoolName: v })} />
+          <InlineField
+            label="Learning difficulties"
+            type="textarea"
+            className="sm:col-span-2"
+            value={student.learningDifficulties ?? ""}
+            onSave={(v) => updateStudent({ learningDifficulties: v })}
+          />
+        </div>
+      </section>
 
       {/* CERTIFICATES - only renders once this Student has at least
           one ISSUED certificate; see StudentCertificates.tsx. */}
@@ -187,21 +193,6 @@ export default function StudentProfilePage() {
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-function DetailRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: string | null | undefined;
-}) {
-  return (
-    <div>
-      <dt className="text-gray-400 text-xs">{label}</dt>
-      <dd className="text-gray-800">{value || "-"}</dd>
     </div>
   );
 }

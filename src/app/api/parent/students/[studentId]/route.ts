@@ -4,6 +4,9 @@ import { requireParentId } from "@/features/parent/server/auth";
 import {
   deleteStudentForParent,
   getStudentById,
+  StudentInputError,
+  updateStudentForParent,
+  type StudentPatchInput,
 } from "@/features/parent/server/student.service";
 
 /**
@@ -41,6 +44,54 @@ export async function GET(
 
     return NextResponse.json(
       { error: "Failed to fetch student profile." },
+      { status: 500 },
+    );
+  }
+}
+
+/**
+ * PATCH
+ *
+ * Inline edit from the child profile: only the fields sent are changed.
+ */
+export async function PATCH(
+  req: Request,
+  { params }: { params: Promise<{ studentId: string }> },
+) {
+  try {
+    const { studentId } = await params;
+
+    const parent = await requireParentId(req);
+
+    if ("error" in parent) {
+      return parent.error;
+    }
+
+    const input = (await req.json().catch(() => null)) as StudentPatchInput | null;
+
+    if (!input || typeof input !== "object") {
+      return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    }
+
+    const student = await updateStudentForParent(parent.parentId, studentId, input);
+
+    if (!student) {
+      return NextResponse.json(
+        { error: "Student profile not found." },
+        { status: 404 },
+      );
+    }
+
+    return NextResponse.json({ success: true, student });
+  } catch (error) {
+    if (error instanceof StudentInputError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    console.error("Parent student PATCH error:", error);
+
+    return NextResponse.json(
+      { error: "Failed to update student profile." },
       { status: 500 },
     );
   }
