@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import { Search, SearchX } from "lucide-react";
 
-import TeacherCourseCard from "@/features/teacher/components/courses/TeacherCourseCard";
+import TeacherCourseCard, {
+  TEACHER_COURSE_GRID,
+} from "@/features/teacher/components/courses/TeacherCourseCard";
 import {
   GridSkeleton,
   PD_SEARCH_INPUT,
@@ -22,8 +24,6 @@ const KIND_OPTIONS: { key: KindFilter; label: string }[] = [
   { key: "single", label: "One-on-one" },
   { key: "group", label: "Group classes" },
 ];
-
-const GRID = "grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3";
 
 /**
  * "All courses" tab of /teacher/courses: every approved course on the platform,
@@ -56,7 +56,15 @@ export default function AllCoursesView() {
     () =>
       courses.filter((c) => {
         if (activeSubject !== "All" && c.subject !== activeSubject) return false;
-        return matchesSearch(query, c.courseTitle, c.subject, c.grade, c.board);
+        const t = c.teacher;
+        return matchesSearch(
+          query,
+          c.courseTitle,
+          c.subject,
+          c.grade,
+          c.board,
+          t ? t.visibleName || `${t.firstName} ${t.lastName}` : null,
+        );
       }),
     [courses, query, activeSubject],
   );
@@ -81,7 +89,7 @@ export default function AllCoursesView() {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search courses"
+          placeholder="Search courses or teachers"
           aria-label="Search courses"
           className={PD_SEARCH_INPUT}
         />
@@ -130,7 +138,7 @@ export default function AllCoursesView() {
           }
         />
       ) : (
-        <div className={GRID}>
+        <div className={TEACHER_COURSE_GRID}>
           {list.map((c) => (
             <TeacherCourseCard key={c.id} course={c} />
           ))}

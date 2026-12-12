@@ -143,7 +143,7 @@ export default function TeacherHomeScreen() {
           </div>
           <AttentionList items={data.attention} />
           <OpenCalendarLink href="/teacher/calendar" />
-          <TeacherCourseTiles courses={data.courses} sessions={data.sessions} now={now} />
+          <TeacherCourseTiles />
         </div>
 
         <div className="flex min-w-0 flex-col gap-6 min-[1180px]:sticky min-[1180px]:top-[80px]">

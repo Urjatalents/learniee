@@ -28,6 +28,24 @@ export interface Course {
   groupJoinMode?: string | null;
   groupStartDate?: string | null;
   groupEndDate?: string | null;
+  groupKind?: string | null;
+  groupRecurrence?: string | null;
+  groupAgeMin?: number | null;
+  groupAgeMax?: number | null;
+  groupRegStartDate?: string | null;
+  groupRegEndDate?: string | null;
+  /** Seats already taken (group classes). */
+  groupSeatsTaken?: number;
+  /** Name, photo and rating shown on the course card. */
+  teacher?: {
+    firstName: string;
+    lastName: string;
+    visibleName: string | null;
+    photoUrl: string | null;
+    averageRating: number | null;
+  } | null;
+  /** True for the logged-in teacher's own courses. */
+  isOwn?: boolean;
   language: string | null;
   frequency: string | null;
   status: string | null;

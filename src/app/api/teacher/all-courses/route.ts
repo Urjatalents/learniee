@@ -16,7 +16,7 @@ export async function GET(req: Request) {
       return teacher.error;
     }
 
-    const courses = await getAllApprovedCourses();
+    const courses = await getAllApprovedCourses(teacher.teacherId);
 
     return NextResponse.json({ success: true, courses });
   } catch (error) {

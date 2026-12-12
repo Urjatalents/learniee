@@ -15,6 +15,10 @@ import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
 import { prisma } from "@/lib/prisma";
 import { createPresignedDownloadUrl } from "@/lib/s3";
 import {
+  getCardTeacherInfo,
+  getGroupSeatsTaken,
+} from "@/features/courses/server/courseCardData.service";
+import {
   AVAILABILITY_MISMATCH_CODE,
   checkCourseAgainstAvailability,
 } from "@/features/courses/utils/courseAvailability";
@@ -61,12 +65,22 @@ export async function GET(req: Request) {
 
     const courses = await getTeacherCoursesWithActiveCounts(teacher.id);
 
+    // Same card data as the Parent course list: the teacher's own name, photo
+    // and rating, and seats taken for group classes.
+    const [teachers, seats] = await Promise.all([
+      getCardTeacherInfo([teacher.id]),
+      getGroupSeatsTaken(courses),
+    ]);
+
     // Same as the Parent course list: presigned image URL, plus a longer-lived
     // intro-video URL for the hover preview. A failed signature only drops
     // that one media item, never the whole list.
     const coursesWithMedia = await Promise.all(
       courses.map(async (course) => ({
         ...course,
+        isOwn: true,
+        teacher: teachers.get(teacher.id) ?? null,
+        ...(isGroupType(course.type) && { groupSeatsTaken: seats.get(course.id) ?? 0 }),
         thumbnailUrl: course.thumbnailKey
           ? await createPresignedDownloadUrl(course.thumbnailKey).catch(() => null)
           : null,

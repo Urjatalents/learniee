@@ -1,16 +1,22 @@
 import "server-only";
 
-import { CourseStatus, EnrollmentStatus } from "@prisma/client";
+import { CourseStatus } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { createPresignedDownloadUrl } from "@/lib/s3";
 
+import {
+  getCardTeacherInfo,
+  getGroupSeatsTaken,
+} from "@/features/courses/server/courseCardData.service";
+import { isGroupType } from "@/features/courses/utils/groupClass";
+
 /**
  * Every APPROVED course on the platform, for the Teacher "All courses" tab.
- * Same rule as the Parent list (approved only). Shaped like the Teacher's own
- * course rows so the existing Teacher course card renders them unchanged.
+ * Same rule as the Parent list (approved only), with the same card data:
+ * teacher name / photo / rating, image + hover video, seats taken.
  */
-export async function getAllApprovedCourses() {
+export async function getAllApprovedCourses(viewerTeacherId: string) {
   const courses = await prisma.course.findMany({
     where: { status: CourseStatus.APPROVED },
     orderBy: { createdAt: "desc" },
@@ -18,21 +24,18 @@ export async function getAllApprovedCourses() {
 
   if (courses.length === 0) return [];
 
-  const grouped = await prisma.enrollment.groupBy({
-    by: ["courseId"],
-    where: {
-      status: EnrollmentStatus.ACTIVE,
-      courseId: { in: courses.map((c) => c.id) },
-    },
-    _count: { _all: true },
-  });
-  const counts = new Map(grouped.map((g) => [g.courseId, g._count._all]));
+  const [teachers, seats] = await Promise.all([
+    getCardTeacherInfo(courses.map((c) => c.teacherId)),
+    getGroupSeatsTaken(courses),
+  ]);
 
   // A failed signature only drops that one media item, never the whole list.
   return Promise.all(
     courses.map(async (course) => ({
       ...course,
-      activeStudents: counts.get(course.id) ?? 0,
+      isOwn: course.teacherId === viewerTeacherId,
+      teacher: teachers.get(course.teacherId) ?? null,
+      ...(isGroupType(course.type) && { groupSeatsTaken: seats.get(course.id) ?? 0 }),
       thumbnailUrl: course.thumbnailKey
         ? await createPresignedDownloadUrl(course.thumbnailKey).catch(() => null)
         : null,
