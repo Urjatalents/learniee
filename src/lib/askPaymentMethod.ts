@@ -7,11 +7,6 @@ import {
   type PaymentMethodChoice,
 } from "@/lib/transactionCharges";
 
-const svg = (paths: string) =>
-  `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
-const UPI_ICON = svg('<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/><path d="m10 8 4 3-4 3"/>');
-const CARD_ICON = svg('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>');
-
 /**
  * Asks the parent how they'll pay BEFORE the Razorpay order is created —
  * UPI adds a transaction charge, so the order amount depends on the answer.
@@ -67,37 +62,22 @@ export function askPaymentMethod(options: {
       const row = (label: string, value: string, opts = "") =>
         `<div style="display:flex;justify-content:space-between;gap:12px;${opts}"><span>${label}</span><span>${value}</span></div>`;
 
-      const upiTotal = Math.round((beforeFee + upiFee) * 100) / 100;
-
-      const option = (
-        value: PaymentMethodChoice,
-        icon: string,
-        title: string,
-        hint: string,
-        amount: number,
-      ) => {
-        const active = method === value;
-        return `<label style="position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:16px 8px 12px;border:2px solid ${
-          active ? "#9347FF" : "#e7e3f0"
-        };background:${active ? "#f6f0ff" : "#fff"};border-radius:14px;cursor:pointer;">
-          <input type="radio" name="pm" value="${value}" ${active ? "checked" : ""} style="position:absolute;opacity:0;pointer-events:none;" />
-          ${active ? `<span aria-hidden="true" style="position:absolute;top:6px;right:8px;color:#9347FF;font-weight:700;">✓</span>` : ""}
-          <span aria-hidden="true" style="color:${active ? "#9347FF" : "#777"};">${icon}</span>
-          <strong style="font-size:14px;">${title}</strong>
-          <span style="font-size:11px;color:#666;line-height:1.3;">${hint}</span>
-          <span style="font-size:15px;font-weight:700;margin-top:4px;">${inr(amount)}</span>
+      const option = (value: PaymentMethodChoice, title: string, hint: string) =>
+        `<label style="display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid ${
+          method === value ? "#9347FF" : "#ddd"
+        };border-radius:10px;cursor:pointer;margin-top:8px;">
+          <input type="radio" name="pm" value="${value}" ${method === value ? "checked" : ""} style="margin-top:3px;" />
+          <span><strong style="font-size:14px;">${title}</strong>${hint ? `<br/><span style="font-size:12px;color:#666;">${hint}</span>` : ""}</span>
         </label>`;
-      };
 
       card.innerHTML = `
-        <h3 style="margin:0 0 12px;font-size:17px;font-weight:600;">How would you like to pay?</h3>
-        <div role="radiogroup" aria-label="Payment method" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-          ${option("UPI", UPI_ICON, "UPI", upiFee > 0 ? `Includes ${inr(upiFee)} charge` : "No transaction charge", upiTotal)}
-          ${option("OTHER", CARD_ICON, "Card", "Netbanking and others too", beforeFee)}
-        </div>
+        <h3 style="margin:0 0 4px;font-size:17px;font-weight:600;">How would you like to pay?</h3>
+        <p style="margin:0 0 8px;font-size:12px;color:#666;">Choose a method — the total updates below.</p>
+        ${option("UPI", "UPI", "")}
+        ${option("OTHER", "Card, netbanking & others", "No transaction charge")}
         <div style="margin-top:14px;font-size:14px;display:grid;gap:6px;">
           ${row("Amount", inr(base))}
-          <button type="button" data-toggle aria-expanded="${expanded}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:12px;">
+          <button type="button" data-toggle style="all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:12px;">
             <span>GST &amp; transaction charges <span style="font-size:11px;color:#9347FF;">${expanded ? "▲ hide" : "▼ details"}</span></span>
             <span>${inr(charges)}</span>
           </button>
@@ -113,16 +93,14 @@ export function askPaymentMethod(options: {
         </div>
         <p style="margin:8px 0 0;font-size:11px;color:#888;">International card fee, if it applies to your account, is added in the payment window.</p>
         <div style="display:flex;gap:8px;margin-top:16px;">
-          <button type="button" data-cancel style="flex:1;padding:10px;border-radius:999px;border:1px solid #ddd;background:#fff;cursor:pointer;">Cancel</button>
-          <button type="button" data-continue style="flex:2;padding:10px;border-radius:999px;border:0;background:#9347FF;color:#fff;font-weight:600;cursor:pointer;">Pay ${inr(total)}</button>
+          <button type="button" data-cancel style="flex:1;padding:10px;border-radius:10px;border:1px solid #ddd;background:#fff;cursor:pointer;">Cancel</button>
+          <button type="button" data-continue style="flex:1;padding:10px;border-radius:10px;border:0;background:#9347FF;color:#fff;font-weight:600;cursor:pointer;">Continue</button>
         </div>`;
 
       card.querySelectorAll<HTMLInputElement>('input[name="pm"]').forEach((input) => {
         input.addEventListener("change", () => {
           method = input.value === "UPI" ? "UPI" : "OTHER";
           render();
-          // Re-rendering drops focus; put it back so arrow keys keep working.
-          card.querySelector<HTMLInputElement>('input[name="pm"]:checked')?.focus();
         });
       });
       card.querySelector("[data-toggle]")?.addEventListener("click", () => {

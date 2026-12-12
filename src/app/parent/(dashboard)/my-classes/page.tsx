@@ -55,7 +55,7 @@ export default function ParentMyClassesHubPage() {
           {
             key: "homework",
             label: "Homework",
-            content: <HomeworkTestsView />,
+            content: <HomeworkTestsView enrollments={enrollments} loading={loading} error={error} />,
           },
           { key: "chat", label: "Messages", content: <ChatListView /> },
           // Reached from the sidebar (Demos / Library); not part of this page's design.

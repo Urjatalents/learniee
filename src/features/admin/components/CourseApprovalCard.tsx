@@ -104,7 +104,6 @@ export default function CourseApprovalCard({
           ...(group
             ? [
                 { label: "Seat limit", value: String(course.groupMaxStudents ?? "-") },
-                { label: "Waitlist limit", value: String(course.groupWaitlistMax ?? "None") },
                 { label: "Weekly days & time (IST)", value: formatSchedule(course.groupDays, course.groupTime) },
                 { label: "Group type", value: groupModeLabel(course) },
                 { label: "Enrollment", value: groupJoinLabel(course) ?? "-" },

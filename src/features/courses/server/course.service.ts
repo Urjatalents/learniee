@@ -2,8 +2,7 @@ import { EnrollmentStatus } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
-import { isGroupType, parseGroupMaxStudents,
-  parseGroupWaitlistMax, parseGroupSchedule } from "@/features/courses/utils/groupClass";
+import { isGroupType, parseGroupMaxStudents, parseGroupSchedule } from "@/features/courses/utils/groupClass";
 import { calendarDateToDate, parseDateKey } from "@/lib/platformTime";
 import { assertGroupSlotFree, lockTeacherSlots } from "@/features/shared/server/bookingHold.service";
 
@@ -41,7 +40,6 @@ export interface CourseFormInput {
 
   /** Group classes only (type "Group"); ignored for Individual. */
   groupMaxStudents?: string | number;
-  groupWaitlistMax?: string | number;
   /** Group classes only: price for one cycle, weekly days (0 = Sun), time (IST), mode and dates. */
   groupDays?: number[];
   groupTime?: string;
@@ -87,7 +85,6 @@ function priceCourse(input: CourseFormInput) {
 
 function buildCourseData(input: CourseFormInput) {
   let groupMaxStudents: number | null = null;
-  let groupWaitlistMax: number | null = null;
   let groupFields: {
     groupPricePerCycle: number | null;
     groupDays: number[];
@@ -127,12 +124,6 @@ function buildCourseData(input: CourseFormInput) {
     if (!group.ok) throw new Error(group.error);
 
     groupMaxStudents = group.value;
-
-    const waitlist = parseGroupWaitlistMax(input.groupWaitlistMax);
-
-    if (!waitlist.ok) throw new Error(waitlist.error);
-
-    groupWaitlistMax = waitlist.value || null;
 
     const schedule = parseGroupSchedule(input);
 
@@ -180,7 +171,6 @@ function buildCourseData(input: CourseFormInput) {
     duration: input.duration || null,
     type: input.type || null,
     groupMaxStudents,
-    groupWaitlistMax,
     ...groupFields,
     language: input.language || null,
     frequency: input.frequency || null,

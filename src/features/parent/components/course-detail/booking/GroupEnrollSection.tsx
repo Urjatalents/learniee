@@ -1,6 +1,7 @@
 "use client";
 
-import { Users } from "lucide-react";
+import { CheckCircle2, Info, Loader2, MessageCircle, Users } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 import {
   ageFitsGroup,
@@ -15,9 +16,6 @@ import { formatTime12 } from "@/features/shared/utils/availability";
 import { formatCycleSummary } from "@/features/shared/utils/cyclePlan";
 import { WEEKDAY_LABELS } from "@/features/shared/utils/weekdays";
 import { todayInPlatformTz } from "@/lib/platformTime";
-import PayActions from "./PayActions";
-import WaitlistPanel from "./WaitlistPanel";
-import { useGroupWaitlist } from "./useGroupWaitlist";
 import type { useEnrollment } from "./useEnrollment";
 
 interface Props {
@@ -27,9 +25,6 @@ interface Props {
   studentCount: number;
   /** Age of the selected child (null = none picked / unknown). */
   studentAge: number | null;
-  courseId: string;
-  /** The selected child ("" = none). */
-  studentId: string;
 }
 
 const formatDay = (key: string | null) =>
@@ -54,9 +49,8 @@ export default function GroupEnrollSection({
   studentsLoading,
   studentCount,
   studentAge,
-  courseId,
-  studentId,
 }: Props) {
+  const router = useRouter();
   const {
     startDate,
     setStartDate,
@@ -66,22 +60,20 @@ export default function GroupEnrollSection({
     planProblem,
     pricePreview,
     enrolling,
+    enrollError,
+    enrollSuccess,
+    enrollChatRoomId,
+    handleEnroll,
+    handleEnrollWithWallet,
+    handleEnrollPartWallet,
+    walletBalance,
   } = enroll;
 
   const timeBound = group.mode === "TIME_BOUND";
   const monthlyFixed = group.joinMode === "MONTHLY_FIXED";
   const anytime = group.joinMode === "ANYTIME";
-  const waitlist = useGroupWaitlist(courseId, group.waitlistMax > 0);
-  const freeSeats =
-    waitlist.info?.freeSeats ??
-    (group.maxStudents === null ? null : Math.max(group.maxStudents - group.seatsTaken, 0));
-  const waiting = waitlist.info?.waiting ?? group.waiting;
-  const mine = waitlist.info?.mine.find((m) => m.studentId === studentId) ?? null;
-  const seatHeld = !!mine && freeSeats !== null && mine.position <= freeSeats;
-  // Seats this child can actually take: free ones minus those owed to the waitlist.
-  const seatsLeft = freeSeats === null ? null : seatHeld ? freeSeats : mine ? 0 : Math.max(freeSeats - waiting, 0);
-  // Keep the pay step (and its success message) once this enrollment went through.
-  const full = seatsLeft === 0 && !enroll.enrollSuccess;
+  const seatsLeft = group.maxStudents === null ? null : Math.max(group.maxStudents - group.seatsTaken, 0);
+  const full = seatsLeft === 0;
   // Registration closes on the teacher's end date, or earlier (the day before the
   // last 4 classes) for a one-time group that allows mid-way joining.
   const registration = groupRegistrationState(group.regStartDate, group.lastRegistrationDate);
@@ -191,17 +183,9 @@ export default function GroupEnrollSection({
         </p>
       </div>
 
-      {full && group.waitlistMax === 0 && (
+      {full && (
         <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2 mb-3">
           Full — this group has no seats left right now. Please check back later.
-        </p>
-      )}
-
-      {seatHeld && mine?.expiresAt && (
-        <p className="text-xs text-emerald-800 bg-emerald-50 rounded-xl px-3 py-2 mb-3">
-          A seat is held for your child until{" "}
-          {new Date(mine.expiresAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}.
-          Enroll before then.
         </p>
       )}
 
@@ -272,18 +256,65 @@ export default function GroupEnrollSection({
         </div>
       )}
 
-      {full && group.waitlistMax > 0 ? (
-        <WaitlistPanel
-          waitlist={waitlist}
-          studentId={studentId}
-          position={mine?.position ?? null}
-          waiting={waiting}
-          max={group.waitlistMax}
-          canJoin={registrationOpen && !ageMismatch}
-        />
-      ) : (
-        <PayActions enroll={enroll} total={total} action="Join group" disabled={cannotPay} />
+      {enrollError && <p className="text-xs text-red-600 mb-2">{enrollError}</p>}
+
+      {enrollSuccess && (
+        <div className="mb-2">
+          <div className="flex items-start gap-2 text-xs text-emerald-600 font-semibold">
+            <CheckCircle2 size={14} className="flex-shrink-0 mt-0.5" />
+            {enrollSuccess}
+          </div>
+
+          {enrollChatRoomId && (
+            <button
+              type="button"
+              onClick={() => router.push(`/parent/chat/${enrollChatRoomId}`)}
+              className="mt-2 w-full flex items-center justify-center gap-2 text-xs font-bold text-brand-dark bg-violet-50 hover:bg-violet-100 px-4 py-2 rounded-full transition-colors"
+            >
+              <MessageCircle size={14} />
+              Chat with your teacher
+            </button>
+          )}
+        </div>
       )}
+
+      <button
+        type="button"
+        onClick={handleEnroll}
+        disabled={cannotPay}
+        className="w-full text-sm font-bold text-white bg-brand-dark px-4 py-2.5 rounded-full disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors"
+      >
+        {enrolling && <Loader2 size={14} className="animate-spin" />}
+        {`Pay ₹${total.toLocaleString("en-IN")} & Join group`}
+      </button>
+
+      {pricePreview && walletBalance !== null && walletBalance >= pricePreview.totalAmount && (
+        <button
+          type="button"
+          onClick={handleEnrollWithWallet}
+          disabled={cannotPay}
+          className="w-full mt-2 text-sm font-bold text-brand-dark bg-violet-50 hover:bg-violet-100 px-4 py-2.5 rounded-full disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors"
+        >
+          {`Pay ₹${pricePreview.totalAmount.toLocaleString("en-IN")} from wallet (₹${walletBalance.toLocaleString("en-IN")} available)`}
+        </button>
+      )}
+
+      {pricePreview && walletBalance !== null && walletBalance >= 1 && walletBalance < pricePreview.totalAmount && (
+        <button
+          type="button"
+          onClick={handleEnrollPartWallet}
+          disabled={cannotPay}
+          className="w-full mt-2 text-sm font-bold text-brand-dark bg-violet-50 hover:bg-violet-100 px-4 py-2.5 rounded-full disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-colors"
+        >
+          {`Use ₹${walletBalance.toLocaleString("en-IN")} from wallet + pay the rest by card`}
+        </button>
+      )}
+
+      <p className="flex items-start gap-2 mt-3 text-[11px] text-gray-400 leading-relaxed">
+        <Info size={13} className="flex-shrink-0 mt-0.5" />
+        Payment is collected via Razorpay before your child is added to the group. After that it&apos;s waiting for
+        teacher approval — you can track it and chat with your teacher from &quot;My Classes&quot;.
+      </p>
     </div>
   );
 }

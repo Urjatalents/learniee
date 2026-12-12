@@ -4,7 +4,6 @@ import { ChatSenderRole, ClassSessionStatus, type EnrollmentStatus } from "@pris
 import { ChatError } from "@/features/chat/server/chat.service";
 import { screenChatMessage } from "@/features/chat/utils/chatScreening";
 import { isGroupType } from "@/features/courses/utils/groupClass";
-import { listTeacherWaitlist } from "@/features/shared/server/groupWaitlist.service";
 import { notifyChatMessage } from "@/features/shared/server/notificationTriggers.service";
 import { ACTIVE_ENROLLMENT_STATUSES } from "@/features/shared/utils/enrollmentStatus";
 
@@ -191,13 +190,11 @@ export async function getTeacherGroupOverview(teacherId: string, courseId: strin
   });
 
   const classes = await listUpcomingGroupClasses(teacherId, courseId);
-  const waitlist = await listTeacherWaitlist(courseId);
 
   return {
     course: { id: course.id, title: course.courseTitle },
     students,
     announcements,
     classes,
-    waitlist,
   };
 }

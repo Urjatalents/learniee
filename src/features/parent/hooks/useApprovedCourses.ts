@@ -5,9 +5,8 @@ import type { ParentCourse } from "@/features/parent/types/course";
 import { useAutoRefresh } from "@/features/shared/hooks/useAutoRefresh";
 import { isBackgroundRefresh } from "@/lib/refreshBus";
 
-/** Approved courses. Teachers pass their own read-only endpoint. */
-export function useApprovedCourses(endpoint = "/api/parent/courses") {
-  const [courses, setCourses] = useState<(ParentCourse & { isOwn?: boolean })[]>([]);
+export function useApprovedCourses() {
+  const [courses, setCourses] = useState<ParentCourse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -15,13 +14,13 @@ export function useApprovedCourses(endpoint = "/api/parent/courses") {
     fetchCourses();
   }, []);
 
-  useAutoRefresh(() => fetchCourses(), { paths: [endpoint] });
+  useAutoRefresh(() => fetchCourses(), { paths: ["/api/parent/courses"] });
 
   async function fetchCourses() {
     try {
       if (!isBackgroundRefresh()) setLoading(true);
 
-      const res = await fetch(endpoint);
+      const res = await fetch("/api/parent/courses");
 
       if (!res.ok) {
         throw new Error("Failed to fetch courses");

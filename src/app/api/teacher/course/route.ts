@@ -9,13 +9,11 @@ import {
 } from "@/features/courses/server/course.service";
 import { getStandardSessionPrice } from "@/features/courses/utils/coursePricing";
 import { normalizeCourseChoices } from "@/features/courses/utils/courseInput";
-import { isGroupType, parseGroupMaxStudents,
-  parseGroupWaitlistMax, parseGroupSchedule } from "@/features/courses/utils/groupClass";
+import { isGroupType, parseGroupMaxStudents, parseGroupSchedule } from "@/features/courses/utils/groupClass";
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
 
 import { prisma } from "@/lib/prisma";
 import { createPresignedDownloadUrl } from "@/lib/s3";
-import { getTeacherRatingSummary } from "@/features/shared/server/review.service";
 import {
   AVAILABILITY_MISMATCH_CODE,
   checkCourseAgainstAvailability,
@@ -51,14 +49,6 @@ export async function GET(req: Request) {
       },
       select: {
         id: true,
-        firstName: true,
-        lastName: true,
-        visibleName: true,
-        files: {
-          where: { type: "PROFILE_PHOTO" },
-          select: { s3Key: true },
-          take: 1,
-        },
       },
     });
 
@@ -71,24 +61,12 @@ export async function GET(req: Request) {
 
     const courses = await getTeacherCoursesWithActiveCounts(teacher.id);
 
-    // Shown on the shared course card, same as Parents see it.
-    const photoKey = teacher.files[0]?.s3Key;
-    const rating = await getTeacherRatingSummary(teacher.id);
-    const cardTeacher = {
-      firstName: teacher.firstName,
-      lastName: teacher.lastName,
-      visibleName: teacher.visibleName,
-      photoUrl: photoKey ? await createPresignedDownloadUrl(photoKey).catch(() => null) : null,
-      averageRating: rating.averageRating,
-    };
-
     // Same as the Parent course list: presigned image URL, plus a longer-lived
     // intro-video URL for the hover preview. A failed signature only drops
     // that one media item, never the whole list.
     const coursesWithMedia = await Promise.all(
       courses.map(async (course) => ({
         ...course,
-        teacher: cardTeacher,
         thumbnailUrl: course.thumbnailKey
           ? await createPresignedDownloadUrl(course.thumbnailKey).catch(() => null)
           : null,
@@ -203,12 +181,6 @@ export async function POST(req: Request) {
 
       if (!group.ok) {
         return NextResponse.json({ error: group.error }, { status: 400 });
-      }
-
-      const waitlist = parseGroupWaitlistMax(input.groupWaitlistMax);
-
-      if (!waitlist.ok) {
-        return NextResponse.json({ error: waitlist.error }, { status: 400 });
       }
 
       // Weekly days + time, time-bound / open mode and the price per cycle.

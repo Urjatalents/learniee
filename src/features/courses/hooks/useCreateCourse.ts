@@ -16,8 +16,7 @@ import {
   loadCourseDraft,
   saveCourseDraft,
 } from "@/features/courses/utils/courseDraft";
-import { GROUP_CLASS_TYPE, isGroupType, parseGroupMaxStudents,
-  parseGroupWaitlistMax, parseGroupSchedule } from "@/features/courses/utils/groupClass";
+import { GROUP_CLASS_TYPE, isGroupType, parseGroupMaxStudents, parseGroupSchedule } from "@/features/courses/utils/groupClass";
 
 export function useCreateCourse() {
   const router = useRouter();
@@ -183,13 +182,6 @@ export function useCreateCourse() {
 
       if (!group.ok) {
         setError(group.error);
-        return;
-      }
-
-      const waitlist = parseGroupWaitlistMax(formData.groupWaitlistMax);
-
-      if (!waitlist.ok) {
-        setError(waitlist.error);
         return;
       }
 

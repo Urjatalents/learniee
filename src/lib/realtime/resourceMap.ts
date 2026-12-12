@@ -91,7 +91,6 @@ export const RESOURCE_MAP: Record<string, ResourceRule> = {
     scope: "all",
     paths: [
       "/api/teacher/course",
-      "/api/teacher/all-courses",
       "/api/admin/courses",
       "/api/parent/courses",
       "/api/teacher-profiles",
@@ -101,13 +100,7 @@ export const RESOURCE_MAP: Record<string, ResourceRule> = {
   },
   Review: {
     scope: "all",
-    paths: [
-      "/api/parent/courses",
-      "/api/teacher/course",
-      "/api/teacher/all-courses",
-      "/api/teacher-profiles",
-      "/api/admin/courses",
-    ],
+    paths: ["/api/parent/courses", "/api/teacher/course", "/api/teacher-profiles", "/api/admin/courses"],
   },
   DemoCoupon: { scope: "owner", paths: ["/api/parent/demo-coupons", "/api/parent/invoices"] },
   DemoFeedback: { scope: "owner", paths: ["/api/parent/next-action", "/api/parent/demo-feedback"] },
@@ -238,10 +231,6 @@ export const RESOURCE_MAP: Record<string, ResourceRule> = {
       "/api/parent/enrollments",
       "/api/parent/my-classes",
     ],
-  },
-  GroupWaitlistEntry: {
-    scope: "all",
-    paths: ["/api/parent/courses", "/api/teacher/group-classes"],
   },
   ChatSafetyFlag: { scope: "all", paths: ["/api/admin/chat-reports", "/api/admin/chat"] },
   ChatMessageReport: { scope: "all", paths: ["/api/admin/chat-reports", ...CHAT] },

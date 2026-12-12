@@ -128,25 +128,6 @@ export function listHomeworkOverviewForTeacher(teacherId: string) {
   });
 }
 
-/** Every homework of a parent's children, newest first. Scoped by `parentId`. */
-export function listHomeworkOverviewForParent(parentId: string) {
-  return prisma.homework.findMany({
-    where: {
-      parentId,
-      enrollment: { status: { in: ["ACTIVE", "COMPLETED", "LAPSED"] } },
-    },
-    orderBy: { createdAt: "desc" },
-    take: 500,
-    include: {
-      submission: { select: { status: true } },
-      student: { select: { id: true, firstName: true, lastName: true, visibleName: true } },
-      enrollment: {
-        select: { status: true, course: { select: { id: true, courseTitle: true, subject: true } } },
-      },
-    },
-  });
-}
-
 export interface CreateHomeworkInput {
   enrollmentId: string;
   title: string;

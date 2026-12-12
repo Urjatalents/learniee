@@ -1,121 +1,81 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { ChevronRight, ClipboardList } from "lucide-react";
 
-import { useParentHomeworkOverview, type ParentHomeworkRow } from "@/features/parent/hooks/useHomeworkOverview";
+import type { ParentEnrollment } from "@/features/parent/hooks/useEnrollments";
+import { useOpenHomeworkCounts } from "@/features/parent/hooks/useClassListExtras";
+import { useStudents } from "@/features/parent/hooks/useStudents";
+import { KidAvatar, Tag } from "@/features/parent/components/home/HomeBits";
+import { kidColor } from "@/features/parent/components/home/homeLogic";
+import { toHomeKids, firstWord } from "@/features/parent/components/my-classes/pdClassesUi";
 import { GridSkeleton, PdEmpty } from "@/features/parent/components/courses/pdUi";
+import { displayName } from "@/features/shared/utils/displayName";
 import ErrorBanner from "@/features/shared/components/ErrorBanner";
-import {
-  FilterSelect,
-  GroupBySelect,
-  groupItems,
-  Pills,
-  uniqueOptions,
-  type GroupBy,
-} from "@/features/shared/components/ListControls";
-import { homeworkState, HomeworkStateTag } from "@/features/shared/components/homework/homeworkState";
 
-const STATE_FILTERS = [
-  { value: "", label: "All" },
-  { value: "PENDING", label: "To do" },
-  { value: "OVERDUE", label: "Overdue" },
-  { value: "SUBMITTED", label: "Submitted" },
-  { value: "REVIEWED", label: "Reviewed" },
-];
+// Enrollments that can have homework: running or finished ones.
+const HOMEWORK_STATUSES = new Set(["ACTIVE", "COMPLETED", "LAPSED"]);
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+interface Props {
+  enrollments: ParentEnrollment[];
+  loading: boolean;
+  error: string;
+}
 
-/** My Classes > Homework tab: every child's homework in one grouped list. */
-export default function HomeworkTestsView() {
-  const { homeworks, loading, error } = useParentHomeworkOverview();
-  const [groupBy, setGroupBy] = useState<GroupBy>("student");
-  const [status, setStatus] = useState("");
-  const [student, setStudent] = useState("");
-  const [course, setCourse] = useState("");
-  const [now] = useState(() => Date.now());
-
-  const shown = homeworks.filter(
-    (h) =>
-      (!student || h.studentId === student) &&
-      (!course || h.courseId === course) &&
-      (!status || homeworkState(h.submissionStatus, h.dueDate, now) === status),
-  );
-  const groups = groupItems(shown, (h) => (groupBy === "student" ? h.studentId : h.courseId));
-
-  const row = (h: ParentHomeworkRow) => {
-    // Only running classes have a homework page to open.
-    const open = h.enrollmentStatus === "ACTIVE" || h.enrollmentStatus === "LAPSED";
-    const body = (
-      <>
-        <div className="min-w-0 flex-1">
-          <b className="block truncate text-sm font-medium">{h.title}</b>
-          <small className="block truncate text-[13px] text-pd-ink3">
-            {groupBy === "student" ? h.courseName : h.studentName}
-            {h.dueDate ? ` · Due ${day(h.dueDate)}` : ""}
-          </small>
-        </div>
-        <HomeworkStateTag state={homeworkState(h.submissionStatus, h.dueDate, now)} submittedLabel="Submitted" />
-        {open && <ChevronRight size={18} className="text-pd-ink3" />}
-      </>
-    );
-    const cls = "flex w-full items-center gap-3 border-t border-pd-line px-5 py-3.5 first:border-t-0";
-
-    return open ? (
-      <Link key={h.id} href={`/parent/enrollments/${h.enrollmentId}/homework`} className={`${cls} hover:bg-pd-b50`}>
-        {body}
-      </Link>
-    ) : (
-      <div key={h.id} className={cls}>
-        {body}
-      </div>
-    );
-  };
+/** My Classes > Homework tab: one row per course with how much is still due. */
+export default function HomeworkTestsView({ enrollments, loading, error }: Props) {
+  const { counts } = useOpenHomeworkCounts();
+  const { students } = useStudents();
+  const kids = toHomeKids(students);
+  const list = enrollments.filter((e) => HOMEWORK_STATUSES.has(e.status));
 
   return (
-    <div className="mt-[22px] max-w-[820px]">
-      <div className="mb-3 flex flex-wrap gap-2">
-        <GroupBySelect value={groupBy} onChange={setGroupBy} />
-        <FilterSelect
-          label="Student"
-          allLabel="All students"
-          value={student}
-          onChange={setStudent}
-          options={uniqueOptions(homeworks, (h) => h.studentId, (h) => h.studentName)}
-        />
-        <FilterSelect
-          label="Course"
-          allLabel="All courses"
-          value={course}
-          onChange={setCourse}
-          options={uniqueOptions(homeworks, (h) => h.courseId, (h) => h.courseName)}
-        />
-      </div>
-      <Pills options={STATE_FILTERS} value={status} onChange={setStatus} />
+    <div>
+      <p className="mb-3 mt-[22px] text-[13px] text-pd-ink3">
+        Pick a course to see and submit your child&apos;s homework.
+      </p>
 
       {error && <ErrorBanner spacing={false}>{error}</ErrorBanner>}
 
       {loading ? (
         <GridSkeleton count={3} height={64} />
-      ) : shown.length === 0 ? (
-        <div className="mt-4 rounded-2xl border border-pd-line bg-white">
+      ) : list.length === 0 ? (
+        <div className="max-w-[820px] rounded-2xl border border-pd-line bg-white">
           <PdEmpty
             icon={ClipboardList}
-            title="No homework"
-            text={homeworks.length === 0 ? "Homework from teachers appears here." : "Nothing matches these filters."}
+            title="No homework yet"
+            text="It appears here once a class is active."
           />
         </div>
       ) : (
-        groups.map((g) => (
-          <section key={g.key} className="mt-5">
-            <h2 className="mb-2 font-heading text-[17px] font-semibold text-pd-ink">
-              {groupBy === "student" ? g.items[0].studentName : g.items[0].courseName}{" "}
-              <span className="text-xs font-medium text-pd-ink3">{g.items.length}</span>
-            </h2>
-            <div className="overflow-hidden rounded-2xl border border-pd-line bg-white">{g.items.map(row)}</div>
-          </section>
-        ))
+        <div className="max-w-[820px] overflow-hidden rounded-2xl border border-pd-line bg-white">
+          {list.map((e) => {
+            const open = counts[e.id] ?? 0;
+            const kidName = firstWord(displayName(e.student));
+
+            return (
+              <Link
+                key={e.id}
+                href={`/parent/enrollments/${e.id}/homework`}
+                className="flex w-full items-center gap-3 border-t border-pd-line px-5 py-3.5 text-left transition-colors first:border-t-0 hover:bg-pd-b50"
+              >
+                <KidAvatar name={kidName} color={kidColor(kids, e.student.id)} />
+                <div className="min-w-0 flex-1">
+                  <b className="block truncate text-sm font-medium">{e.course.courseTitle ?? "Untitled course"}</b>
+                  <small className="block truncate text-[13px] text-pd-ink3">
+                    {kidName} · {displayName(e.teacher)}
+                  </small>
+                </div>
+                {open > 0 ? (
+                  <Tag tone="amber">{open} due</Tag>
+                ) : (
+                  <Tag tone="gray">{e.status === "COMPLETED" ? "Completed" : "All done"}</Tag>
+                )}
+                <ChevronRight size={18} className="text-pd-ink3" />
+              </Link>
+            );
+          })}
+        </div>
       )}
     </div>
   );

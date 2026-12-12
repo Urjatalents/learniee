@@ -36,7 +36,7 @@ const TABS: { id: Tab; label: string; icon: typeof BookOpen }[] = [
  * announcements to the whole group, and a private 1:1 chat per student.
  */
 export default function GroupWorkspace({ courseId, onBack }: { courseId: string; onBack: () => void }) {
-  const { title, students, announcements, classes, waitlist, loading, error, broadcast, reload } =
+  const { title, students, announcements, classes, loading, error, broadcast, reload } =
     useGroupClass(courseId);
 
   const [now] = useState(() => new Date());
@@ -241,22 +241,6 @@ export default function GroupWorkspace({ courseId, onBack }: { courseId: string;
                   ))}
                 </ul>
               ))}
-
-            {tab === "students" && waitlist.length > 0 && (
-              <div className="mt-4 border-t border-pd-line pt-4">
-                <p className="mb-2 text-sm font-semibold text-pd-ink">Waitlist ({waitlist.length})</p>
-                <ol className="divide-y divide-pd-line">
-                  {waitlist.map((w, i) => (
-                    <li key={w.id} className="flex items-center justify-between gap-3 py-2 text-sm text-pd-ink2">
-                      <span>
-                        {i + 1}. {w.studentName}
-                      </span>
-                      {w.offered && <span className="text-xs font-semibold text-pd-brand">Seat held</span>}
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            )}
           </div>
         </>
       )}
