@@ -3,11 +3,12 @@
 import { BookOpen } from "lucide-react";
 
 import TeacherCourseCard from "@/features/teacher/components/courses/TeacherCourseCard";
-import { COURSE_GRID } from "@/features/shared/components/courses/CourseCard";
 import { PdEmpty, GridSkeleton } from "@/features/parent/components/courses/pdUi";
 import { Section, Tag } from "@/features/parent/components/home/HomeBits";
 import { useTeacherCourses } from "@/features/courses/hooks/useTeacherCourses";
 import PdErrorState from "@/features/shared/components/PdErrorState";
+
+const GRID = "grid grid-cols-1 gap-3 sm:grid-cols-2 min-[1180px]:grid-cols-3";
 
 /**
  * "My courses" tab of /teacher/courses: approved courses, then the ones
@@ -48,7 +49,7 @@ export default function CourseManagementView() {
             />
           </div>
         ) : (
-          <div className={COURSE_GRID}>
+          <div className={GRID}>
             {approved.map((course) => (
               <TeacherCourseCard key={course.id} course={course} />
             ))}
@@ -62,7 +63,7 @@ export default function CourseManagementView() {
           title="Under examination"
           action={<Tag tone="amber">{underReview.length}</Tag>}
         >
-          <div className={COURSE_GRID}>
+          <div className={GRID}>
             {underReview.map((course) => (
               <TeacherCourseCard key={course.id} course={course} />
             ))}

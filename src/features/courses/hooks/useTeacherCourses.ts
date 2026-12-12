@@ -28,20 +28,6 @@ export interface Course {
   groupJoinMode?: string | null;
   groupStartDate?: string | null;
   groupEndDate?: string | null;
-  groupKind?: string | null;
-  groupRecurrence?: string | null;
-  groupAgeMin?: number | null;
-  groupAgeMax?: number | null;
-  groupRegStartDate?: string | null;
-  groupRegEndDate?: string | null;
-  /** Own name, photo and rating (added by GET /api/teacher/course). */
-  teacher?: {
-    firstName: string;
-    lastName: string;
-    visibleName: string | null;
-    photoUrl: string | null;
-    averageRating: number | null;
-  } | null;
   language: string | null;
   frequency: string | null;
   status: string | null;

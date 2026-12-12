@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { GraduationCap } from "lucide-react";
 
-import CourseCard, { COURSE_GRID } from "@/features/shared/components/courses/CourseCard";
+import CourseCard from "@/features/parent/components/CourseCard";
 import type { ParentCourse } from "@/features/parent/types/course";
 
 interface Props {
@@ -24,9 +25,11 @@ export default function OtherCoursesByTeacher({ teacherName, courses }: Props) {
         </h2>
       </div>
 
-      <div className={COURSE_GRID}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
         {courses.map((course) => (
-          <CourseCard key={course.id} course={course} href={`/parent/courses/${course.id}`} />
+          <Link key={course.id} href={`/parent/courses/${course.id}`}>
+            <CourseCard course={course} />
+          </Link>
         ))}
       </div>
     </section>
