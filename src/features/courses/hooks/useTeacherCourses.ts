@@ -158,12 +158,24 @@ export function useTeacherCourses() {
     }
   }
 
+  async function deleteCourse(courseId: string) {
+    const res = await fetch(`/api/teacher/course/${courseId}`, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to delete course.");
+    }
+
+    setCourses((prev) => prev.filter((c) => c.id !== courseId));
+  }
+
   return {
     courses,
     loading,
     saving,
     error,
     createCourse,
+    deleteCourse,
     reloadCourses: loadCourses,
   };
 }

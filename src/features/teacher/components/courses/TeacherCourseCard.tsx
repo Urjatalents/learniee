@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
+import { Trash2 } from "lucide-react";
 
 import type { Course } from "@/features/courses/hooks/useTeacherCourses";
 import { NeutralAvatar, RatingBadge, Tag } from "@/features/parent/components/home/HomeBits";
@@ -22,7 +23,32 @@ export const TEACHER_COURSE_GRID = "grid grid-cols-[repeat(auto-fill,minmax(250p
  * Not a link and no Enroll button; the only addition is an Approved / Under
  * review tag on the teacher's own courses.
  */
-export default function TeacherCourseCard({ course }: { course: Course }) {
+export default function TeacherCourseCard({
+  course,
+  compact = false,
+  onDelete,
+}: {
+  course: Course;
+  /** Home-page look: same as the Parent "Courses for your children" cards. */
+  compact?: boolean;
+  /** When given, a delete button (with a confirm step) shows bottom right. */
+  onDelete?: (courseId: string) => Promise<void>;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  async function handleDelete() {
+    if (!onDelete) return;
+    try {
+      setDeleting(true);
+      setDeleteError("");
+      await onDelete(course.id);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "Failed to delete course.");
+      setDeleting(false);
+    }
+  }
   const subject = course.subject ?? "Course";
   const teacher = course.teacher;
   const name = teacher
@@ -47,7 +73,7 @@ export default function TeacherCourseCard({ course }: { course: Course }) {
   return (
     <article
       style={{ "--sc": SUBJECT_COLOR[subject] ?? "#5931a2" } as CSSProperties}
-      className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-pd-line bg-white transition-colors hover:border-pd-line2"
+      className={`flex min-w-0 flex-col overflow-hidden border border-pd-line bg-white transition-colors hover:border-pd-line2 ${compact ? "rounded-xl" : "rounded-2xl"}`}
     >
       <CourseCardMedia
         thumbnailUrl={course.thumbnailUrl}
@@ -69,7 +95,7 @@ export default function TeacherCourseCard({ course }: { course: Course }) {
       </CourseCardMedia>
 
       <div className="relative flex flex-1 flex-col gap-3 px-[18px] pb-[18px] pt-4">
-        <h3 className="font-heading text-[15px] font-semibold leading-[1.4]">
+        <h3 className={`font-heading text-[15px] font-semibold leading-[1.4] ${compact ? "line-clamp-2" : ""}`}>
           {course.courseTitle || "Untitled course"}
         </h3>
 
@@ -97,6 +123,46 @@ export default function TeacherCourseCard({ course }: { course: Course }) {
             <small className="text-xs font-bold text-pd-ink3">/session</small>
           </span>
         </div>
+
+        {onDelete && (
+          <div className="flex flex-col items-end gap-1.5">
+            {deleteError && <p className="text-xs font-semibold text-red-600">{deleteError}</p>}
+            {confirming ? (
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-pd-ink2">Delete this course?</span>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => {
+                    setConfirming(false);
+                    setDeleteError("");
+                  }}
+                  className="rounded-lg px-2 py-1 text-xs font-semibold text-pd-ink2 hover:bg-pd-b50 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={handleDelete}
+                  className="rounded-lg bg-red-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                >
+                  {deleting ? "Deleting…" : "Yes, delete"}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirming(true)}
+                aria-label={`Delete ${course.courseTitle || "course"}`}
+                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
+              >
+                <Trash2 size={14} />
+                Delete
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </article>
   );

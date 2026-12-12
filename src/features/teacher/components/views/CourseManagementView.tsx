@@ -17,7 +17,7 @@ import PdErrorState from "@/features/shared/components/PdErrorState";
  * tabs come from the page (PdHubTabs). Data: GET /api/teacher/course.
  */
 export default function CourseManagementView() {
-  const { courses, loading, error, reloadCourses } = useTeacherCourses();
+  const { courses, loading, error, reloadCourses, deleteCourse } = useTeacherCourses();
 
   if (loading) {
     return (
@@ -52,7 +52,7 @@ export default function CourseManagementView() {
         ) : (
           <div className={TEACHER_COURSE_GRID}>
             {approved.map((course) => (
-              <TeacherCourseCard key={course.id} course={course} />
+              <TeacherCourseCard key={course.id} course={course} onDelete={deleteCourse} />
             ))}
           </div>
         )}
@@ -66,7 +66,7 @@ export default function CourseManagementView() {
         >
           <div className={TEACHER_COURSE_GRID}>
             {underReview.map((course) => (
-              <TeacherCourseCard key={course.id} course={course} />
+              <TeacherCourseCard key={course.id} course={course} onDelete={deleteCourse} />
             ))}
           </div>
         </Section>

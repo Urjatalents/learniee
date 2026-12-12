@@ -3,11 +3,9 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 
-import { BTN_PRI, BTN_TXT, Section } from "@/features/parent/components/home/HomeBits";
+import { BTN_PRI, Section } from "@/features/parent/components/home/HomeBits";
 import { GridSkeleton } from "@/features/parent/components/courses/pdUi";
-import TeacherCourseCard, {
-  TEACHER_COURSE_GRID,
-} from "@/features/teacher/components/courses/TeacherCourseCard";
+import TeacherCourseCard from "@/features/teacher/components/courses/TeacherCourseCard";
 import { useTeacherCourses } from "@/features/courses/hooks/useTeacherCourses";
 
 /** "Your courses" on Teacher Home: the same course card as the Courses pages. */
@@ -19,7 +17,10 @@ export default function TeacherCourseTiles() {
       id="home-courses"
       title="Your courses"
       action={
-        <Link href="/teacher/courses" className={BTN_TXT}>
+        <Link
+          href="/teacher/courses"
+          className="rounded-lg px-2 py-1 font-sans text-[13px] font-semibold text-pd-brand hover:bg-pd-b50"
+        >
           Manage
         </Link>
       }
@@ -35,9 +36,9 @@ export default function TeacherCourseTiles() {
           </Link>
         </div>
       ) : (
-        <div className={TEACHER_COURSE_GRID}>
-          {courses.slice(0, 4).map((c) => (
-            <TeacherCourseCard key={c.id} course={c} />
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,210px),1fr))] gap-3">
+          {courses.slice(0, 3).map((c) => (
+            <TeacherCourseCard key={c.id} course={c} compact />
           ))}
         </div>
       )}
