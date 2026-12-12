@@ -1,5 +1,5 @@
 {$SITE_HOST} {
-  reverse_proxy {$APP_UPSTREAMS} {
+  reverse_proxy app:3000 app2:3000 {
     lb_policy round_robin
     lb_try_duration 5s
   }
