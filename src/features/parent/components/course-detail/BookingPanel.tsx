@@ -137,8 +137,7 @@ export default function BookingPanel({
 
       {fromDemoSurvey && (
         <div className="rounded-xl bg-emerald-50 border border-emerald-100 px-3 py-2.5 mb-4 text-xs text-emerald-800 leading-relaxed">
-          Glad the demo went well! Your child is already selected — choose a
-          plan (monthly or weekly), your days and a start date.
+          Glad the demo went well! Your child is already selected.
         </div>
       )}
 
@@ -215,29 +214,14 @@ export default function BookingPanel({
               studentAge={studentAgeYears(students.find((s) => s.id === selectedStudentId) ?? {})}
             />
           ) : (
-            <>
-              <div className="rounded-xl bg-violet-50 px-3 py-2.5 mb-4 text-xs text-gray-600 leading-relaxed">
-                <p className="font-bold text-gray-800">
-                  Regular classes
-                  {price && (
-                    <span className="font-semibold text-gray-600">
-                      {" "}
-                      · ₹{price}/session
-                    </span>
-                  )}
-                </p>
-                <p>Pick your days and time. Total is shown before you pay.</p>
-              </div>
-
-              <EnrollSection
-                enroll={enroll}
-                studentsLoading={studentsLoading}
-                studentCount={students.length}
-                availability={availability}
-                availabilityLoading={availabilityLoading}
-                sessionLengthMinutes={sessionLengthForCourse(duration ?? null)}
-              />
-            </>
+            <EnrollSection
+              enroll={enroll}
+              studentsLoading={studentsLoading}
+              studentCount={students.length}
+              availability={availability}
+              availabilityLoading={availabilityLoading}
+              sessionLengthMinutes={sessionLengthForCourse(duration ?? null)}
+            />
           )}
         </div>
       )}
