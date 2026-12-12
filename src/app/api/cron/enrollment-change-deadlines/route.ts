@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { runEnrollmentChangeDeadlines } from "@/features/shared/server/enrollmentApproval/timeout";
+import { sweepGroupWaitlists } from "@/features/shared/server/groupWaitlist.service";
 import { requireCronAuth } from "@/lib/cronAuth";
 
 /**
@@ -22,6 +23,9 @@ export async function GET(req: Request) {
     if (denied) return denied;
 
     const result = await runEnrollmentChangeDeadlines();
+
+    // Group waitlists: expire old seat holds and offer freed seats.
+    await sweepGroupWaitlists();
 
     return NextResponse.json({ success: true, ...result });
   } catch (error) {

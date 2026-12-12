@@ -42,6 +42,20 @@ export function parseGroupMaxStudents(raw: unknown): GroupSizeResult {
   return { ok: true, value: n };
 }
 
+export const GROUP_WAITLIST_LIMIT = 50;
+
+/** Optional waitlist size; empty or 0 = no waitlist. */
+export function parseGroupWaitlistMax(raw: unknown): GroupSizeResult {
+  const text = String(raw ?? "").trim();
+  const n = text === "" ? 0 : Number(text);
+
+  if (!Number.isInteger(n) || n < 0 || n > GROUP_WAITLIST_LIMIT) {
+    return { ok: false, error: `Waitlist limit must be a whole number from 0 to ${GROUP_WAITLIST_LIMIT}.` };
+  }
+
+  return { ok: true, value: n };
+}
+
 /** "Group · up to 6 students" (or just "Group" when the size is unknown). */
 export function groupLabel(maxStudents: number | null | undefined): string {
   return maxStudents ? `Group · up to ${maxStudents} students` : "Group";
@@ -593,6 +607,9 @@ export interface GroupBookingInfo {
   pricePerSession: number;
   maxStudents: number | null;
   seatsTaken: number;
+  /** 0 = the group has no waitlist. */
+  waitlistMax: number;
+  waiting: number;
   /** Null on groups created before the age range existed. */
   ageMin: number | null;
   ageMax: number | null;
@@ -622,6 +639,8 @@ interface GroupBookingSource {
   price?: string | number | null;
   groupMaxStudents?: number | null;
   groupSeatsTaken?: number | null;
+  groupWaitlistMax?: number | null;
+  groupWaitingCount?: number | null;
   groupAgeMin?: number | null;
   groupAgeMax?: number | null;
   groupRegStartDate?: string | Date | null;
@@ -666,6 +685,8 @@ export function groupBookingFromCourse(course: GroupBookingSource): GroupBooking
     pricePerSession,
     maxStudents: course.groupMaxStudents ?? null,
     seatsTaken: course.groupSeatsTaken ?? 0,
+    waitlistMax: course.groupWaitlistMax ?? 0,
+    waiting: course.groupWaitingCount ?? 0,
     ageMin: course.groupAgeMin ?? null,
     ageMax: course.groupAgeMax ?? null,
     regStartDate: toDay(course.groupRegStartDate),

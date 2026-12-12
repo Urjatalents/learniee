@@ -12,8 +12,19 @@ import { PD_BTN_PRI_SM, PD_BTN_SEC } from "@/features/parent/components/courses/
 /** Enroll button: disabled when a group is full or outside its registration period. */
 function EnrollAction({ course }: { course: ParentCourse }) {
   const booking = isGroupType(course.type) ? groupBookingFromCourse(course) : null;
-  const full = !!booking && booking.maxStudents !== null && booking.seatsTaken >= booking.maxStudents;
+  // Free seats owed to waiting children don't count for a newcomer.
+  const full =
+    !!booking && booking.maxStudents !== null && booking.seatsTaken + booking.waiting >= booking.maxStudents;
+  const canWait = full && booking.waiting < booking.waitlistMax;
   const registration = booking ? groupRegistrationState(booking.regStartDate, booking.lastRegistrationDate) : "OPEN";
+
+  if (canWait && registration === "OPEN") {
+    return (
+      <Link href={`/parent/courses/${course.id}?mode=enroll`} className={PD_BTN_PRI_SM}>
+        Join waitlist
+      </Link>
+    );
+  }
 
   if (full || registration !== "OPEN") {
     return (

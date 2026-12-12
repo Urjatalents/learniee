@@ -5,6 +5,7 @@ import { requireVerifiedCognitoAuth } from "@/lib/verifiedCognitoAuth";
 import { getApprovedCourses } from "@/features/parent/server/course.service";
 import { SEAT_HOLDING_STATUSES } from "@/features/parent/server/enrollment/group";
 import { ageFitsGroup, isGroupType, studentAgeYears } from "@/features/courses/utils/groupClass";
+import { countWaitingByCourse } from "@/features/shared/server/groupWaitlist.service";
 import { prisma } from "@/lib/prisma";
 import { decorateCatalogueCourses } from "@/features/courses/server/catalogue.service";
 
@@ -44,6 +45,7 @@ export async function GET(req: Request) {
         })
       : [];
     const seats = new Map(seatRows.map((r) => [r.courseId, r._count._all]));
+    const waiting = await countWaitingByCourse(groupIds);
 
     const courses = approved
       .filter(
@@ -52,7 +54,11 @@ export async function GET(req: Request) {
           childAges.length === 0 ||
           childAges.some((age) => ageFitsGroup(age, c.groupAgeMin, c.groupAgeMax)),
       )
-      .map((c) => (isGroupType(c.type) ? { ...c, groupSeatsTaken: seats.get(c.id) ?? 0 } : c));
+      .map((c) =>
+        isGroupType(c.type)
+          ? { ...c, groupSeatsTaken: seats.get(c.id) ?? 0, groupWaitingCount: waiting.get(c.id) ?? 0 }
+          : c,
+      );
 
     const coursesWithThumbnails = await decorateCatalogueCourses(courses);
 

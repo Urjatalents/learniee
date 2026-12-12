@@ -43,6 +43,8 @@ export interface ParentCourseDetail {
   price: string | null;
   /** Group classes only (type "Group"). */
   groupMaxStudents?: number | null;
+  groupWaitlistMax?: number | null;
+  groupWaitingCount?: number;
   groupPricePerCycle?: string | null;
   groupDays?: number[] | null;
   groupTime?: string | null;

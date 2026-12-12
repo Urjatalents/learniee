@@ -30,8 +30,9 @@ import {
     todayInPlatformTz,
 } from "@/lib/platformTime";
 import { prisma } from "@/lib/prisma";
-import { countGroupSeats, isStudentInGroup } from './group';
+import { isStudentInGroup } from './group';
 import { isGroupClosing } from "@/features/shared/server/groupContinue.service";
+import { getGroupSeatProblem } from "@/features/shared/server/groupWaitlist.service";
 import { CreateEnrollmentInput, EnrollmentError, MAX_NO_OF_MONTHS, MAX_SESSIONS_PER_MONTH, MIN_SESSIONS_PER_MONTH, PriceOptions, PricedEnrollment, SCHEDULE_TIME_PATTERN } from './types';
 
 /**
@@ -352,11 +353,11 @@ async function priceGroupEnrollment(
       throw new EnrollmentError("This child is already in this group.", 409);
     }
 
-    if (
-      course.groupMaxStudents != null &&
-      (await countGroupSeats(course.id)) >= course.groupMaxStudents
-    ) {
-      throw new EnrollmentError("This group is full.", 409);
+    // Full, or the free seats are held for children on the waitlist.
+    const seatProblem = await getGroupSeatProblem(course.id, course.groupMaxStudents, input.studentId);
+
+    if (seatProblem) {
+      throw new EnrollmentError(seatProblem, 409);
     }
   }
 

@@ -38,6 +38,8 @@ export interface CourseFormData {
 
   /** Only used when `type` is "Group". */
   groupMaxStudents: string;
+  /** Group only: waitlist size ("" or "0" = none). */
+  groupWaitlistMax: string;
   /** Group only: weekly class days, 0 = Sunday. */
   groupDays: number[];
   /** Group only: "HH:mm" (IST). */
@@ -95,6 +97,7 @@ export const initialCourseFormData: CourseFormData = {
   certificateSessionThreshold: "",
 
   groupMaxStudents: "",
+  groupWaitlistMax: "",
   groupDays: [],
   groupTime: "",
   groupKind: "",

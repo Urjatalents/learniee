@@ -20,6 +20,7 @@ export interface AdminCourse {
   duration: string | null;
   type: string | null;
   groupMaxStudents: number | null;
+  groupWaitlistMax?: number | null;
   groupPricePerCycle: string | null;
   groupDays: number[];
   groupTime: string | null;

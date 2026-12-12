@@ -239,6 +239,10 @@ export const RESOURCE_MAP: Record<string, ResourceRule> = {
       "/api/parent/my-classes",
     ],
   },
+  GroupWaitlistEntry: {
+    scope: "all",
+    paths: ["/api/parent/courses", "/api/teacher/group-classes"],
+  },
   ChatSafetyFlag: { scope: "all", paths: ["/api/admin/chat-reports", "/api/admin/chat"] },
   ChatMessageReport: { scope: "all", paths: ["/api/admin/chat-reports", ...CHAT] },
 

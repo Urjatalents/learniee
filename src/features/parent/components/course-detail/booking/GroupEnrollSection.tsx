@@ -16,6 +16,8 @@ import { formatCycleSummary } from "@/features/shared/utils/cyclePlan";
 import { WEEKDAY_LABELS } from "@/features/shared/utils/weekdays";
 import { todayInPlatformTz } from "@/lib/platformTime";
 import PayActions from "./PayActions";
+import WaitlistPanel from "./WaitlistPanel";
+import { useGroupWaitlist } from "./useGroupWaitlist";
 import type { useEnrollment } from "./useEnrollment";
 
 interface Props {
@@ -25,6 +27,9 @@ interface Props {
   studentCount: number;
   /** Age of the selected child (null = none picked / unknown). */
   studentAge: number | null;
+  courseId: string;
+  /** The selected child ("" = none). */
+  studentId: string;
 }
 
 const formatDay = (key: string | null) =>
@@ -49,6 +54,8 @@ export default function GroupEnrollSection({
   studentsLoading,
   studentCount,
   studentAge,
+  courseId,
+  studentId,
 }: Props) {
   const {
     startDate,
@@ -64,8 +71,17 @@ export default function GroupEnrollSection({
   const timeBound = group.mode === "TIME_BOUND";
   const monthlyFixed = group.joinMode === "MONTHLY_FIXED";
   const anytime = group.joinMode === "ANYTIME";
-  const seatsLeft = group.maxStudents === null ? null : Math.max(group.maxStudents - group.seatsTaken, 0);
-  const full = seatsLeft === 0;
+  const waitlist = useGroupWaitlist(courseId, group.waitlistMax > 0);
+  const freeSeats =
+    waitlist.info?.freeSeats ??
+    (group.maxStudents === null ? null : Math.max(group.maxStudents - group.seatsTaken, 0));
+  const waiting = waitlist.info?.waiting ?? group.waiting;
+  const mine = waitlist.info?.mine.find((m) => m.studentId === studentId) ?? null;
+  const seatHeld = !!mine && freeSeats !== null && mine.position <= freeSeats;
+  // Seats this child can actually take: free ones minus those owed to the waitlist.
+  const seatsLeft = freeSeats === null ? null : seatHeld ? freeSeats : mine ? 0 : Math.max(freeSeats - waiting, 0);
+  // Keep the pay step (and its success message) once this enrollment went through.
+  const full = seatsLeft === 0 && !enroll.enrollSuccess;
   // Registration closes on the teacher's end date, or earlier (the day before the
   // last 4 classes) for a one-time group that allows mid-way joining.
   const registration = groupRegistrationState(group.regStartDate, group.lastRegistrationDate);
@@ -175,9 +191,17 @@ export default function GroupEnrollSection({
         </p>
       </div>
 
-      {full && (
+      {full && group.waitlistMax === 0 && (
         <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2 mb-3">
           Full — this group has no seats left right now. Please check back later.
+        </p>
+      )}
+
+      {seatHeld && mine?.expiresAt && (
+        <p className="text-xs text-emerald-800 bg-emerald-50 rounded-xl px-3 py-2 mb-3">
+          A seat is held for your child until{" "}
+          {new Date(mine.expiresAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}.
+          Enroll before then.
         </p>
       )}
 
@@ -248,7 +272,18 @@ export default function GroupEnrollSection({
         </div>
       )}
 
-      <PayActions enroll={enroll} total={total} action="Join group" disabled={cannotPay} />
+      {full && group.waitlistMax > 0 ? (
+        <WaitlistPanel
+          waitlist={waitlist}
+          studentId={studentId}
+          position={mine?.position ?? null}
+          waiting={waiting}
+          max={group.waitlistMax}
+          canJoin={registrationOpen && !ageMismatch}
+        />
+      ) : (
+        <PayActions enroll={enroll} total={total} action="Join group" disabled={cannotPay} />
+      )}
     </div>
   );
 }

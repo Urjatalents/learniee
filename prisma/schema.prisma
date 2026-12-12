@@ -67,6 +67,7 @@ model ParentProfile {
   communityPayments    CommunityPayment[]
   communityFileReactions CommunityFileReaction[]
   communityPollVotes     CommunityPollVote[]
+  groupWaitlist          GroupWaitlistEntry[]
 }
 
 model Admin {
@@ -104,6 +105,7 @@ model Student {
   resources            Resource[]
   classRequests        ClassRequest[]
   parentLeaves         ParentLeave[]
+  groupWaitlist        GroupWaitlistEntry[]
 
   @@index([parentId])
 }
@@ -339,6 +341,9 @@ model Course {
   /// students one group may have. Temporary single option while the group
   /// rules are being decided; null for Individual courses.
   groupMaxStudents  Int?
+  /// Group classes: how many children may wait for a seat once the group is
+  /// full. Null or 0 = no waitlist.
+  groupWaitlistMax  Int?
   /// Group classes (Nov 2026). Price for one cycle (a month), charged per
   /// student. `price` still holds a per-session figure derived from it so the
   /// existing course cards keep working.
@@ -372,6 +377,7 @@ model Course {
   certificates    Certificate[]
   classRequestResponse ClassRequestResponse?
   groupContinuations GroupContinuation[]
+  groupWaitlist      GroupWaitlistEntry[]
 
   @@index([teacherId])
   @@index([status])
@@ -2787,4 +2793,23 @@ model AccountPhone {
   confirmedAt DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+}
+
+/// Group-class waitlist: one row per child waiting for a seat. Removed when the
+/// child gets a seat, leaves, or lets a held seat expire.
+model GroupWaitlistEntry {
+  id        String        @id @default(uuid())
+  courseId  String
+  parentId  String
+  studentId String
+  /// Set when a free seat is held for this child (48 hours to enroll).
+  offeredAt DateTime?
+  createdAt DateTime      @default(now())
+  course    Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  parent    ParentProfile @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  student   Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, studentId])
+  @@index([courseId, createdAt])
+  @@index([parentId])
 }
