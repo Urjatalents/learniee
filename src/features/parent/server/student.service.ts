@@ -1,3 +1,5 @@
+import type { Prisma } from "@prisma/client";
+
 import { prisma } from "@/lib/prisma";
 import { createPresignedDownloadUrl } from "@/lib/s3";
 import { parseAge } from "@/lib/utils";
@@ -110,6 +112,83 @@ export async function getStudentById(parentId: string, studentId: string) {
   }
 
   return toStudentProfile(student);
+}
+
+/** Fields the profile page can change one at a time. Only the keys sent are written. */
+export type StudentPatchInput = Partial<StudentFormInput>;
+
+export class StudentInputError extends Error {}
+
+const OPTIONAL_TEXT_FIELDS = [
+  "visibleName",
+  "gender",
+  "standard",
+  "board",
+  "currentSchoolName",
+  "learningDifficulties",
+] as const;
+
+function cleanText(value: unknown, label: string, max: number) {
+  if (typeof value !== "string") throw new StudentInputError(`${label} must be text.`);
+
+  const text = value.trim();
+  if (text.length > max) throw new StudentInputError(`${label} is too long (max ${max} characters).`);
+
+  return text;
+}
+
+/**
+ * Updates one Student, scoped to the requesting parent. Returns the fresh
+ * profile, or `null` when the id doesn't belong to this parent.
+ */
+export async function updateStudentForParent(
+  parentId: string,
+  studentId: string,
+  input: StudentPatchInput,
+) {
+  const data: Prisma.StudentUpdateManyMutationInput = {};
+
+  for (const key of ["firstName", "lastName"] as const) {
+    if (input[key] === undefined) continue;
+
+    const text = cleanText(input[key], "Name", 80);
+    if (!text) throw new StudentInputError("First and last name are required.");
+    data[key] = text;
+  }
+
+  for (const key of OPTIONAL_TEXT_FIELDS) {
+    if (input[key] === undefined) continue;
+
+    data[key] = cleanText(input[key], "This field", key === "learningDifficulties" ? 1000 : 120) || null;
+  }
+
+  if (input.age !== undefined) {
+    const raw = cleanText(input.age, "Age", 3);
+    const age = Number(raw);
+
+    if (raw && (!Number.isInteger(age) || age < 1 || age > 25)) {
+      throw new StudentInputError("Age must be a whole number between 1 and 25.");
+    }
+
+    data.age = raw ? age : null;
+  }
+
+  if (input.photoKey !== undefined) {
+    const key = cleanText(input.photoKey, "Photo", 300);
+
+    // Only a file this parent uploaded themselves.
+    if (!key.startsWith(`child-photos/${parentId}/`)) {
+      throw new StudentInputError("That photo can't be used.");
+    }
+
+    data.photoUrl = key;
+  }
+
+  if (Object.keys(data).length === 0) throw new StudentInputError("Nothing to update.");
+
+  const result = await prisma.student.updateMany({ where: { id: studentId, parentId }, data });
+
+  return result.count > 0 ? getStudentById(parentId, studentId) : null;
 }
 
 /**

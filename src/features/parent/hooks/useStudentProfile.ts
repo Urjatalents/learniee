@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import type { StudentProfile } from "@/features/parent/types/student";
+import type { StudentFormData, StudentProfile } from "@/features/parent/types/student";
 import { useAutoRefresh } from "@/features/shared/hooks/useAutoRefresh";
 import { isBackgroundRefresh } from "@/lib/refreshBus";
 
@@ -85,5 +85,22 @@ export function useStudentProfile(studentId: string) {
     }
   }
 
-  return { student, loading, removing, error, removeStudent };
+  /** Saves only the given fields. Throws with a readable message on failure. */
+  async function updateStudent(patch: Partial<StudentFormData> & { photoKey?: string }) {
+    const res = await fetch(`/api/parent/students/${studentId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      throw new Error(data.error || "Couldn't save. Please try again.");
+    }
+
+    setStudent(data.student);
+  }
+
+  return { student, loading, removing, error, removeStudent, updateStudent };
 }

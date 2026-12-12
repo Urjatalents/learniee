@@ -16,7 +16,7 @@ export default function StudentsView() {
     <div className="mt-6 max-w-[820px]">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <p className="text-[13px] text-pd-ink3">
-          Your children’s profiles. Open one to see details or remove it.
+          Your children’s profiles. Open one to edit or remove it.
         </p>
         <Link href="/parent/students/new" className={`${PD_BTN_PRI_SM} shrink-0`}>
           <Plus size={14} />
@@ -66,11 +66,11 @@ export default function StudentsView() {
                 <div className="min-w-0 flex-1">
                   <b className="block truncate text-sm font-medium text-pd-ink">{name}</b>
                   <small className="block truncate text-[13px] text-pd-ink3">
-                    {meta || "Tap View profile to complete details"}
+                    {meta || "Tap Edit to complete details"}
                   </small>
                 </div>
                 <Link href={`/parent/students/${s.id}`} className={`${PD_BTN_SEC_SM} shrink-0`}>
-                  View profile
+                  Edit
                 </Link>
               </div>
             );
