@@ -8,6 +8,18 @@ services:
     restart: unless-stopped
     env_file: .env
     depends_on: [app]
+  app3:
+    image: app-app
+    profiles: ["scale"]
+    restart: unless-stopped
+    env_file: .env
+    depends_on: [app]
+  app4:
+    image: app-app
+    profiles: ["scale"]
+    restart: unless-stopped
+    env_file: .env
+    depends_on: [app]
   scheduler:
     build: ./scheduler
     restart: unless-stopped
@@ -27,4 +39,5 @@ services:
     volumes: [./Caddyfile:/etc/caddy/Caddyfile, caddy_data:/data]
     environment:
       SITE_HOST: ${SITE_HOST}
+      APP_UPSTREAMS: ${APP_UPSTREAMS:-app:3000 app2:3000}
 volumes: { caddy_data: {} }
