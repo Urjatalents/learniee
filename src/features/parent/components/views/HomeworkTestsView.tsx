@@ -1,81 +1,70 @@
 "use client";
 
-import Link from "next/link";
-import { ChevronRight, ClipboardList } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ClipboardList } from "lucide-react";
 
-import type { ParentEnrollment } from "@/features/parent/hooks/useEnrollments";
-import { useOpenHomeworkCounts } from "@/features/parent/hooks/useClassListExtras";
-import { useStudents } from "@/features/parent/hooks/useStudents";
-import { KidAvatar, Tag } from "@/features/parent/components/home/HomeBits";
-import { kidColor } from "@/features/parent/components/home/homeLogic";
-import { toHomeKids, firstWord } from "@/features/parent/components/my-classes/pdClassesUi";
+import { useParentHomeworkOverview } from "@/features/parent/hooks/useHomeworkOverview";
+import { HomeworkCard } from "@/features/parent/components/homework/ParentHomeworkPanel";
 import { GridSkeleton, PdEmpty } from "@/features/parent/components/courses/pdUi";
-import { displayName } from "@/features/shared/utils/displayName";
 import ErrorBanner from "@/features/shared/components/ErrorBanner";
+import HomeworkGroupedList from "@/features/shared/components/HomeworkGroupedList";
+import HomeworkTabs from "@/features/shared/components/HomeworkTabs";
+import {
+  countHomeworkByTab,
+  groupHomework,
+  type HomeworkTabKey,
+} from "@/features/shared/utils/homeworkGroups";
 
-// Enrollments that can have homework: running or finished ones.
-const HOMEWORK_STATUSES = new Set(["ACTIVE", "COMPLETED", "LAPSED"]);
+const EMPTY_TEXT: Record<HomeworkTabKey, string> = {
+  pending: "Nothing pending.",
+  submitted: "Nothing waiting for the teacher.",
+  reviewed: "Nothing reviewed yet.",
+};
 
-interface Props {
-  enrollments: ParentEnrollment[];
-  loading: boolean;
-  error: string;
-}
+/** My Classes > Homework tab: one page grouped by course, then child, split into Pending / Submitted / Reviewed. */
+export default function HomeworkTestsView() {
+  const { homeworks, loading, error, submit, submittingId } = useParentHomeworkOverview();
+  const [tab, setTab] = useState<HomeworkTabKey>("pending");
 
-/** My Classes > Homework tab: one row per course with how much is still due. */
-export default function HomeworkTestsView({ enrollments, loading, error }: Props) {
-  const { counts } = useOpenHomeworkCounts();
-  const { students } = useStudents();
-  const kids = toHomeKids(students);
-  const list = enrollments.filter((e) => HOMEWORK_STATUSES.has(e.status));
+  const counts = useMemo(() => countHomeworkByTab(homeworks), [homeworks]);
+  const groups = useMemo(() => groupHomework(homeworks, tab), [homeworks, tab]);
 
   return (
-    <div>
-      <p className="mb-3 mt-[22px] text-[13px] text-pd-ink3">
-        Pick a course to see and submit your child&apos;s homework.
+    <div className="max-w-[820px]">
+      <p className="mb-1 mt-[22px] text-[13px] text-pd-ink3">
+        See and submit your child&apos;s homework, course by course.
       </p>
 
       {error && <ErrorBanner spacing={false}>{error}</ErrorBanner>}
 
+      <HomeworkTabs value={tab} counts={counts} onChange={setTab} />
+
       {loading ? (
         <GridSkeleton count={3} height={64} />
-      ) : list.length === 0 ? (
-        <div className="max-w-[820px] rounded-2xl border border-pd-line bg-white">
+      ) : groups.length === 0 ? (
+        <div className="rounded-2xl border border-pd-line bg-white">
           <PdEmpty
             icon={ClipboardList}
-            title="No homework yet"
-            text="It appears here once a class is active."
+            title={homeworks.length === 0 ? "No homework yet" : EMPTY_TEXT[tab]}
+            text={
+              homeworks.length === 0
+                ? "It appears here once a teacher assigns it."
+                : "Check the other tabs for the rest."
+            }
           />
         </div>
       ) : (
-        <div className="max-w-[820px] overflow-hidden rounded-2xl border border-pd-line bg-white">
-          {list.map((e) => {
-            const open = counts[e.id] ?? 0;
-            const kidName = firstWord(displayName(e.student));
-
-            return (
-              <Link
-                key={e.id}
-                href={`/parent/enrollments/${e.id}/homework`}
-                className="flex w-full items-center gap-3 border-t border-pd-line px-5 py-3.5 text-left transition-colors first:border-t-0 hover:bg-pd-b50"
-              >
-                <KidAvatar name={kidName} color={kidColor(kids, e.student.id)} />
-                <div className="min-w-0 flex-1">
-                  <b className="block truncate text-sm font-medium">{e.course.courseTitle ?? "Untitled course"}</b>
-                  <small className="block truncate text-[13px] text-pd-ink3">
-                    {kidName} · {displayName(e.teacher)}
-                  </small>
-                </div>
-                {open > 0 ? (
-                  <Tag tone="amber">{open} due</Tag>
-                ) : (
-                  <Tag tone="gray">{e.status === "COMPLETED" ? "Completed" : "All done"}</Tag>
-                )}
-                <ChevronRight size={18} className="text-pd-ink3" />
-              </Link>
-            );
-          })}
-        </div>
+        <HomeworkGroupedList
+          groups={groups}
+          emptyText={EMPTY_TEXT[tab]}
+          renderItem={(hw) => (
+            <HomeworkCard
+              homework={hw}
+              submitting={submittingId === hw.id}
+              onSubmit={(file, note) => submit(hw.id, file, note)}
+            />
+          )}
+        />
       )}
     </div>
   );

@@ -14,15 +14,22 @@ import { TD_TEXTAREA } from "./TeacherUi";
 /** Design dialog "Assign homework" (+ optional instructions and attachment). */
 export default function AssignHomeworkDialog({
   enrollments,
+  initialCourseId,
   onClose,
   onAssign,
 }: {
   enrollments: TeacherEnrollment[];
+  /** Course to preselect (when opened from a course card). */
+  initialCourseId?: string;
   onClose: () => void;
   onAssign: (input: AssignHomeworkInput) => Promise<{ ok: boolean; message?: string }>;
 }) {
   const options = targetEnrollments(enrollments, ACTIVE_ENROLLMENT_STATUSES);
-  const [courseId, setCourseId] = useState(options[0]?.course.id ?? "");
+  const [courseId, setCourseId] = useState(
+    initialCourseId && options.some((e) => e.course.id === initialCourseId)
+      ? initialCourseId
+      : (options[0]?.course.id ?? ""),
+  );
   const [studentId, setStudentId] = useState("all");
   const [title, setTitle] = useState("");
   const [dueDate, setDueDate] = useState("");

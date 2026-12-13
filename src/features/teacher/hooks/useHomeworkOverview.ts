@@ -14,6 +14,7 @@ export interface HomeworkOverviewItem {
   attachmentUrl: string | null;
   dueDate: string | null;
   createdAt: string;
+  studentId: string;
   studentName: string;
   courseId: string;
   courseTitle: string | null;

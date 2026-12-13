@@ -128,6 +128,26 @@ export function listHomeworkOverviewForTeacher(teacherId: string) {
   });
 }
 
+/**
+ * Every homework assigned to this parent's students, across all enrollments,
+ * newest first — with the course and student each belongs to. Powers the
+ * My Classes > Homework tab.
+ */
+export function listHomeworkOverviewForParent(parentId: string) {
+  return prisma.homework.findMany({
+    where: { parentId },
+    orderBy: { createdAt: "desc" },
+    take: 500,
+    include: {
+      submission: true,
+      student: { select: { firstName: true, lastName: true, visibleName: true } },
+      enrollment: {
+        select: { course: { select: { id: true, courseTitle: true, subject: true } } },
+      },
+    },
+  });
+}
+
 export interface CreateHomeworkInput {
   enrollmentId: string;
   title: string;

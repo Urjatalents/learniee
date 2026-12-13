@@ -32,6 +32,7 @@ export async function GET(req: Request) {
         attachmentUrl: hw.attachmentKey ? await createPresignedDownloadUrl(hw.attachmentKey) : null,
         dueDate: hw.dueDate ? hw.dueDate.toISOString() : null,
         createdAt: hw.createdAt.toISOString(),
+        studentId: hw.studentId,
         studentName: displayName(hw.student),
         courseId: hw.enrollment.course.id,
         courseTitle: hw.enrollment.course.courseTitle,

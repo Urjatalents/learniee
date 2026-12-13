@@ -69,7 +69,7 @@ function SubmitForm({
   );
 }
 
-function HomeworkCard({
+export function HomeworkCard({
   homework,
   submitting,
   onSubmit,
