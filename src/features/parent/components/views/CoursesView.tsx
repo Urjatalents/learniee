@@ -11,7 +11,13 @@ import { matchesSearch } from "@/lib/search";
 import type { ParentCourse } from "@/features/parent/types/course";
 import { NeutralAvatar, RatingBadge, Tag } from "@/features/parent/components/home/HomeBits";
 import { SUBJECT_COLOR } from "@/features/parent/components/home/homeLogic";
-import { groupBookingFromCourse, groupLabel, groupRegistrationState, isGroupType } from "@/features/courses/utils/groupClass";
+import {
+  groupBookingFromCourse,
+  groupLabel,
+  groupRegistrationState,
+  groupSeatState,
+  isGroupType,
+} from "@/features/courses/utils/groupClass";
 import CourseCardMedia from "@/features/shared/components/CourseCardMedia";
 import {
   GridSkeleton,
@@ -32,8 +38,21 @@ function CourseCard({ course }: { course: ParentCourse }) {
   const rating = course.teacher.averageRating;
   const group = isGroupType(course.type);
   const booking = group ? groupBookingFromCourse(course) : null;
-  const full = !!booking && booking.maxStudents !== null && booking.seatsTaken >= booking.maxStudents;
   const registration = booking ? groupRegistrationState(booking.regStartDate, booking.lastRegistrationDate) : "OPEN";
+  // A seat held for one of this parent's children is theirs to take, so it never reads as full.
+  const seatState = booking
+    ? groupSeatState({
+        maxStudents: booking.maxStudents,
+        seatsTaken: booking.seatsTaken,
+        offeredSeats: booking.offeredSeats,
+        waitlistLimit: booking.waitlistLimit,
+        waitlistCount: booking.waitlistCount,
+      })
+    : "OPEN_SEATS";
+  const hasMyOffer = !!course.groupHasMyOffer;
+  // Full: "Join waitlist" while the waitlist has room, "Full" once it does not.
+  const waitlistOpen = seatState === "WAITLIST" && !hasMyOffer && registration === "OPEN";
+  const full = seatState === "FULL" && !hasMyOffer;
   // A group can't be joined when it is full or outside its registration period.
   const unavailable = full || registration !== "OPEN";
   const unavailableLabel = full
@@ -90,6 +109,8 @@ function CourseCard({ course }: { course: ParentCourse }) {
               <Tag tone="violet">{`Ages ${booking.ageMin}–${booking.ageMax}`}</Tag>
             )}
             {unavailable && <Tag tone="amber">{unavailableLabel}</Tag>}
+            {!unavailable && waitlistOpen && <Tag tone="amber">Full · waitlist open</Tag>}
+            {!unavailable && hasMyOffer && <Tag tone="violet">Seat held for you</Tag>}
           </div>
         )}
 
@@ -112,7 +133,7 @@ function CourseCard({ course }: { course: ParentCourse }) {
               href={`/parent/courses/${course.id}?mode=enroll`}
               className={`${PD_BTN_PRI_SM} relative z-10`}
             >
-              Enroll
+              {waitlistOpen ? "Join waitlist" : "Enroll"}
             </Link>
           )}
         </div>

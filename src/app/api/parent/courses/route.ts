@@ -7,6 +7,7 @@ import { getApprovedCourses } from "@/features/parent/server/course.service";
 import { SEAT_HOLDING_STATUSES } from "@/features/parent/server/enrollment/group";
 import { ageFitsGroup, isGroupType, studentAgeYears } from "@/features/courses/utils/groupClass";
 import { prisma } from "@/lib/prisma";
+import { getGroupWaitlistCounts } from "@/features/shared/server/groupWaitlist.service";
 import { getTeacherRatingsByIds } from "@/features/shared/server/review.service";
 
 type ApprovedCourse = Awaited<ReturnType<typeof getApprovedCourses>>[number];
@@ -32,7 +33,7 @@ export async function GET(req: Request) {
     // seats are taken so the card can say "Full".
     const parent = await prisma.parentProfile.findUnique({
       where: { cognitoSub: auth.payload.sub },
-      select: { students: { select: { age: true, dateOfBirth: true } } },
+      select: { id: true, students: { select: { age: true, dateOfBirth: true } } },
     });
     const childAges = (parent?.students ?? [])
       .map((s) => studentAgeYears(s))
@@ -48,6 +49,25 @@ export async function GET(req: Request) {
       : [];
     const seats = new Map(seatRows.map((r) => [r.courseId, r._count._all]));
 
+    // Waitlist (Patch 4C): queue size and held seats per group, plus whether
+    // one of THIS parent's children has a seat offer waiting.
+    const waitlist = await getGroupWaitlistCounts(groupIds);
+    const myOffers = new Set(
+      parent && groupIds.length
+        ? (
+            await prisma.groupWaitlistEntry.findMany({
+              where: {
+                courseId: { in: groupIds },
+                parentId: parent.id,
+                status: "OFFERED",
+                offerExpiresAt: { gt: new Date() },
+              },
+              select: { courseId: true },
+            })
+          ).map((r) => r.courseId)
+        : [],
+    );
+
     const courses = approved
       .filter(
         (c) =>
@@ -55,7 +75,17 @@ export async function GET(req: Request) {
           childAges.length === 0 ||
           childAges.some((age) => ageFitsGroup(age, c.groupAgeMin, c.groupAgeMax)),
       )
-      .map((c) => (isGroupType(c.type) ? { ...c, groupSeatsTaken: seats.get(c.id) ?? 0 } : c));
+      .map((c) =>
+        isGroupType(c.type)
+          ? {
+              ...c,
+              groupSeatsTaken: seats.get(c.id) ?? 0,
+              groupWaitlistCount: waitlist.get(c.id)?.count ?? 0,
+              groupOfferedSeats: waitlist.get(c.id)?.offered ?? 0,
+              groupHasMyOffer: myOffers.has(c.id),
+            }
+          : c,
+      );
 
     // Rating shown per course is the teacher's own overall average
     // (across every review they've received, any course) — never the

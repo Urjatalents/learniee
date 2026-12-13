@@ -209,6 +209,8 @@ export default function BookingPanel({
             <GroupEnrollSection
               enroll={enroll}
               group={group}
+              courseId={courseId}
+              studentId={selectedStudentId}
               studentsLoading={studentsLoading}
               studentCount={students.length}
               studentAge={studentAgeYears(students.find((s) => s.id === selectedStudentId) ?? {})}

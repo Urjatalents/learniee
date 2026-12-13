@@ -43,6 +43,8 @@ export interface ParentCourseDetail {
   price: string | null;
   /** Group classes only (type "Group"). */
   groupMaxStudents?: number | null;
+  /** Teacher's waitlist limit (2 to 5); null on groups from before the waitlist existed. */
+  groupWaitlistLimit?: number | null;
   groupPricePerCycle?: string | null;
   groupDays?: number[] | null;
   groupTime?: string | null;
@@ -58,6 +60,9 @@ export interface ParentCourseDetail {
   groupRegEndDate?: string | null;
   /** Seats already taken in the group (added by the detail API). */
   groupSeatsTaken?: number;
+  /** Parents queued on the waitlist, and seats held for an unexpired offer. */
+  groupWaitlistCount?: number;
+  groupOfferedSeats?: number;
 
   thumbnailUrl: string | null;
   introVideoUrl: string | null;

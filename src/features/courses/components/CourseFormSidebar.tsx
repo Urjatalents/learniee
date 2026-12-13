@@ -7,7 +7,12 @@ import { COURSE_SECTIONS } from "@/features/courses/components/courseSections";
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
 import { parseSessionsPerWeek } from "@/features/courses/utils/courseInput";
 import type { CourseFormData } from "@/features/courses/types/course";
-import { isGroupType, parseGroupMaxStudents, parseGroupSchedule } from "@/features/courses/utils/groupClass";
+import {
+  isGroupType,
+  parseGroupMaxStudents,
+  parseGroupSchedule,
+  parseGroupWaitlistLimit,
+} from "@/features/courses/utils/groupClass";
 
 interface Props {
   formData: CourseFormData;
@@ -31,6 +36,7 @@ function getCompletion(formData: CourseFormData, hasThumbnail: boolean, hasIntro
       frequencyOk &&
       (!isGroupType(f.type) ||
         (parseGroupMaxStudents(f.groupMaxStudents).ok &&
+          parseGroupWaitlistLimit(f.groupWaitlistLimit).ok &&
           f.groupDays.length === perWeek &&
           // Price is judged by the Pricing section, so a dummy one is passed here.
           parseGroupSchedule({ ...f, price: 1 }).ok)),

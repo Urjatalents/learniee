@@ -239,6 +239,12 @@ export const RESOURCE_MAP: Record<string, ResourceRule> = {
       "/api/parent/my-classes",
     ],
   },
+  // Group waitlist (Patch 4C): the parent's own queue position / offer, and the
+  // seat counts shown on course cards.
+  GroupWaitlistEntry: {
+    scope: "owner",
+    paths: ["/api/parent/courses", "/api/parent/notifications"],
+  },
   ChatSafetyFlag: { scope: "all", paths: ["/api/admin/chat-reports", "/api/admin/chat"] },
   ChatMessageReport: { scope: "all", paths: ["/api/admin/chat-reports", ...CHAT] },
 

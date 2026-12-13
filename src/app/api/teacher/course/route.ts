@@ -9,7 +9,12 @@ import {
 } from "@/features/courses/server/course.service";
 import { getStandardSessionPrice } from "@/features/courses/utils/coursePricing";
 import { normalizeCourseChoices } from "@/features/courses/utils/courseInput";
-import { isGroupType, parseGroupMaxStudents, parseGroupSchedule } from "@/features/courses/utils/groupClass";
+import {
+  isGroupType,
+  parseGroupMaxStudents,
+  parseGroupSchedule,
+  parseGroupWaitlistLimit,
+} from "@/features/courses/utils/groupClass";
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
 
 import { prisma } from "@/lib/prisma";
@@ -195,6 +200,13 @@ export async function POST(req: Request) {
 
       if (!group.ok) {
         return NextResponse.json({ error: group.error }, { status: 400 });
+      }
+
+      // Waitlist limit: required for a group, whole number 2 to 5, no default.
+      const waitlist = parseGroupWaitlistLimit(input.groupWaitlistLimit);
+
+      if (!waitlist.ok) {
+        return NextResponse.json({ error: waitlist.error }, { status: 400 });
       }
 
       // Weekly days + time, time-bound / open mode and the price per cycle.

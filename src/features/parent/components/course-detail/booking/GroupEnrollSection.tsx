@@ -1,13 +1,15 @@
 "use client";
 
-import { Users } from "lucide-react";
+import { Loader2, Users } from "lucide-react";
 
 import {
   ageFitsGroup,
   GROUP_MIN_CLASSES_LEFT,
+  GROUP_WAITLIST_OFFER_HOURS,
   groupClassesLeft,
   groupFirstClassKey,
   groupRegistrationState,
+  groupSeatState,
   resolveGroupStartDate,
   type GroupBookingInfo,
 } from "@/features/courses/utils/groupClass";
@@ -15,17 +17,30 @@ import { formatTime12 } from "@/features/shared/utils/availability";
 import { formatCycleSummary } from "@/features/shared/utils/cyclePlan";
 import { WEEKDAY_LABELS } from "@/features/shared/utils/weekdays";
 import { todayInPlatformTz } from "@/lib/platformTime";
+import { useGroupWaitlist } from "@/features/parent/hooks/useGroupWaitlist";
 import PayActions from "./PayActions";
 import type { useEnrollment } from "./useEnrollment";
 
 interface Props {
   enroll: ReturnType<typeof useEnrollment>;
   group: GroupBookingInfo;
+  courseId: string;
+  /** The child picked above ("" = none). */
+  studentId: string;
   studentsLoading: boolean;
   studentCount: number;
   /** Age of the selected child (null = none picked / unknown). */
   studentAge: number | null;
 }
+
+const formatDeadline = (iso: string) =>
+  `${new Date(iso).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  })} IST`;
 
 const formatDay = (key: string | null) =>
   key
@@ -46,10 +61,13 @@ const formatDay = (key: string | null) =>
 export default function GroupEnrollSection({
   enroll,
   group,
+  courseId,
+  studentId,
   studentsLoading,
   studentCount,
   studentAge,
 }: Props) {
+  const waitlist = useGroupWaitlist(courseId);
   const {
     startDate,
     setStartDate,
@@ -64,8 +82,24 @@ export default function GroupEnrollSection({
   const timeBound = group.mode === "TIME_BOUND";
   const monthlyFixed = group.joinMode === "MONTHLY_FIXED";
   const anytime = group.joinMode === "ANYTIME";
-  const seatsLeft = group.maxStudents === null ? null : Math.max(group.maxStudents - group.seatsTaken, 0);
-  const full = seatsLeft === 0;
+  // Live numbers once loaded (the page copy can be minutes old); the page copy until then.
+  const seatsTaken = waitlist.loaded ? waitlist.seatsTaken : group.seatsTaken;
+  const queued = waitlist.loaded ? waitlist.count : group.waitlistCount;
+  const offeredSeats = waitlist.loaded ? waitlist.offered : group.offeredSeats;
+  const waitlistLimit = waitlist.loaded ? waitlist.limit : group.waitlistLimit;
+  const myEntry = waitlist.mine.find((e) => e.studentId === studentId) ?? null;
+  // A seat held for THIS child is not "taken" from their point of view.
+  const myOffer = myEntry?.status === "OFFERED" ? myEntry : null;
+  const heldForOthers = Math.max(offeredSeats - (myOffer ? 1 : 0), 0);
+  const seatState = groupSeatState({
+    maxStudents: group.maxStudents,
+    seatsTaken,
+    offeredSeats: heldForOthers,
+    waitlistLimit,
+    waitlistCount: queued,
+  });
+  const seatsLeft = group.maxStudents === null ? null : Math.max(group.maxStudents - seatsTaken - heldForOthers, 0);
+  const full = seatState !== "OPEN_SEATS";
   // Registration closes on the teacher's end date, or earlier (the day before the
   // last 4 classes) for a one-time group that allows mid-way joining.
   const registration = groupRegistrationState(group.regStartDate, group.lastRegistrationDate);
@@ -116,7 +150,7 @@ export default function GroupEnrollSection({
     enrolling ||
     studentsLoading ||
     studentCount === 0 ||
-    full ||
+    (full && !myOffer) ||
     !registrationOpen ||
     ageMismatch ||
     closed ||
@@ -126,6 +160,7 @@ export default function GroupEnrollSection({
     !!planProblem;
 
   const total = pricePreview?.totalAmount ?? group.pricePerSession;
+  const canJoinWaitlist = seatState === "WAITLIST" && registrationOpen && !ageMismatch && !myEntry;
 
   return (
     <div>
@@ -134,7 +169,7 @@ export default function GroupEnrollSection({
           <Users size={13} /> Group class
           {seatsLeft !== null && (
             <span className="font-semibold text-gray-600">
-              · {full ? "Full" : `${seatsLeft} seat${seatsLeft === 1 ? "" : "s"} left`}
+              · {seatState === "FULL" ? "Full" : seatState === "WAITLIST" ? "Full · waitlist open" : `${seatsLeft} seat${seatsLeft === 1 ? "" : "s"} left`}
             </span>
           )}
         </p>
@@ -175,11 +210,35 @@ export default function GroupEnrollSection({
         </p>
       </div>
 
-      {full && (
-        <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2 mb-3">
-          Full — this group has no seats left right now. Please check back later.
+      {myOffer?.offerExpiresAt && (
+        <p className="text-xs text-emerald-800 bg-emerald-50 rounded-xl px-3 py-2 mb-3">
+          A seat opened and is held for this child until{" "}
+          <span className="font-bold">{formatDeadline(myOffer.offerExpiresAt)}</span>. Enroll before then — after that
+          it goes to the next parent in line.
         </p>
       )}
+
+      {seatState === "FULL" && !myOffer && (
+        <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2 mb-3">
+          Full — this group has no seats left and its waitlist is full. Please check back later.
+        </p>
+      )}
+
+      {seatState === "WAITLIST" && !myOffer && !myEntry && (
+        <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2 mb-3">
+          This group is full. Join the waitlist ({queued} of {waitlistLimit} places taken): if a seat opens, the first
+          parent in line is told and gets {GROUP_WAITLIST_OFFER_HOURS} hours to enroll.
+        </p>
+      )}
+
+      {myEntry?.status === "WAITING" && (
+        <p className="text-xs text-violet-800 bg-violet-50 rounded-xl px-3 py-2 mb-3">
+          This child is on the waitlist — <span className="font-bold">#{myEntry.position}</span> in line. We will
+          notify you if a seat opens.
+        </p>
+      )}
+
+      {waitlist.error && <p className="text-xs text-red-600 mb-3">{waitlist.error}</p>}
 
       {registration === "NOT_OPEN" && (
         <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2 mb-3">
@@ -248,7 +307,29 @@ export default function GroupEnrollSection({
         </div>
       )}
 
-      <PayActions enroll={enroll} total={total} action="Join group" disabled={cannotPay} />
+      {canJoinWaitlist ? (
+        <button
+          type="button"
+          disabled={!studentId || waitlist.busy}
+          onClick={() => waitlist.join(studentId)}
+          className="w-full rounded-xl bg-brand text-white text-sm font-bold py-3 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        >
+          {waitlist.busy && <Loader2 size={14} className="animate-spin" />}
+          {studentId ? "Join waitlist" : "Pick a child to join the waitlist"}
+        </button>
+      ) : myEntry?.status === "WAITING" ? (
+        <button
+          type="button"
+          disabled={waitlist.busy}
+          onClick={() => waitlist.leave(studentId)}
+          className="w-full rounded-xl border border-violet-200 text-brand-dark text-sm font-bold py-3 disabled:opacity-50 flex items-center justify-center gap-2"
+        >
+          {waitlist.busy && <Loader2 size={14} className="animate-spin" />}
+          Leave waitlist
+        </button>
+      ) : (
+        <PayActions enroll={enroll} total={total} action="Join group" disabled={cannotPay} />
+      )}
     </div>
   );
 }

@@ -38,6 +38,8 @@ export interface CourseFormData {
 
   /** Only used when `type` is "Group". */
   groupMaxStudents: string;
+  /** Group only: waitlist limit once the group is full, "2" to "5" ("" until typed — no default). */
+  groupWaitlistLimit: string;
   /** Group only: weekly class days, 0 = Sunday. */
   groupDays: number[];
   /** Group only: "HH:mm" (IST). */
@@ -95,6 +97,7 @@ export const initialCourseFormData: CourseFormData = {
   certificateSessionThreshold: "",
 
   groupMaxStudents: "",
+  groupWaitlistLimit: "",
   groupDays: [],
   groupTime: "",
   groupKind: "",
@@ -121,6 +124,7 @@ export interface TeacherCourseSummary {
   board: string | null;
   type: string | null;
   groupMaxStudents?: number | null;
+  groupWaitlistLimit?: number | null;
   groupPricePerCycle?: string | null;
   groupDays?: number[] | null;
   groupTime?: string | null;

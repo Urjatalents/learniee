@@ -34,6 +34,8 @@ export interface ParentCourse {
   type: string | null;
   /** Group classes only (type "Group"). */
   groupMaxStudents?: number | null;
+  /** Teacher's waitlist limit (2 to 5); null on groups from before the waitlist existed. */
+  groupWaitlistLimit?: number | null;
   groupPricePerCycle?: string | null;
   groupDays?: number[] | null;
   groupTime?: string | null;
@@ -49,6 +51,11 @@ export interface ParentCourse {
   groupRegEndDate?: string | null;
   /** Seats already taken (group classes; added by the list API). */
   groupSeatsTaken?: number;
+  /** Parents queued on the waitlist, and seats held for an unexpired offer. */
+  groupWaitlistCount?: number;
+  groupOfferedSeats?: number;
+  /** List API only: one of this parent's children has a seat offer waiting. */
+  groupHasMyOffer?: boolean;
 
   courseTitle: string | null;
   price: string | null;

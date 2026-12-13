@@ -10,6 +10,10 @@ import {
 } from "@/features/parent/server/course.service";
 import { countGroupSeats } from "@/features/parent/server/enrollment/group";
 import { isGroupType } from "@/features/courses/utils/groupClass";
+import {
+  advanceGroupWaitlistSafely,
+  getGroupWaitlistCounts,
+} from "@/features/shared/server/groupWaitlist.service";
 import { getTeacherRatingSummary } from "@/features/shared/server/review.service";
 
 type CourseDetailRow = NonNullable<
@@ -64,13 +68,23 @@ export async function GET(
       ),
     ]);
 
-    const groupSeatsTaken = isGroupType(course.type)
-      ? await countGroupSeats(course.id)
-      : undefined;
+    const isGroup = isGroupType(course.type);
+
+    // Waitlist: move the queue along first so a lapsed offer / freed seat is counted right.
+    if (isGroup) await advanceGroupWaitlistSafely(course.id);
+
+    const groupSeatsTaken = isGroup ? await countGroupSeats(course.id) : undefined;
+    const waitlist = isGroup ? (await getGroupWaitlistCounts([course.id])).get(course.id) : undefined;
 
     return NextResponse.json({
       success: true,
-      course: { ...courseWithMedia, groupSeatsTaken },
+      course: {
+        ...courseWithMedia,
+        groupSeatsTaken,
+        ...(waitlist
+          ? { groupWaitlistCount: waitlist.count, groupOfferedSeats: waitlist.offered }
+          : {}),
+      },
       otherCourses,
     });
   } catch (error) {

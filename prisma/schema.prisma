@@ -63,6 +63,7 @@ model ParentProfile {
   resources           Resource[]
   classRequests       ClassRequest[]
   refundRequests      RefundRequest[]
+  groupWaitlistEntries GroupWaitlistEntry[]
   communityMemberships CommunityMember[]
   communityPayments    CommunityPayment[]
   communityFileReactions CommunityFileReaction[]
@@ -104,6 +105,7 @@ model Student {
   resources            Resource[]
   classRequests        ClassRequest[]
   parentLeaves         ParentLeave[]
+  groupWaitlistEntries GroupWaitlistEntry[]
 
   @@index([parentId])
 }
@@ -364,6 +366,10 @@ model Course {
   /// Student age range the group is meant for.
   groupAgeMin       Int?
   groupAgeMax       Int?
+  /// Waitlist (Patch 4C): how many parents may queue once the group is full (2 to 5).
+  /// Chosen by the Teacher at creation, no default. Null on Individual courses and on
+  /// groups created before the waitlist existed (those just say "Full").
+  groupWaitlistLimit Int?
   chatRooms       ChatRoom[]
   teacher         Teacher       @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   demoBookings    DemoBooking[]
@@ -372,10 +378,47 @@ model Course {
   certificates    Certificate[]
   classRequestResponse ClassRequestResponse?
   groupContinuations GroupContinuation[]
+  groupWaitlistEntries GroupWaitlistEntry[]
 
   @@index([teacherId])
   @@index([status])
   @@index([teacherId, status])
+}
+
+enum GroupWaitlistStatus {
+  WAITING
+  OFFERED
+  ENROLLED
+  EXPIRED
+  CANCELLED
+}
+
+/// Group waitlist (Patch 4C): one row per (group course, child). A parent joins once the
+/// group is full; when a seat opens the first WAITING row (oldest `joinedAt`) becomes
+/// OFFERED for `GROUP_WAITLIST_OFFER_HOURS`, and that seat is held for them. Rows are
+/// moved on by `advanceGroupWaitlist()` (cron + page reads), never by hand.
+///  - WAITING / OFFERED count toward the course's `groupWaitlistLimit`.
+///  - ENROLLED: the child took the seat. EXPIRED: the offer ran out. CANCELLED: the parent left.
+/// A child who joins again after EXPIRED / CANCELLED reuses the same row (unique pair).
+model GroupWaitlistEntry {
+  id             String              @id @default(uuid())
+  courseId       String
+  parentId       String
+  studentId      String
+  status         GroupWaitlistStatus @default(WAITING)
+  joinedAt       DateTime            @default(now())
+  offeredAt      DateTime?
+  offerExpiresAt DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  course         Course              @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  parent         ParentProfile       @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  student        Student             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, studentId])
+  @@index([courseId, status, joinedAt])
+  @@index([parentId])
+  @@index([status, offerExpiresAt])
 }
 
 enum GroupContinuationDecision {
@@ -2054,6 +2097,9 @@ enum CertificateStatus {
 }
 
 enum NotificationType {
+  /// Group waitlist (Patch 4C): a seat opened for the first parent in line / their offer ran out
+  GROUP_WAITLIST_SEAT_OFFERED
+  GROUP_WAITLIST_OFFER_EXPIRED
   /// Community (Dec 2026, Part 2): a new file was added to a community the Parent joined
   COMMUNITY_FILE_ADDED
   /// Community (Dec 2026, engagement): Admin posted a poll in a community the Parent joined

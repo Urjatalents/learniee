@@ -15,6 +15,7 @@ import type { CourseFormData } from "@/features/courses/types/course";
 import {
   GROUP_MAX_STUDENTS_LIMIT,
   GROUP_MIN_STUDENTS,
+  GROUP_WAITLIST_MAX,
   isGroupType,
 } from "@/features/courses/utils/groupClass";
 
@@ -53,6 +54,25 @@ export default function CourseFormatFields({ formData, onChange }: Props) {
             maxDigits={String(GROUP_MAX_STUDENTS_LIMIT).length}
             placeholder={`e.g. ${GROUP_MIN_STUDENTS + 3}`}
             value={formData.groupMaxStudents}
+            onChange={onChange}
+            className={controlClass}
+          />
+        </FormField>
+      )}
+
+      {isGroupType(formData.type) && (
+        <FormField
+          label="Waitlist limit"
+          htmlFor="field-groupWaitlistLimit"
+          required
+          hint="Waitlist is usually 2 to 5. Maximum is 5."
+        >
+          <WholeNumberInput
+            id="field-groupWaitlistLimit"
+            name="groupWaitlistLimit"
+            maxDigits={String(GROUP_WAITLIST_MAX).length}
+            placeholder="2 to 5"
+            value={formData.groupWaitlistLimit}
             onChange={onChange}
             className={controlClass}
           />

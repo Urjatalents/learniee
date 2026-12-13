@@ -2,7 +2,12 @@ import { EnrollmentStatus } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
-import { isGroupType, parseGroupMaxStudents, parseGroupSchedule } from "@/features/courses/utils/groupClass";
+import {
+  isGroupType,
+  parseGroupMaxStudents,
+  parseGroupSchedule,
+  parseGroupWaitlistLimit,
+} from "@/features/courses/utils/groupClass";
 import { calendarDateToDate, parseDateKey } from "@/lib/platformTime";
 import { assertGroupSlotFree, lockTeacherSlots } from "@/features/shared/server/bookingHold.service";
 
@@ -40,6 +45,8 @@ export interface CourseFormInput {
 
   /** Group classes only (type "Group"); ignored for Individual. */
   groupMaxStudents?: string | number;
+  /** Group classes only: how many parents may queue once the group is full (2 to 5, no default). */
+  groupWaitlistLimit?: string | number;
   /** Group classes only: price for one cycle, weekly days (0 = Sun), time (IST), mode and dates. */
   groupDays?: number[];
   groupTime?: string;
@@ -85,6 +92,7 @@ function priceCourse(input: CourseFormInput) {
 
 function buildCourseData(input: CourseFormInput) {
   let groupMaxStudents: number | null = null;
+  let groupWaitlistLimit: number | null = null;
   let groupFields: {
     groupPricePerCycle: number | null;
     groupDays: number[];
@@ -124,6 +132,12 @@ function buildCourseData(input: CourseFormInput) {
     if (!group.ok) throw new Error(group.error);
 
     groupMaxStudents = group.value;
+
+    const waitlist = parseGroupWaitlistLimit(input.groupWaitlistLimit);
+
+    if (!waitlist.ok) throw new Error(waitlist.error);
+
+    groupWaitlistLimit = waitlist.value;
 
     const schedule = parseGroupSchedule(input);
 
@@ -171,6 +185,7 @@ function buildCourseData(input: CourseFormInput) {
     duration: input.duration || null,
     type: input.type || null,
     groupMaxStudents,
+    groupWaitlistLimit,
     ...groupFields,
     language: input.language || null,
     frequency: input.frequency || null,

@@ -38,3 +38,39 @@ export async function isStudentInGroup(
 
   return found !== null;
 }
+
+/**
+ * Seats held right now for a waitlisted parent's offer (Patch 4C): OFFERED rows
+ * that have not run out, whose child does not already hold a seat (that seat is
+ * counted by `countGroupSeats`). `exceptStudentId` leaves out the child who is
+ * asking, so an offered child is never blocked by their own held seat.
+ */
+export async function countHeldWaitlistOffers(
+  courseId: string,
+  exceptStudentId?: string,
+  now: Date = new Date(),
+): Promise<number> {
+  const offers = await prisma.groupWaitlistEntry.findMany({
+    where: {
+      courseId,
+      status: "OFFERED",
+      offerExpiresAt: { gt: now },
+      ...(exceptStudentId ? { studentId: { not: exceptStudentId } } : {}),
+    },
+    select: { studentId: true },
+  });
+
+  if (offers.length === 0) return 0;
+
+  const seated = await prisma.enrollment.findMany({
+    where: {
+      courseId,
+      studentId: { in: offers.map((o) => o.studentId) },
+      status: { in: SEAT_HOLDING_STATUSES },
+    },
+    select: { studentId: true },
+  });
+  const seatedIds = new Set(seated.map((e) => e.studentId));
+
+  return offers.filter((o) => !seatedIds.has(o.studentId)).length;
+}

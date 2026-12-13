@@ -23,6 +23,16 @@ export const GROUP_CLASS_TYPE = "Group";
 export const GROUP_MIN_STUDENTS = 2;
 export const GROUP_MAX_STUDENTS_LIMIT = 50;
 
+/**
+ * Waitlist (Patch 4C): once a group is full, this many parents may queue.
+ * The Teacher types the limit when creating the group (no default).
+ */
+export const GROUP_WAITLIST_MIN = 2;
+export const GROUP_WAITLIST_MAX = 5;
+
+/** How long the first parent in line has to enroll after a seat opens for them. */
+export const GROUP_WAITLIST_OFFER_HOURS = 24;
+
 export function isGroupType(type: string | null | undefined): boolean {
   return (type ?? "").trim().toLowerCase() === GROUP_CLASS_TYPE.toLowerCase();
 }
@@ -40,6 +50,50 @@ export function parseGroupMaxStudents(raw: unknown): GroupSizeResult {
   }
 
   return { ok: true, value: n };
+}
+
+export type WaitlistLimitResult = { ok: true; value: number } | { ok: false; error: string };
+
+/** Whole number from 2 to 5. Pure — the form and the API route share it; the route is authoritative. */
+export function parseGroupWaitlistLimit(raw: unknown): WaitlistLimitResult {
+  const text = typeof raw === "number" ? String(raw) : String(raw ?? "").trim();
+  const n = /^\d+$/.test(text) ? Number(text) : NaN;
+
+  if (!Number.isInteger(n) || n < GROUP_WAITLIST_MIN || n > GROUP_WAITLIST_MAX) {
+    return {
+      ok: false,
+      error: `Waitlist limit must be a whole number from ${GROUP_WAITLIST_MIN} to ${GROUP_WAITLIST_MAX}.`,
+    };
+  }
+
+  return { ok: true, value: n };
+}
+
+/**
+ * What a parent sees for a group's seats:
+ *  - OPEN_SEATS: a seat is free (seats taken + seats held for an offer < size)
+ *  - WAITLIST:   full, but the waitlist still has room -> "Join waitlist"
+ *  - FULL:       full and the waitlist is full too (or the group has no waitlist) -> "Full"
+ */
+export type GroupSeatState = "OPEN_SEATS" | "WAITLIST" | "FULL";
+
+export function groupSeatState(input: {
+  maxStudents: number | null | undefined;
+  seatsTaken: number | null | undefined;
+  /** Seats currently held for a waitlisted parent's offer. */
+  offeredSeats?: number | null;
+  waitlistLimit: number | null | undefined;
+  waitlistCount: number | null | undefined;
+}): GroupSeatState {
+  if (input.maxStudents == null) return "OPEN_SEATS";
+
+  const used = (input.seatsTaken ?? 0) + (input.offeredSeats ?? 0);
+
+  if (used < input.maxStudents) return "OPEN_SEATS";
+
+  if (input.waitlistLimit != null && (input.waitlistCount ?? 0) < input.waitlistLimit) return "WAITLIST";
+
+  return "FULL";
 }
 
 /** "Group · up to 6 students" (or just "Group" when the size is unknown). */
@@ -593,6 +647,12 @@ export interface GroupBookingInfo {
   pricePerSession: number;
   maxStudents: number | null;
   seatsTaken: number;
+  /** Seats held right now for a waitlisted parent's offer. */
+  offeredSeats: number;
+  /** Teacher's waitlist limit (2 to 5); null on groups from before the waitlist existed. */
+  waitlistLimit: number | null;
+  /** Parents queued right now (waiting or holding an offer). */
+  waitlistCount: number;
   /** Null on groups created before the age range existed. */
   ageMin: number | null;
   ageMax: number | null;
@@ -622,6 +682,9 @@ interface GroupBookingSource {
   price?: string | number | null;
   groupMaxStudents?: number | null;
   groupSeatsTaken?: number | null;
+  groupOfferedSeats?: number | null;
+  groupWaitlistLimit?: number | null;
+  groupWaitlistCount?: number | null;
   groupAgeMin?: number | null;
   groupAgeMax?: number | null;
   groupRegStartDate?: string | Date | null;
@@ -666,6 +729,9 @@ export function groupBookingFromCourse(course: GroupBookingSource): GroupBooking
     pricePerSession,
     maxStudents: course.groupMaxStudents ?? null,
     seatsTaken: course.groupSeatsTaken ?? 0,
+    offeredSeats: course.groupOfferedSeats ?? 0,
+    waitlistLimit: course.groupWaitlistLimit ?? null,
+    waitlistCount: course.groupWaitlistCount ?? 0,
     ageMin: course.groupAgeMin ?? null,
     ageMax: course.groupAgeMax ?? null,
     regStartDate: toDay(course.groupRegStartDate),
