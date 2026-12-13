@@ -43,6 +43,14 @@ export function useChatMessages(messagesEndpoint: string, canSend: boolean) {
   const [sending, setSending] = useState(false);
 
   const lastTimestampRef = useRef<string | null>(null);
+  const lastReadSentRef = useRef<string | null>(null);
+
+  // Parent/Teacher rooms only (not Admin's read-only view): tell the
+  // server what has been seen, so the Messages inbox can show unread counts.
+  const readEndpoint = /^\/api\/(parent|teacher)\/chat\/[^/]+\/messages$/.test(messagesEndpoint)
+    ? messagesEndpoint.replace(/\/messages$/, "/read")
+    : null;
+  const newestAt = messages.length > 0 ? messages[messages.length - 1].createdAt : null;
 
   const poll = useCallback(async () => {
     try {
@@ -84,6 +92,41 @@ export function useChatMessages(messagesEndpoint: string, canSend: boolean) {
   }, [messagesEndpoint]);
 
   useAutoRefresh(() => poll(), { paths: [messagesEndpoint], staleMs: 5_000 });
+
+  const markRead = useCallback(async () => {
+    if (!readEndpoint || !newestAt || lastReadSentRef.current === newestAt) return;
+    if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+
+    lastReadSentRef.current = newestAt;
+
+    try {
+      const res = await fetch(readEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ upTo: newestAt }),
+      });
+
+      if (!res.ok) lastReadSentRef.current = null;
+    } catch (err) {
+      // The unread badge is decoration — never disturb the chat for it.
+      lastReadSentRef.current = null;
+      console.error("Mark chat read error:", err);
+    }
+  }, [readEndpoint, newestAt]);
+
+  useEffect(() => {
+    lastReadSentRef.current = null;
+  }, [readEndpoint]);
+
+  useEffect(() => {
+    markRead();
+
+    // A tab opened in the background marks read once it is shown.
+    const onVisible = () => markRead();
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [markRead]);
 
   /** Resolves true when the message was sent, false when it failed or was refused (the reason is in `error`). */
   async function sendMessage(body: string): Promise<boolean> {

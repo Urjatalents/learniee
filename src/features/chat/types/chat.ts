@@ -33,6 +33,10 @@ export interface ChatRoomSummary {
     changeOldSessionCount?: number | null;
   };
   _count: { messages: number };
+  /** Parent/Teacher inbox only: messages from the other side not yet read by the viewer. */
+  unreadCount?: number;
+  /** Parent/Teacher inbox only: the newest message in the room (body cut to 160 chars). */
+  lastMessage?: { body: string; senderRole: ChatSenderRole; createdAt: string } | null;
   /** Admin listing only (06 #31) — undefined on Parent/Teacher rooms. */
   hasFlaggedMessages?: boolean;
   /** Admin listing only — start of the newest (masked) message. */

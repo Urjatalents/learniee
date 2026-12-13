@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireTeacherId } from "@/features/teacher/server/auth";
-import { getChatRoomsForTeacher } from "@/features/chat/server/chat.service";
+import { getChatInboxForTeacher } from "@/features/chat/server/chat.service";
 
 /**
  * GET
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
       return teacher.error;
     }
 
-    const rooms = await getChatRoomsForTeacher(teacher.teacherId);
+    const rooms = await getChatInboxForTeacher(teacher.teacherId);
 
     return NextResponse.json({ success: true, rooms });
   } catch (error) {

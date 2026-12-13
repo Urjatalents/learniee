@@ -834,6 +834,10 @@ model ChatRoom {
   courseId      String
   studentId     String
   lastMessageAt DateTime?
+  /// Messages from the other side newer than this are "unread" for that side
+  /// (Messages inbox). Only ever moved forward by the /read routes.
+  parentLastReadAt  DateTime?
+  teacherLastReadAt DateTime?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
   messages      ChatMessage[]

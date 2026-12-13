@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireParentId } from "@/features/parent/server/auth";
-import { getChatRoomsForParent } from "@/features/chat/server/chat.service";
+import { getChatInboxForParent } from "@/features/chat/server/chat.service";
 
 /**
  * GET
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
       return parent.error;
     }
 
-    const rooms = await getChatRoomsForParent(parent.parentId);
+    const rooms = await getChatInboxForParent(parent.parentId);
 
     return NextResponse.json({ success: true, rooms });
   } catch (error) {

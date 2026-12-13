@@ -4,6 +4,7 @@ import {
   ActivityActorRole,
   ChatFlagLevel,
   ChatSenderRole,
+  Prisma,
 } from "@prisma/client";
 import { SENDABLE_ENROLLMENT_STATUSES } from "@/features/shared/utils/enrollmentStatus";
 import {
@@ -95,6 +96,115 @@ export function getChatRoomsForTeacher(teacherId: string) {
     select: roomListSelect,
     orderBy: [{ lastMessageAt: "desc" }, { createdAt: "desc" }],
   });
+}
+
+/**
+ * Adds `unreadCount` (messages from the other side newer than the
+ * viewer's read marker) and `lastMessage` to each room, for the
+ * Messages inbox. Two queries for the whole list, never one per room.
+ * The read marker lives on the room (`parentLastReadAt` /
+ * `teacherLastReadAt`), so the count is a join, not a per-room loop.
+ */
+async function withInboxFields<T extends { id: string }>(
+  rooms: T[],
+  viewer: "PARENT" | "TEACHER",
+  ownerId: string,
+) {
+  if (rooms.length === 0) {
+    return [];
+  }
+
+  const other = viewer === "PARENT" ? ChatSenderRole.TEACHER : ChatSenderRole.PARENT;
+  const ownerColumn = Prisma.raw(viewer === "PARENT" ? '"parentId"' : '"teacherId"');
+  const readColumn = Prisma.raw(viewer === "PARENT" ? '"parentLastReadAt"' : '"teacherLastReadAt"');
+  const roomIds = rooms.map((room) => room.id);
+
+  const [latest, unread] = await Promise.all([
+    prisma.chatMessage.findMany({
+      where: { chatRoomId: { in: roomIds } },
+      distinct: ["chatRoomId"],
+      orderBy: [{ chatRoomId: "asc" }, { createdAt: "desc" }],
+      // Masked `body` only — never `originalBody`.
+      select: { chatRoomId: true, body: true, senderRole: true, createdAt: true },
+    }),
+    // Role scope: only rooms owned by `ownerId` on the viewer's side.
+    prisma.$queryRaw<{ chatRoomId: string; count: number }[]>(Prisma.sql`
+      SELECT m."chatRoomId" AS "chatRoomId", COUNT(*)::int AS "count"
+      FROM "ChatMessage" m
+      JOIN "ChatRoom" r ON r."id" = m."chatRoomId"
+      WHERE r.${ownerColumn} = ${ownerId}
+        AND m."senderRole" = ${other}::"ChatSenderRole"
+        AND (r.${readColumn} IS NULL OR m."createdAt" > r.${readColumn})
+      GROUP BY m."chatRoomId"
+    `),
+  ]);
+
+  const lastByRoom = new Map(latest.map((row) => [row.chatRoomId, row]));
+  const unreadByRoom = new Map(unread.map((row) => [row.chatRoomId, Number(row.count)]));
+
+  return rooms.map((room) => {
+    const last = lastByRoom.get(room.id);
+
+    return {
+      ...room,
+      unreadCount: unreadByRoom.get(room.id) ?? 0,
+      lastMessage: last
+        ? {
+            body: last.body.slice(0, 160),
+            senderRole: last.senderRole,
+            createdAt: last.createdAt.toISOString(),
+          }
+        : null,
+    };
+  });
+}
+
+/** Parent's Messages inbox: every room with unread count + last message. */
+export async function getChatInboxForParent(parentId: string) {
+  const rooms = await getChatRoomsForParent(parentId);
+
+  return withInboxFields(rooms, "PARENT", parentId);
+}
+
+/** Teacher's Messages inbox: every room with unread count + last message. */
+export async function getChatInboxForTeacher(teacherId: string) {
+  const rooms = await getChatRoomsForTeacher(teacherId);
+
+  return withInboxFields(rooms, "TEACHER", teacherId);
+}
+
+/**
+ * Marks a room read for the viewer up to `upTo` (the newest message
+ * they have actually seen; clamped to now). Only moves forward, so a
+ * stale or repeated call writes nothing — no extra live-update noise.
+ */
+export async function markRoomRead(
+  roomId: string,
+  access: { role: "PARENT" | "TEACHER"; actorId: string },
+  upTo?: Date,
+) {
+  await getRoomForAccess(roomId, access);
+
+  const now = new Date();
+  const at = upTo && !Number.isNaN(upTo.getTime()) && upTo <= now ? upTo : now;
+
+  if (access.role === "PARENT") {
+    await prisma.chatRoom.updateMany({
+      where: {
+        id: roomId,
+        OR: [{ parentLastReadAt: null }, { parentLastReadAt: { lt: at } }],
+      },
+      data: { parentLastReadAt: at },
+    });
+  } else {
+    await prisma.chatRoom.updateMany({
+      where: {
+        id: roomId,
+        OR: [{ teacherLastReadAt: null }, { teacherLastReadAt: { lt: at } }],
+      },
+      data: { teacherLastReadAt: at },
+    });
+  }
 }
 
 export interface AdminChatFilters {
