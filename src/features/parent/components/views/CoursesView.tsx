@@ -7,6 +7,8 @@ import { Search, SearchX } from "lucide-react";
 
 import { useApprovedCourses } from "@/features/parent/hooks/useApprovedCourses";
 import { useUrlSearch } from "@/features/shared/hooks/useUrlSearch";
+import { usePagedList } from "@/features/shared/hooks/usePagedList";
+import ShowMoreButton from "@/features/shared/components/ShowMoreButton";
 import { matchesSearch } from "@/lib/search";
 import type { ParentCourse } from "@/features/parent/types/course";
 import { NeutralAvatar, RatingBadge, Tag } from "@/features/parent/components/home/HomeBits";
@@ -193,6 +195,10 @@ export default function CoursesView() {
     });
   }, [courses, query, activeSubject]);
 
+  // Page by page: cards (and their images / hover videos) below the fold are
+  // only created after "Show more".
+  const paged = usePagedList(list, 12, `${kind}|${activeSubject}|${query}`);
+
   return (
     <div>
       <div className="relative mt-5 mb-3">
@@ -273,11 +279,14 @@ export default function CoursesView() {
           }
         />
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
-          {list.map((c) => (
-            <CourseCard key={c.id} course={c} />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
+            {paged.visible.map((c) => (
+              <CourseCard key={c.id} course={c} />
+            ))}
+          </div>
+          <ShowMoreButton remaining={paged.remaining} onClick={paged.showMore} />
+        </>
       )}
 
     </div>

@@ -96,7 +96,7 @@ export function useStudentForm({ onSubmit }: UseStudentFormOptions) {
       let photoKey: string | undefined;
 
       if (photo) {
-        photoKey = await uploadFileToS3({ file: photo, folder: "child-photos" });
+        photoKey = await uploadFileToS3({ file: photo, folder: "child-photos", shrink: "avatar" });
       }
 
       await onSubmit({ ...form, photoKey });

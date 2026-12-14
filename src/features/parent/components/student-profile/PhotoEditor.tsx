@@ -39,7 +39,7 @@ export default function PhotoEditor({
     try {
       setBusy(true);
       setError("");
-      await onSave(await uploadFileToS3({ file, folder: "child-photos" }));
+      await onSave(await uploadFileToS3({ file, folder: "child-photos", shrink: "avatar" }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't upload the photo.");
     } finally {

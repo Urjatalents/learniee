@@ -3,7 +3,7 @@ import "server-only";
 import { CourseStatus, TeacherApprovalStatus, TeacherFileType } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
-import { createPresignedDownloadUrl } from "@/lib/s3";
+import { createStableDownloadUrl } from "@/lib/s3";
 import { getTeacherRatingSummary } from "@/features/shared/server/review.service";
 
 import type { TeacherPublicProfileResponse } from "../types";
@@ -61,8 +61,8 @@ export async function getTeacherPublicProfile(
   const video = teacher.files.find((f) => f.type === TeacherFileType.INTRO_VIDEO);
 
   const [photoUrl, introVideoUrl, courses] = await Promise.all([
-    photo ? createPresignedDownloadUrl(photo.s3Key) : null,
-    video ? createPresignedDownloadUrl(video.s3Key) : null,
+    photo ? createStableDownloadUrl(photo.s3Key) : null,
+    video ? createStableDownloadUrl(video.s3Key) : null,
     Promise.all(
       teacher.courses.map(async (c) => ({
         id: c.id,
@@ -81,8 +81,8 @@ export async function getTeacherPublicProfile(
         type: c.type,
         courseTitle: c.courseTitle,
         price: c.price ? c.price.toString() : null,
-        thumbnailUrl: c.thumbnailKey ? await createPresignedDownloadUrl(c.thumbnailKey) : null,
-        introVideoUrl: c.introVideoKey ? await createPresignedDownloadUrl(c.introVideoKey, 3600) : null,
+        thumbnailUrl: c.thumbnailKey ? await createStableDownloadUrl(c.thumbnailKey) : null,
+        introVideoUrl: c.introVideoKey ? await createStableDownloadUrl(c.introVideoKey) : null,
         status: "APPROVED" as const,
         createdAt: c.createdAt.toISOString(),
       })),

@@ -62,6 +62,7 @@ export default function TeacherProfileCard({ teacher }: Props) {
             src={teacher.introVideoUrl}
             controls
             playsInline
+            preload="none"
             className="absolute inset-0 w-full h-full object-contain"
           />
         </div>

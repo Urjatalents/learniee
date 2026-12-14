@@ -15,6 +15,8 @@ import {
 import { useTeacherAllCourses } from "@/features/courses/hooks/useTeacherAllCourses";
 import { isGroupType } from "@/features/courses/utils/groupClass";
 import PdErrorState from "@/features/shared/components/PdErrorState";
+import { usePagedList } from "@/features/shared/hooks/usePagedList";
+import ShowMoreButton from "@/features/shared/components/ShowMoreButton";
 import { matchesSearch } from "@/lib/search";
 
 type KindFilter = "all" | "single" | "group";
@@ -68,6 +70,8 @@ export default function AllCoursesView() {
       }),
     [courses, query, activeSubject],
   );
+
+  const paged = usePagedList(list, 12, `${kind}|${activeSubject}|${query}`);
 
   if (error && allCourses.length === 0 && !loading) {
     return (
@@ -138,11 +142,14 @@ export default function AllCoursesView() {
           }
         />
       ) : (
-        <div className={TEACHER_COURSE_GRID}>
-          {list.map((c) => (
-            <TeacherCourseCard key={c.id} course={c} />
-          ))}
-        </div>
+        <>
+          <div className={TEACHER_COURSE_GRID}>
+            {paged.visible.map((c) => (
+              <TeacherCourseCard key={c.id} course={c} />
+            ))}
+          </div>
+          <ShowMoreButton remaining={paged.remaining} onClick={paged.showMore} />
+        </>
       )}
     </div>
   );

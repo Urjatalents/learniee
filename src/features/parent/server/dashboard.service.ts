@@ -11,7 +11,7 @@ import { getDemoJoinWindow } from "@/features/shared/utils/demoWindow";
 import { COUNTED_SESSION_STATUSES } from "@/features/shared/utils/sessionOutcome";
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
 import { isGoogleMeetEnabled } from "@/lib/googleMeet";
-import { createPresignedDownloadUrl } from "@/lib/s3";
+import { createStableDownloadUrl } from "@/lib/s3";
 import { daysBetween, dateToCalendarDate, todayInPlatformTz } from "@/lib/platformTime";
 import { prisma } from "@/lib/prisma";
 import type {
@@ -611,10 +611,10 @@ async function buildRecommendations(
         ...rec,
         teacherPhotoUrl: photos.get(teacherByCourse.get(rec.courseId) ?? "") ?? null,
         thumbnailUrl: course?.thumbnailKey
-          ? await createPresignedDownloadUrl(course.thumbnailKey).catch(() => null)
+          ? await createStableDownloadUrl(course.thumbnailKey).catch(() => null)
           : null,
         introVideoUrl: course?.introVideoKey
-          ? await createPresignedDownloadUrl(course.introVideoKey, 3600).catch(() => null)
+          ? await createStableDownloadUrl(course.introVideoKey).catch(() => null)
           : null,
       };
     }),

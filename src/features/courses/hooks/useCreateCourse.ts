@@ -234,7 +234,7 @@ export function useCreateCourse() {
       setSaving(true);
 
       // 1. Upload thumbnail to S3.
-      const thumbnailKey = await uploadFileToS3({ file: thumbnail, folder: "course-media" });
+      const thumbnailKey = await uploadFileToS3({ file: thumbnail, folder: "course-media", shrink: "thumbnail" });
 
       // 2. Upload intro video to S3.
       const introVideoKey = await uploadFileToS3({ file: introVideo, folder: "course-media" });

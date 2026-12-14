@@ -1,5 +1,7 @@
 "use client";
 
+import { shrinkImageToWebp, type ShrinkPreset } from "@/lib/shrinkImage";
+
 export type UploadFolder =
   | "teacher-documents"
   | "child-photos"
@@ -18,16 +20,25 @@ interface UploadOptions {
    * document upload flow.
    */
   teacherId?: string;
+
+  /**
+   * Shrink a PNG/JPEG to a small WebP before uploading. Leave unset for
+   * documents, homework and anything that must stay as the user sent it.
+   */
+  shrink?: ShrinkPreset;
 }
 
 /**
  * Uploads a file directly to S3 using a presigned URL.
  */
 export async function uploadFileToS3({
-  file,
+  file: originalFile,
   folder,
   teacherId,
+  shrink,
 }: UploadOptions): Promise<string> {
+  const file = shrink ? await shrinkImageToWebp(originalFile, shrink) : originalFile;
+
   const presignRes = await fetch("/api/upload/presign", {
     method: "POST",
     headers: {

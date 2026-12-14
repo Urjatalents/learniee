@@ -27,8 +27,8 @@ const FILL: CSSProperties = {
 /**
  * Card header media (always 16:9): the course image always; on hover, the intro video
  * (if the teacher uploaded one) plays over it, muted. No video → image only.
- * The <video> element is not even created until the first hover, so a
- * page full of cards downloads no video data up front.
+ * The <video> element is not even created until the first hover (and then
+ * loads nothing until play), so a page full of cards downloads no video data.
  */
 export default function CourseCardMedia({
   thumbnailUrl,
@@ -77,7 +77,7 @@ export default function CourseCardMedia({
       {thumbnailUrl ? (
         // Short-lived presigned S3 URL, so next/image's remote-pattern allow-list does not apply.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={thumbnailUrl} alt={alt} loading="lazy" style={FILL} />
+        <img src={thumbnailUrl} alt={alt} loading="lazy" decoding="async" style={FILL} />
       ) : (
         fallback
       )}
@@ -90,7 +90,7 @@ export default function CourseCardMedia({
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="none"
           onPlaying={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           style={{

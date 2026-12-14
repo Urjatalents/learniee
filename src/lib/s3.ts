@@ -46,6 +46,9 @@ export type UploadFolder =
 export const ALLOWED_UPLOAD_MIME_TYPES = [
   "image/png",
   "image/jpeg",
+  // Small WebP thumbnails: the browser shrinks course images and photos
+  // before upload (src/lib/shrinkImage.ts).
+  "image/webp",
   "application/pdf",
   "video/mp4",
   "video/webm",
@@ -120,6 +123,51 @@ export async function createPresignedDownloadUrl(
   });
 
   return getSignedUrl(s3Client, command, { expiresIn: expiresInSeconds });
+}
+
+/**
+ * How long one "stable" link stays byte-for-byte identical, and how long it
+ * stays valid. See createStableDownloadUrl().
+ */
+const STABLE_URL_WINDOW_SECONDS = 3 * 24 * 60 * 60;
+// SigV4 presigned URLs cannot live longer than 7 days.
+const STABLE_URL_EXPIRES_SECONDS = 7 * 24 * 60 * 60;
+
+/**
+ * GET link for media shown in lists and cards (course thumbnails / intro
+ * videos, teacher and student photos).
+ *
+ * A normal presigned URL contains the signing time, so every API call
+ * returns a different URL and the browser re-downloads the same image each
+ * time. Here the signing time is rounded down to a 3-day window, so every
+ * call inside that window returns exactly the same URL; the browser then
+ * caches the file. The URL is still valid for at least 4 days after any call.
+ *
+ * The cache header is baked into the link (response-cache-control). It is
+ * safe to cache for days because object keys are unique (UUID) and a
+ * replaced image gets a new key, and so a new link.
+ *
+ * Needs the explicit IAM user credentials used above (role credentials
+ * expire sooner than 7 days). Use `private: true` for anything that is not
+ * public (children's photos) so shared caches never keep it.
+ */
+export async function createStableDownloadUrl(
+  key: string,
+  options: { private?: boolean } = {},
+) {
+  const windowMs = STABLE_URL_WINDOW_SECONDS * 1000;
+  const signingDate = new Date(Math.floor(Date.now() / windowMs) * windowMs);
+
+  const command = new GetObjectCommand({
+    Bucket: S3_BUCKET,
+    Key: key,
+    ResponseCacheControl: `${options.private ? "private" : "public"}, max-age=${STABLE_URL_WINDOW_SECONDS}, immutable`,
+  });
+
+  return getSignedUrl(s3Client, command, {
+    expiresIn: STABLE_URL_EXPIRES_SECONDS,
+    signingDate,
+  });
 }
 
 /**

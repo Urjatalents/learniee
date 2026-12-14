@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireVerifiedAdminAuth } from "@/lib/verifiedAdminAuth";
-import { createPresignedDownloadUrl } from "@/lib/s3";
+import { createStableDownloadUrl } from "@/lib/s3";
 
 import { getCoursesUnderReview } from "@/features/admin/server/course.service";
 
@@ -29,7 +29,7 @@ export async function GET(req: Request) {
       courses.map(async (course: CourseUnderReview) => ({
         ...course,
         thumbnailUrl: course.thumbnailKey
-          ? await createPresignedDownloadUrl(course.thumbnailKey)
+          ? await createStableDownloadUrl(course.thumbnailKey)
           : null,
       })),
     );

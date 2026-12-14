@@ -18,7 +18,7 @@ import {
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
 
 import { prisma } from "@/lib/prisma";
-import { createPresignedDownloadUrl } from "@/lib/s3";
+import { createStableDownloadUrl } from "@/lib/s3";
 import {
   getCardTeacherInfo,
   getGroupSeatsTaken,
@@ -87,10 +87,10 @@ export async function GET(req: Request) {
         teacher: teachers.get(teacher.id) ?? null,
         ...(isGroupType(course.type) && { groupSeatsTaken: seats.get(course.id) ?? 0 }),
         thumbnailUrl: course.thumbnailKey
-          ? await createPresignedDownloadUrl(course.thumbnailKey).catch(() => null)
+          ? await createStableDownloadUrl(course.thumbnailKey).catch(() => null)
           : null,
         introVideoUrl: course.introVideoKey
-          ? await createPresignedDownloadUrl(course.introVideoKey, 3600).catch(() => null)
+          ? await createStableDownloadUrl(course.introVideoKey).catch(() => null)
           : null,
       })),
     );

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { BadgeCheck, Search, SearchX, Star } from "lucide-react";
 
 import { useApprovedCourses } from "@/features/parent/hooks/useApprovedCourses";
+import { usePagedList } from "@/features/shared/hooks/usePagedList";
+import ShowMoreButton from "@/features/shared/components/ShowMoreButton";
 import { matchesSearch } from "@/lib/search";
 import { Tag } from "@/features/parent/components/home/HomeBits";
 import {
@@ -50,7 +52,7 @@ function TeacherCard({ t }: { t: TeacherSummary }) {
       <div className="flex items-center gap-3.5">
         {t.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={t.photoUrl} alt="" className="size-[52px] shrink-0 rounded-full object-cover" />
+          <img loading="lazy" decoding="async" src={t.photoUrl} alt="" className="size-[52px] shrink-0 rounded-full object-cover" />
         ) : (
           <span className="grid size-[52px] shrink-0 place-items-center rounded-full bg-pd-b100 text-xl font-semibold text-pd-brand-d">
             {t.name[0]}
@@ -192,6 +194,8 @@ export default function TeachersView() {
     );
   }, [teachers, q, activeSubject, sort]);
 
+  const paged = usePagedList(list, 12, `${q}|${activeSubject}|${sort}`);
+
   return (
     <div>
       <div className="mb-3 mt-5 flex flex-wrap gap-2.5">
@@ -273,11 +277,14 @@ export default function TeachersView() {
               }
             />
           ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 min-[1180px]:grid-cols-3">
-              {list.map((t) => (
-                <TeacherCard key={t.id} t={t} />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 min-[1180px]:grid-cols-3">
+                {paged.visible.map((t) => (
+                  <TeacherCard key={t.id} t={t} />
+                ))}
+              </div>
+              <ShowMoreButton remaining={paged.remaining} onClick={paged.showMore} />
+            </>
           )}
         </>
       )}

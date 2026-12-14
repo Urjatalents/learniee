@@ -3,13 +3,10 @@ import "server-only";
 import { TeacherFileType } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
-import { createPresignedDownloadUrl } from "@/lib/s3";
-
-/** Longer than the 15-minute default so a dashboard left open keeps its photos. */
-const PHOTO_URL_SECONDS = 60 * 60;
+import { createStableDownloadUrl } from "@/lib/s3";
 
 /**
- * Presigned profile-photo URL for each teacher id (null = no photo / signing
+ * Stable (cacheable) profile-photo URL for each teacher id (null = no photo / signing
  * failed). One query for all ids. A missing photo must never break a page.
  */
 export async function getTeacherPhotoUrls(
@@ -35,7 +32,7 @@ export async function getTeacherPhotoUrls(
     await Promise.all(
       Array.from(latest, async ([teacherId, key]) => {
         try {
-          result.set(teacherId, await createPresignedDownloadUrl(key, PHOTO_URL_SECONDS));
+          result.set(teacherId, await createStableDownloadUrl(key));
         } catch (error) {
           console.error("Teacher photo signing failed:", error);
         }

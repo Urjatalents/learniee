@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { TeacherFileType } from "@prisma/client";
 
 import { requireVerifiedCognitoAuth } from "@/lib/verifiedCognitoAuth";
-import { createPresignedDownloadUrl } from "@/lib/s3";
+import { createStableDownloadUrl } from "@/lib/s3";
 
 import {
   getApprovedCourseById,
@@ -116,14 +116,14 @@ async function attachCourseMedia(course: CourseDetailRow, rating: TeacherRating)
   const [thumbnailUrl, introVideoUrl, teacherPhotoUrl, teacherIntroVideoUrl] =
     await Promise.all([
       course.thumbnailKey
-        ? createPresignedDownloadUrl(course.thumbnailKey)
+        ? createStableDownloadUrl(course.thumbnailKey)
         : null,
       course.introVideoKey
-        ? createPresignedDownloadUrl(course.introVideoKey)
+        ? createStableDownloadUrl(course.introVideoKey)
         : null,
-      teacherPhoto ? createPresignedDownloadUrl(teacherPhoto.s3Key) : null,
+      teacherPhoto ? createStableDownloadUrl(teacherPhoto.s3Key) : null,
       teacherIntroVideo
-        ? createPresignedDownloadUrl(teacherIntroVideo.s3Key)
+        ? createStableDownloadUrl(teacherIntroVideo.s3Key)
         : null,
     ]);
 
@@ -156,10 +156,10 @@ async function attachThumbnail(course: OtherCourseRow, rating: TeacherRating) {
       reviewCount: rating.totalReviews,
     },
     thumbnailUrl: course.thumbnailKey
-      ? await createPresignedDownloadUrl(course.thumbnailKey)
+      ? await createStableDownloadUrl(course.thumbnailKey)
       : null,
     introVideoUrl: course.introVideoKey
-      ? await createPresignedDownloadUrl(course.introVideoKey, 3600)
+      ? await createStableDownloadUrl(course.introVideoKey)
       : null,
   };
 }

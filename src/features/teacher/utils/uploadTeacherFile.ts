@@ -1,4 +1,5 @@
 import { uploadFileToS3 } from "@/lib/uploadFileToS3";
+import { shrinkImageToWebp, type ShrinkPreset } from "@/lib/shrinkImage";
 import type { TeacherFileInput } from "@/features/teacher/server/teacherFile.service";
 
 /**
@@ -11,9 +12,14 @@ import type { TeacherFileInput } from "@/features/teacher/server/teacherFile.ser
  * loops in useTeacherStep2Form.ts.
  */
 export async function uploadTeacherFile(
-  file: File,
+  originalFile: File,
   teacherId: string,
+  options: { shrink?: ShrinkPreset } = {},
 ): Promise<TeacherFileInput> {
+  // Shrunk here (not inside uploadFileToS3) so the saved name / type / size
+  // describe the file that is actually stored.
+  const file = options.shrink ? await shrinkImageToWebp(originalFile, options.shrink) : originalFile;
+
   const s3Key = await uploadFileToS3({
     file,
     folder: "teacher-documents",

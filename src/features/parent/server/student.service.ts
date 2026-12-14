@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
-import { createPresignedDownloadUrl } from "@/lib/s3";
+import { createStableDownloadUrl } from "@/lib/s3";
 import { parseAge } from "@/lib/utils";
 
 /**
@@ -76,7 +76,7 @@ async function toStudentProfile(student: any) {
     currentSchoolName: student.currentSchoolName,
     learningDifficulties: student.learningDifficulties,
     photoViewUrl: student.photoUrl
-      ? await createPresignedDownloadUrl(student.photoUrl)
+      ? await createStableDownloadUrl(student.photoUrl, { private: true })
       : null,
     createdAt: student.createdAt,
   };

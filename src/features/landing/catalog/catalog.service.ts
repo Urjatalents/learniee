@@ -1,10 +1,11 @@
 import "server-only";
 
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { CourseStatus } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
-import { createPresignedDownloadUrl } from "@/lib/s3";
+import { createStableDownloadUrl } from "@/lib/s3";
 import { getTeacherRatingsByIds } from "@/features/shared/server/review.service";
 
 import type { FilterableCourse } from "./filter";
@@ -18,9 +19,6 @@ import type { FilterableCourse } from "./filter";
 
 /** Hard cap so a very large catalogue cannot blow up a page render. */
 const MAX_COURSES = 500;
-
-/** Longer than the page's ISR window so a cached page never carries a dead image link. */
-const THUMBNAIL_URL_SECONDS = 60 * 60;
 
 export interface CatalogCourseRow extends FilterableCourse {
   id: string;
@@ -51,8 +49,13 @@ export interface CatalogCourseCard {
   introVideoUrl: string | null;
 }
 
-/** Newest first. Deduped per render so several callers share one query. */
-export const fetchApprovedCourses = cache(async (): Promise<CatalogCourseRow[]> => {
+/**
+ * How long the public catalogue is reused before the database is asked again.
+ * A newly approved course can take up to this long to show on /courses.
+ */
+const CATALOG_REVALIDATE_SECONDS = 300;
+
+async function loadApprovedCourses(): Promise<CatalogCourseRow[]> {
   const courses = await prisma.course.findMany({
     where: { status: CourseStatus.APPROVED },
     select: {
@@ -93,12 +96,21 @@ export const fetchApprovedCourses = cache(async (): Promise<CatalogCourseRow[]> 
     introVideoKey: c.introVideoKey,
     teacherName: c.teacher.visibleName?.trim() || c.teacher.firstName,
   }));
+}
+
+// Shared across requests (and all visitors), not only within one render.
+const loadApprovedCoursesCached = unstable_cache(loadApprovedCourses, ["catalog-approved-courses"], {
+  revalidate: CATALOG_REVALIDATE_SECONDS,
+  tags: ["catalog"],
 });
+
+/** Newest first. Cached for a few minutes; deduped per render so several callers share one read. */
+export const fetchApprovedCourses = cache(loadApprovedCoursesCached);
 
 async function signThumbnail(key: string | null): Promise<string | null> {
   if (!key) return null;
   try {
-    return await createPresignedDownloadUrl(key, THUMBNAIL_URL_SECONDS);
+    return await createStableDownloadUrl(key);
   } catch (error) {
     // A missing/unsignable image must never take the page down.
     console.error("Catalog thumbnail signing failed:", error);
@@ -107,7 +119,7 @@ async function signThumbnail(key: string | null): Promise<string | null> {
 }
 
 /** Adds teacher ratings and signed thumbnail URLs for the rows actually shown. */
-export async function toCourseCards(rows: CatalogCourseRow[]): Promise<CatalogCourseCard[]> {
+async function buildCourseCards(rows: CatalogCourseRow[]): Promise<CatalogCourseCard[]> {
   if (rows.length === 0) return [];
 
   const ratings = await getTeacherRatingsByIds(Array.from(new Set(rows.map((r) => r.teacherId))));
@@ -133,4 +145,15 @@ export async function toCourseCards(rows: CatalogCourseRow[]): Promise<CatalogCo
       };
     }),
   );
+}
+
+// The rows are the cache key, so one page of 24 cards is built once and then
+// reused by every visitor until the window ends or a course changes.
+const buildCourseCardsCached = unstable_cache(buildCourseCards, ["catalog-course-cards"], {
+  revalidate: CATALOG_REVALIDATE_SECONDS,
+  tags: ["catalog"],
+});
+
+export function toCourseCards(rows: CatalogCourseRow[]): Promise<CatalogCourseCard[]> {
+  return buildCourseCardsCached(rows);
 }

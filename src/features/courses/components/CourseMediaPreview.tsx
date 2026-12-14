@@ -63,7 +63,7 @@ export default function CourseMediaPreview({
           muted
           playsInline
           loop
-          preload="metadata"
+          preload="none"
           className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-200 ${
             hovered ? "opacity-100" : "opacity-0"
           }`}

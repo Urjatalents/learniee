@@ -69,7 +69,7 @@ export default function CourseCard({ course }: Props) {
           <span className="w-7 h-7 rounded-full overflow-hidden bg-gradient-to-br from-violet-400 to-brand flex items-center justify-center text-[11px] font-bold text-white flex-shrink-0">
             {course.teacher.photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={course.teacher.photoUrl} alt="" className="w-full h-full object-cover" />
+              <img loading="lazy" decoding="async" src={course.teacher.photoUrl} alt="" className="w-full h-full object-cover" />
             ) : (
               teacherInitial
             )}

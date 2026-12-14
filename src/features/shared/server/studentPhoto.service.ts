@@ -1,9 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
-import { createPresignedDownloadUrl } from "@/lib/s3";
-
-const PHOTO_URL_SECONDS = 60 * 60;
+import { createStableDownloadUrl } from "@/lib/s3";
 
 /**
  * Presigned photo URL for each student id (null = no photo / signing failed).
@@ -30,7 +28,7 @@ export async function getStudentPhotoUrls(
         if (!row.photoUrl) return;
 
         try {
-          result.set(row.id, await createPresignedDownloadUrl(row.photoUrl, PHOTO_URL_SECONDS));
+          result.set(row.id, await createStableDownloadUrl(row.photoUrl, { private: true }));
         } catch (error) {
           console.error("Student photo signing failed:", error);
         }

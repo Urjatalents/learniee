@@ -110,6 +110,7 @@ export default function TeacherProfilePage({
                   src={teacher.introVideoUrl}
                   controls
                   playsInline
+                  preload="none"
                   className="absolute inset-0 h-full w-full object-contain"
                 />
               </div>

@@ -26,7 +26,7 @@ export function KidAvatar({
     >
       {photoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={photoUrl} alt="" className="size-full object-cover" />
+        <img loading="lazy" decoding="async" src={photoUrl} alt="" className="size-full object-cover" />
       ) : (
         (name || "?")[0]
       )}
@@ -53,7 +53,7 @@ export function NeutralAvatar({
     >
       {photoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={photoUrl} alt="" className="size-full object-cover" />
+        <img loading="lazy" decoding="async" src={photoUrl} alt="" className="size-full object-cover" />
       ) : (
         (name || "?")[0]
       )}

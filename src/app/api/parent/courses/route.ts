@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireVerifiedCognitoAuth } from "@/lib/verifiedCognitoAuth";
-import { createPresignedDownloadUrl } from "@/lib/s3";
+import { createStableDownloadUrl } from "@/lib/s3";
 
 import { getApprovedCourses } from "@/features/parent/server/course.service";
 import { SEAT_HOLDING_STATUSES } from "@/features/parent/server/enrollment/group";
@@ -104,7 +104,7 @@ export async function GET(req: Request) {
       const key = course.teacher.files[0]?.s3Key;
       photoUrls.set(
         course.teacherId,
-        key ? await createPresignedDownloadUrl(key).catch(() => null) : null,
+        key ? await createStableDownloadUrl(key).catch(() => null) : null,
       );
     }
 
@@ -125,11 +125,11 @@ export async function GET(req: Request) {
             reviewCount: rating?.totalReviews ?? 0,
           },
           thumbnailUrl: course.thumbnailKey
-            ? await createPresignedDownloadUrl(course.thumbnailKey)
+            ? await createStableDownloadUrl(course.thumbnailKey)
             : null,
           // Hover preview. Longer expiry so a list left open still plays.
           introVideoUrl: course.introVideoKey
-            ? await createPresignedDownloadUrl(course.introVideoKey, 3600)
+            ? await createStableDownloadUrl(course.introVideoKey)
             : null,
         };
       }),

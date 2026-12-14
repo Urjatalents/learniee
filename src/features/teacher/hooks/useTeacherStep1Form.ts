@@ -112,7 +112,7 @@ export function useTeacherStep1Form() {
 
       // 2. Upload any selected files to S3.
       const profilePhotoData = files.profilePhoto
-        ? await uploadTeacherFile(files.profilePhoto, currentTeacherId)
+        ? await uploadTeacherFile(files.profilePhoto, currentTeacherId, { shrink: "avatar" })
         : undefined;
       const introVideoData = files.introVideo
         ? await uploadTeacherFile(files.introVideo, currentTeacherId)

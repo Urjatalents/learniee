@@ -43,6 +43,7 @@ export default function CourseMediaPanel({
           poster={thumbnailUrl ?? undefined}
           controls
           playsInline
+          preload="none"
           className="absolute inset-0 w-full h-full object-contain"
         />
       ) : thumbnailUrl ? (

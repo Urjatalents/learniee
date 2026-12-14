@@ -50,7 +50,7 @@ export default function CourseApprovalCard({
         <div className="grid aspect-video w-[96px] shrink-0 place-content-center justify-items-center gap-0.5 overflow-hidden rounded-[10px] border border-dashed border-pd-line2 bg-pd-bg text-center text-[11px] text-pd-ink3">
           {course.thumbnailUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <img loading="lazy" decoding="async"
               src={course.thumbnailUrl}
               alt={course.courseTitle || "Course thumbnail"}
               className="size-full object-cover"

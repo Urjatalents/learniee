@@ -36,7 +36,7 @@ export default function ChildAvatar({ src, name, size = "md", className = "" }: 
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={name} className="w-full h-full object-cover" />
+        <img loading="lazy" decoding="async" src={src} alt={name} className="w-full h-full object-cover" />
       ) : (
         <span>{initial}</span>
       )}
