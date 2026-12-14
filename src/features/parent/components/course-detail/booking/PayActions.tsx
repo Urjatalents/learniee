@@ -4,6 +4,8 @@ import { useState } from "react";
 import { CheckCircle2, Loader2, MessageCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 
+import { Modal } from "@/components/ui/modal";
+
 import type { useEnrollment } from "./useEnrollment";
 
 interface Props {
@@ -28,6 +30,7 @@ export default function PayActions({ enroll, total, action, disabled }: Props) {
     enrolling,
     enrollError,
     enrollSuccess,
+    clearEnrollSuccess,
     enrollChatRoomId,
     handleEnroll,
     handleEnrollWithWallet,
@@ -71,23 +74,37 @@ export default function PayActions({ enroll, total, action, disabled }: Props) {
       {enrollError && <p className="text-xs text-red-600 mb-2">{enrollError}</p>}
 
       {enrollSuccess && (
-        <div className="mb-2">
-          <div className="flex items-start gap-2 text-xs text-emerald-600 font-semibold">
-            <CheckCircle2 size={14} className="flex-shrink-0 mt-0.5" />
-            {enrollSuccess}
-          </div>
+        <Modal
+          onClose={clearEnrollSuccess}
+          label="Payment confirmation"
+          panelClassName="max-w-sm rounded-3xl bg-white p-6 text-center shadow-xl"
+        >
+          <CheckCircle2 size={44} className="mx-auto text-emerald-500" />
+          <p className="mt-3 text-sm font-semibold text-gray-800">{enrollSuccess}</p>
 
-          {enrollChatRoomId && (
+          <div className="mt-5 flex flex-col gap-2">
+            {enrollChatRoomId && (
+              <button
+                type="button"
+                onClick={() => {
+                  clearEnrollSuccess();
+                  router.push(`/parent/chat/${enrollChatRoomId}`);
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-dark px-4 py-2.5 text-sm font-bold text-white transition-colors"
+              >
+                <MessageCircle size={14} />
+                Chat
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => router.push(`/parent/chat/${enrollChatRoomId}`)}
-              className="mt-2 w-full flex items-center justify-center gap-2 text-xs font-bold text-brand-dark bg-violet-50 hover:bg-violet-100 px-4 py-2 rounded-full transition-colors"
+              onClick={clearEnrollSuccess}
+              className="w-full rounded-full bg-violet-50 px-4 py-2.5 text-sm font-bold text-brand-dark transition-colors hover:bg-violet-100"
             >
-              <MessageCircle size={14} />
-              Chat with your teacher
+              Close
             </button>
-          )}
-        </div>
+          </div>
+        </Modal>
       )}
 
       <button

@@ -13,7 +13,7 @@ import {
 } from "@/features/shared/utils/cyclePlan";
 import { toggleWeekday } from "@/features/shared/utils/weekdays";
 import { resolveGroupStartDate, type GroupBookingInfo } from "@/features/courses/utils/groupClass";
-import { toDateKey, todayInPlatformTz } from "@/lib/platformTime";
+import { addDays, parseDateKey, toDateKey, todayInPlatformTz, weekdayOf } from "@/lib/platformTime";
 import { useWalletBalance } from "@/features/parent/hooks/useWalletBalance";
 
 /**
@@ -53,8 +53,11 @@ export function useEnrollment({
   // Enroll — separate from the demo-booking state above since a
   // parent may enroll without booking another demo first (they
   // might already be past their demos for this teacher/subject).
-  // Cycle start date ("YYYY-MM-DD", platform timezone) — defaults to today.
-  const [startDate, setStartDate] = useState(() => {
+  // Base for the cycle start ("YYYY-MM-DD", platform timezone) — defaults to
+  // today. There is no start-date picker for a normal course: the real start
+  // is worked out below as the first selected class date. A group class (open
+  // group) still lets the parent choose its start date.
+  const [baseDate, setStartDate] = useState(() => {
     const today = todayInPlatformTz();
 
     if (!group) return toDateKey(today);
@@ -96,14 +99,14 @@ export function useEnrollment({
   // `buildCyclePlan()`. Rate is a PER-SESSION rate.
   const ratePerSession = price ? Number(price) : null;
   const minStartDate = toDateKey(todayInPlatformTz());
-  const startInPast = !!startDate && startDate < minStartDate;
 
+  // The "exact dates" picker offers one month from the base date.
   const cycleWindow = useMemo(
-    () => (startDate ? buildCyclePlan(startDate, [], planType) : null),
-    [startDate],
+    () => (baseDate ? buildCyclePlan(baseDate, [], planType) : null),
+    [baseDate],
   );
 
-  // Picked dates that still fall inside the cycle if the start date moved.
+  // Picked dates that fall inside that month.
   const activeCustomDates = useMemo(() => {
     if (scheduleMode !== "DATES" || !cycleWindow) return [];
 
@@ -112,6 +115,28 @@ export function useEnrollment({
 
     return customDates.filter((key) => key >= first && key <= last).sort();
   }, [scheduleMode, cycleWindow, customDates]);
+
+  // The cycle starts on the first selected class date: the earliest picked
+  // date ("exact dates"), or the first chosen weekday on/after the base date
+  // ("weekly"). Group classes keep the date the parent / teacher set.
+  const startDate = useMemo(() => {
+    if (group || !baseDate) return baseDate;
+
+    if (scheduleMode === "DATES") return activeCustomDates[0] ?? baseDate;
+
+    const base = parseDateKey(baseDate);
+
+    if (!base || scheduleDays.length === 0) return baseDate;
+
+    for (let offset = 0; offset < 7; offset += 1) {
+      const candidate = addDays(base, offset);
+
+      if (scheduleDays.includes(weekdayOf(candidate))) return toDateKey(candidate);
+    }
+
+    return baseDate;
+  }, [group, baseDate, scheduleMode, activeCustomDates, scheduleDays]);
+  const startInPast = !!startDate && startDate < minStartDate;
 
   const effectiveScheduleDays = group
     ? group.days
@@ -177,7 +202,7 @@ export function useEnrollment({
       setScheduleDays((current) =>
         current.includes(day) ? current : toggleWeekday(current, day),
       );
-      if (dateKey < startDate) setStartDate(dateKey);
+      if (dateKey < baseDate) setStartDate(dateKey);
       return;
     }
 
@@ -217,9 +242,9 @@ export function useEnrollment({
         : "Pick which days and what time classes should happen.";
     }
 
-    if (!startDate || startInPast) return "Pick a start date that isn't in the past.";
+    if (!startDate || startInPast) return "The first class can't be in the past. Pick later days.";
 
-    if (!cyclePlan || planProblem) return planProblem ?? "Pick a valid start date.";
+    if (!cyclePlan || planProblem) return planProblem ?? "Pick a valid schedule.";
 
     return null;
   }
@@ -375,6 +400,8 @@ export function useEnrollment({
     clearCustomDates: () => setCustomDates([]),
     scheduleReady,
     startDate,
+    /** Start of the month the "exact dates" picker shows. */
+    pickerStartDate: baseDate,
     setStartDate,
     minStartDate,
     startInPast,
@@ -391,6 +418,7 @@ export function useEnrollment({
     enrolling,
     enrollError,
     enrollSuccess,
+    clearEnrollSuccess: () => setEnrollSuccess(null),
     enrollChatRoomId,
     handleEnroll,
     handleEnrollWithWallet,

@@ -57,7 +57,7 @@ export default function TeacherProfileCard({ teacher }: Props) {
       </div>
 
       {teacher.introVideoUrl ? (
-        <div className="relative w-full mt-4 rounded-2xl overflow-hidden bg-black h-56 sm:h-64">
+        <div className="relative w-full mt-4 rounded-2xl overflow-hidden bg-black aspect-video">
           <video
             src={teacher.introVideoUrl}
             controls

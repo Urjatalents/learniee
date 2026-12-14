@@ -30,19 +30,12 @@ const PLANS = [
   { value: "DATES", title: "Exact dates", hint: "Any dates in the month" },
 ] as const;
 
-const formatDay = (key: string) =>
-  new Date(`${key}T00:00:00Z`).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-
 const NEXT_BTN =
   "mt-3 w-full rounded-full bg-violet-50 px-4 py-2 text-sm font-bold text-brand-dark hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-40";
 
 /**
- * Enrollment in four steps: plan → days and time → start date → pay.
+ * Enrollment in three steps: plan → days and time → pay. There is no
+ * start-date step: the cycle starts on the first selected class date.
  * One enrollment is one monthly cycle; the session count and total are
  * always recalculated server-side in enrollment.service.ts.
  */
@@ -54,7 +47,7 @@ export default function EnrollSection({
   availabilityLoading,
   sessionLengthMinutes,
 }: Props) {
-  const [openStep, setOpenStep] = useState<1 | 2 | 3 | 4>(1);
+  const [openStep, setOpenStep] = useState<1 | 2 | 3>(1);
   const {
     scheduleMode,
     setScheduleMode,
@@ -62,9 +55,7 @@ export default function EnrollSection({
     toggleCustomDate,
     clearCustomDates,
     scheduleReady,
-    startDate,
-    setStartDate,
-    minStartDate,
+    pickerStartDate,
     startInPast,
     scheduleDays,
     effectiveScheduleDays,
@@ -105,9 +96,9 @@ export default function EnrollSection({
   // In "exact dates" mode a too-short selection is fixed in step 2, not step 3.
   const datesProblem = scheduleMode === "DATES" ? planProblem : null;
   const daysDone = scheduleReady && !!scheduleTime && !datesProblem;
-  const dateDone = !!startDate && !startInPast && !!cyclePlan && !planProblem;
+  const dateDone = !startInPast && !!cyclePlan && !planProblem;
   // Never leave "Pay" open once an earlier answer stops being valid.
-  const step = openStep !== 4 ? openStep : !daysDone ? 2 : !dateDone ? 3 : 4;
+  const step = openStep !== 3 ? openStep : !daysDone || !dateDone ? 2 : 3;
 
   const chosenDays =
     scheduleMode === "DATES"
@@ -197,12 +188,11 @@ export default function EnrollSection({
         ) : (
           <>
             <CustomDatePicker
-              startDateKey={startDate}
+              startDateKey={pickerStartDate}
               selected={customDates}
               onToggle={toggleCustomDate}
               onClear={clearCustomDates}
             />
-            <p className="text-[11px] text-gray-400">For later dates, change the start date in step 3.</p>
             {datesProblem && <p className="mt-1 text-xs text-red-600">{datesProblem}</p>}
           </>
         )}
@@ -247,47 +237,24 @@ export default function EnrollSection({
           )}
         </div>
 
-        <button type="button" onClick={() => setOpenStep(3)} disabled={!daysDone} className={NEXT_BTN}>
+        {daysDone && startInPast && (
+          <p className="mt-2 text-xs text-red-600">The first class can&apos;t be in the past. Pick later days.</p>
+        )}
+        {daysDone && !startInPast && planProblem && <p className="mt-2 text-xs text-red-600">{planProblem}</p>}
+
+        <button type="button" onClick={() => setOpenStep(3)} disabled={!daysDone || !dateDone} className={NEXT_BTN}>
           Continue
         </button>
       </EnrollStep>
 
       <EnrollStep
         number={3}
-        title="Start date"
-        summary={startDate ? formatDay(startDate) : undefined}
-        open={step === 3}
-        done={dateDone && daysDone}
-        onOpen={() => setOpenStep(3)}
-      >
-        <input
-          type="date"
-          aria-label="Start date"
-          min={minStartDate}
-          value={startDate}
-          onChange={(e) => setStartDate(e.target.value)}
-          className="w-full text-sm border border-violet-100 rounded-xl px-3 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-brand/30"
-        />
-        {startInPast && <p className="mt-1 text-xs text-red-600">The start date can&apos;t be in the past.</p>}
-        {!startInPast && planProblem && <p className="mt-1 text-xs text-red-600">{planProblem}</p>}
-        <button
-          type="button"
-          onClick={() => setOpenStep(daysDone ? 4 : 2)}
-          disabled={!startDate || startInPast || (daysDone && !dateDone)}
-          className={NEXT_BTN}
-        >
-          Continue
-        </button>
-      </EnrollStep>
-
-      <EnrollStep
-        number={4}
         title="Pay"
         summary={pricePreview ? `₹${pricePreview.totalAmount.toLocaleString("en-IN")}` : undefined}
-        open={step === 4}
+        open={step === 3}
         done={false}
         disabled={!daysDone || !dateDone}
-        onOpen={() => setOpenStep(4)}
+        onOpen={() => setOpenStep(3)}
       >
         {cyclePlan && pricePreview && ratePerSession && (
           <div className="mb-3 rounded-xl bg-violet-50 px-3 py-2.5 text-xs text-gray-600">
