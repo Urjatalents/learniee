@@ -53,11 +53,17 @@ export default function TeacherProfileCard({ teacher }: Props) {
               {location}
             </p>
           )}
+
+          {teacher.aboutMe && (
+            <p className="text-sm text-gray-700 mt-2 leading-relaxed whitespace-pre-line">
+              {teacher.aboutMe}
+            </p>
+          )}
         </div>
       </div>
 
       {teacher.introVideoUrl ? (
-        <div className="relative w-full mt-4 rounded-2xl overflow-hidden bg-black aspect-video">
+        <div className="relative w-full max-w-md mt-4 rounded-2xl overflow-hidden bg-black aspect-video">
           <video
             src={teacher.introVideoUrl}
             controls
@@ -67,17 +73,12 @@ export default function TeacherProfileCard({ teacher }: Props) {
           />
         </div>
       ) : (
-        <div className="flex items-center gap-2 mt-4 text-xs text-gray-400 bg-gray-50 border border-dashed border-gray-200 rounded-2xl px-3 py-3">
+        <div className="flex max-w-md items-center gap-2 mt-4 text-xs text-gray-400 bg-gray-50 border border-dashed border-gray-200 rounded-2xl px-3 py-3">
           <Video size={14} className="flex-shrink-0" />
           This teacher hasn&apos;t uploaded a video introduction yet.
         </div>
       )}
 
-      {teacher.aboutMe && (
-        <p className="text-sm text-gray-600 mt-4 leading-relaxed whitespace-pre-line">
-          {teacher.aboutMe}
-        </p>
-      )}
     </div>
   );
 }
