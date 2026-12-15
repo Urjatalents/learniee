@@ -39,7 +39,7 @@ const NEXT_BTN =
   "mt-3 w-full rounded-full bg-violet-50 px-4 py-2 text-sm font-bold text-brand-dark hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-40";
 
 /**
- * Enrollment in three steps: plan → days and time → pay. There is no
+ * Enrollment in four steps: plan → dates → time → pay. There is no
  * start-date step: the cycle starts on the first selected class date.
  * One enrollment is one monthly cycle; the session count and total are
  * always recalculated server-side in enrollment.service.ts.
@@ -53,7 +53,7 @@ export default function EnrollSection({
   teacherId,
   sessionLengthMinutes,
 }: Props) {
-  const [openStep, setOpenStep] = useState<1 | 2 | 3>(1);
+  const [openStep, setOpenStep] = useState<1 | 2 | 3 | 4>(1);
   const {
     scheduleMode,
     setScheduleMode,
@@ -119,12 +119,13 @@ export default function EnrollSection({
     { label: "Evening", times: validTimes.filter((t) => t >= "17:00") },
   ].filter((g) => g.times.length > 0);
 
-  // In "exact dates" mode a too-short selection is fixed in step 2, not step 3.
+  // In "exact dates" mode a too-short selection is fixed in the Dates step.
   const datesProblem = scheduleMode === "DATES" ? planProblem : null;
-  const daysDone = scheduleReady && !!scheduleTime && !datesProblem;
-  const dateDone = !startInPast && !!cyclePlan && !planProblem;
-  // Never leave "Pay" open once an earlier answer stops being valid.
-  const step = openStep !== 3 ? openStep : !daysDone || !dateDone ? 2 : 3;
+  const datesDone = scheduleReady && !datesProblem && !startInPast && !!cyclePlan && !planProblem;
+  const timeDone = datesDone && !!scheduleTime;
+  // Never leave a later step open once an earlier answer stops being valid.
+  const step: 1 | 2 | 3 | 4 =
+    openStep >= 3 && !datesDone ? 2 : openStep === 4 && !timeDone ? 3 : openStep;
 
   const chosenDays =
     scheduleMode === "DATES"
@@ -179,12 +180,21 @@ export default function EnrollSection({
 
       <EnrollStep
         number={2}
-        title="Days and time"
-        summary={daysDone ? `${chosenDays} · ${formatTime12(scheduleTime)} IST` : undefined}
+        title="Dates"
+        summary={datesDone ? chosenDays : undefined}
         open={step === 2}
-        done={daysDone}
+        done={datesDone}
         onOpen={() => setOpenStep(2)}
       >
+        <div className="mb-3 rounded-xl border border-amber-100 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
+          <p className="font-bold">Check the teacher&apos;s calendar first</p>
+          <p>
+            Look at the availability calendar on this page before you choose. The teacher may be
+            busy or on leave on some dates, and the dates you pick decide which class times you can
+            choose in the next step.
+          </p>
+        </div>
+
         {!scheduleMode ? (
           <p className="text-xs text-gray-500">Choose a plan in step 1 first.</p>
         ) : scheduleMode === "WEEKDAYS" ? (
@@ -225,64 +235,80 @@ export default function EnrollSection({
           </>
         )}
 
-        <div className="mt-3">
-          {!scheduleReady ? (
-            <p className="text-xs text-gray-400">Pick your days to see the free times.</p>
-          ) : availabilityLoading ? (
-            <p className="text-xs text-gray-400">Loading the teacher&apos;s timings…</p>
-          ) : validTimes.length === 0 ? (
-            <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2">
-              No time works on all these days and dates. Remove a day or try others.
-            </p>
-          ) : (
-            <div className="space-y-2.5">
-              {timeGroups.map((group) => (
-                <div key={group.label}>
-                  <p className="text-[11px] font-semibold text-gray-400 mb-1">{group.label} (IST)</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {group.times.map((t) => {
-                      const active = scheduleTime === t;
-                      return (
-                        <button
-                          key={t}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setScheduleTime(t)}
-                          className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors ${
-                            active
-                              ? "bg-brand text-white border-brand"
-                              : "bg-white text-gray-600 border-violet-100 hover:border-brand/50"
-                          }`}
-                        >
-                          {formatTime12(t)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {daysDone && startInPast && (
+        {scheduleReady && startInPast && (
           <p className="mt-2 text-xs text-red-600">The first class can&apos;t be in the past. Pick later days.</p>
         )}
-        {daysDone && !startInPast && planProblem && <p className="mt-2 text-xs text-red-600">{planProblem}</p>}
+        {scheduleReady && !startInPast && planProblem && <p className="mt-2 text-xs text-red-600">{planProblem}</p>}
 
-        <button type="button" onClick={() => setOpenStep(3)} disabled={!daysDone || !dateDone} className={NEXT_BTN}>
+        <button type="button" onClick={() => setOpenStep(3)} disabled={!datesDone} className={NEXT_BTN}>
           Continue
         </button>
       </EnrollStep>
 
       <EnrollStep
         number={3}
+        title="Time"
+        summary={timeDone ? `${formatTime12(scheduleTime)} IST` : undefined}
+        open={step === 3}
+        done={timeDone}
+        disabled={!datesDone}
+        onOpen={() => setOpenStep(3)}
+      >
+        {!datesDone ? (
+          <p className="text-xs text-gray-400">Pick your dates first to see the free times.</p>
+        ) : availabilityLoading ? (
+          <p className="text-xs text-gray-400">Loading the teacher&apos;s timings…</p>
+        ) : validTimes.length === 0 ? (
+          <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2">
+            The teacher has no common free time on all your chosen dates. Go back and remove a date or
+            try different ones.
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            <p className="text-xs text-gray-500">
+              Only times when the teacher is free on every chosen date are shown.
+            </p>
+            {timeGroups.map((group) => (
+              <div key={group.label}>
+                <p className="text-[11px] font-semibold text-gray-400 mb-1">{group.label} (IST)</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {group.times.map((t) => {
+                    const active = scheduleTime === t;
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setScheduleTime(t)}
+                        className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors ${
+                          active
+                            ? "bg-brand text-white border-brand"
+                            : "bg-white text-gray-600 border-violet-100 hover:border-brand/50"
+                        }`}
+                      >
+                        {formatTime12(t)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <button type="button" onClick={() => setOpenStep(4)} disabled={!timeDone} className={NEXT_BTN}>
+          Continue
+        </button>
+      </EnrollStep>
+
+      <EnrollStep
+        number={4}
         title="Pay"
         summary={pricePreview ? `₹${pricePreview.totalAmount.toLocaleString("en-IN")}` : undefined}
-        open={step === 3}
+        open={step === 4}
         done={false}
-        disabled={!daysDone || !dateDone}
-        onOpen={() => setOpenStep(3)}
+        disabled={!timeDone}
+        onOpen={() => setOpenStep(4)}
       >
         {cyclePlan && pricePreview && ratePerSession && (
           <div className="mb-3 rounded-xl bg-violet-50 px-3 py-2.5 text-xs text-gray-600">
@@ -297,7 +323,7 @@ export default function EnrollSection({
           enroll={enroll}
           total={pricePreview?.totalAmount ?? null}
           action="Enroll"
-          disabled={enrolling || studentsLoading || studentCount === 0 || !daysDone || !dateDone}
+          disabled={enrolling || studentsLoading || studentCount === 0 || !timeDone}
         />
       </EnrollStep>
     </div>
