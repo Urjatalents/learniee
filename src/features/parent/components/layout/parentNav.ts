@@ -148,9 +148,9 @@ export const PARENT_NAV_CONFIG: RoleNavConfig = {
     { label: "Find a course", ids: ["courses", "teachers", "requestClass", "groups"] },
     { label: "My classes", ids: ["classes", "homework", "messages", "demos", "library"] },
     { label: "Schedule", ids: ["calendar", "leaveReschedule"] },
-    { label: "Payments", ids: ["payments", "wallet", "referral"] },
+    { label: "Payments", ids: ["payments", "wallet"] },
     { label: "Account", ids: ["profile", "students", "settings"] },
-    { ids: ["community", "blogs", "help"] },
+    { ids: ["community", "blogs", "referral", "help"] },
   ],
   bottomIds: ["home", "courses", "classes", "calendar"],
 };

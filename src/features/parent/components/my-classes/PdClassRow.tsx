@@ -191,7 +191,12 @@ export default function PdClassRow({ enrollment: e, kind, kids, now }: Props) {
         )}
         <small className="flex items-center gap-1.5 text-[13px] text-pd-ink3">
           <span className="truncate">{teacherName}</span> ·
-          <KidAvatar name={kidName} color={kidColor(kids, kidId)} size="xs" />
+          <KidAvatar
+            name={kidName}
+            color={kidColor(kids, kidId)}
+            size="xs"
+            photoUrl={kids.find((k) => k.id === kidId)?.photo}
+          />
           {kidName}
         </small>
       </div>

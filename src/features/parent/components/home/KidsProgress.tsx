@@ -36,7 +36,7 @@ export default function KidsProgress({
               className="flex min-w-0 flex-col gap-2.5 rounded-[14px] border border-pd-line bg-white p-4"
             >
               <div className="flex flex-wrap items-center gap-3">
-                <KidAvatar name={k.first} color={color} />
+                <KidAvatar name={k.first} color={color} photoUrl={k.photo} />
                 <div className="min-w-0 flex-[1_1_130px]">
                   <b className="block font-heading text-[17px] font-bold">{k.first}</b>
                   <small className="whitespace-nowrap text-[13px] text-pd-ink3">

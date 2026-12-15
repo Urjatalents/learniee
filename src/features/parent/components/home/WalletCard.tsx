@@ -36,7 +36,7 @@ export default function WalletCard({ data }: { data: HomeData }) {
                   key={c.id}
                   className="flex items-center gap-2.5 border-t border-pd-line py-[9px] text-[13px] first:border-t-0"
                 >
-                  <KidAvatar name={kid?.first ?? "?"} color={kidColor(data.kids, c.kidId)} size="xs" />
+                  <KidAvatar name={kid?.first ?? "?"} color={kidColor(data.kids, c.kidId)} size="xs" photoUrl={kid?.photo} />
                   <span className="flex min-w-0 flex-1 flex-col leading-[1.3]">
                     <span>
                       <b className="font-semibold">{shortSubject(c.subject)}</b> · {kid?.first}

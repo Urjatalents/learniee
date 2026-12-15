@@ -35,6 +35,7 @@ export function toHomeKids(students: StudentProfile[]): HomeKid[] {
       name,
       first: name.split(/\s+/)[0] || name,
       grade: parseGradeNumber(s.standard),
+      photo: s.photoViewUrl,
     };
   });
 }

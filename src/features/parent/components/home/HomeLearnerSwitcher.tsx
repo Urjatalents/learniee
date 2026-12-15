@@ -52,11 +52,16 @@ export default function HomeLearnerSwitcher({ kids, active, onSelect }: Props) {
           >
             <span
               style={kcStyle(kidColor(kids, k.id))}
-              className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold text-white ${
+              className={`grid size-8 shrink-0 place-items-center overflow-hidden rounded-full text-sm font-semibold text-white ${
                 on ? "bg-white/25" : "bg-(--kc)"
               }`}
             >
-              {k.first[0]}
+              {k.photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img loading="lazy" decoding="async" src={k.photo} alt="" className="size-full rounded-full object-cover" />
+              ) : (
+                k.first[0]
+              )}
             </span>
             {k.first}{" "}
             <small className={`font-semibold ${on ? "text-white/80" : "text-pd-ink3"}`}>

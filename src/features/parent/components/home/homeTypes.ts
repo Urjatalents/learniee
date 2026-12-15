@@ -8,6 +8,8 @@ export interface HomeKid {
   first: string;
   /** Numeric grade from the student's standard; null when unknown. */
   grade: number | null;
+  /** Student photo URL; the coloured initial shows when absent. */
+  photo?: string | null;
 }
 
 export interface HomeClass {

@@ -56,6 +56,7 @@ export function toHomeData(d: ParentDashboardData): HomeData {
       name: k.name,
       first: firstWord(k.name),
       grade: k.grade,
+      photo: k.photoUrl,
     })),
     classes: d.classes.map((c) => ({
       id: c.id,

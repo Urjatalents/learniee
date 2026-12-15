@@ -24,7 +24,7 @@ import type { CalendarOccurrence } from "@/features/shared/types/calendar";
 import { WEEKDAY_LABELS } from "@/features/shared/utils/weekdays";
 
 const NAV_BTN =
-  "grid size-10 place-items-center rounded-full text-pd-ink2 transition-colors hover:bg-pd-b50";
+  "grid size-8 place-items-center rounded-full text-pd-ink2 transition-colors hover:bg-pd-b50";
 const DOTS_PER_DAY = 3;
 
 interface Props {
@@ -99,9 +99,9 @@ export default function SimpleCalendar({ toEvent, demos, include, colorOf }: Pro
     `${dateKeyOf(b.start) === todayKey ? "Today" : b.start.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}, ${b.hasTime ? clockLabel(minutesOfDay(b.start)) : "time not set"}`;
 
   return (
-    <div className="mt-5 space-y-4">
+    <div className="mx-auto mt-4 max-w-[620px] space-y-3">
       {nextUp && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-pd-brand p-4 text-white sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-pd-brand p-3 text-white sm:p-4">
           <button
             type="button"
             onClick={() => {
@@ -135,14 +135,14 @@ export default function SimpleCalendar({ toEvent, demos, include, colorOf }: Pro
 
       <section
         aria-busy={loading}
-        className={`rounded-3xl border border-pd-line bg-white p-3 shadow-sm transition-opacity sm:p-5 ${loading ? "opacity-60" : ""}`}
+        className={`rounded-2xl border border-pd-line bg-white p-2.5 shadow-sm transition-opacity sm:p-4 ${loading ? "opacity-60" : ""}`}
       >
         <div className="mb-3 flex items-center justify-between gap-2">
           <button type="button" className={NAV_BTN} aria-label="Previous month" onClick={() => move(-1)}>
-            <ChevronLeft size={20} />
+            <ChevronLeft size={18} />
           </button>
           <div className="flex items-center gap-3">
-            <h2 className="font-heading text-lg font-semibold text-pd-ink">
+            <h2 className="font-heading text-base font-semibold text-pd-ink">
               {anchor.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}
             </h2>
             {!(onCurrentMonth && selected === todayKey) && (
@@ -156,11 +156,11 @@ export default function SimpleCalendar({ toEvent, demos, include, colorOf }: Pro
             )}
           </div>
           <button type="button" className={NAV_BTN} aria-label="Next month" onClick={() => move(1)}>
-            <ChevronRight size={20} />
+            <ChevronRight size={18} />
           </button>
         </div>
 
-        <div className="grid grid-cols-7 gap-1 sm:gap-2">
+        <div className="grid grid-cols-7 gap-1">
           {WEEKDAY_LABELS.map((d) => (
             <div key={d} className="pb-1 text-center text-[11px] font-semibold uppercase tracking-wide text-pd-ink3">
               {d}
@@ -184,7 +184,7 @@ export default function SimpleCalendar({ toEvent, demos, include, colorOf }: Pro
                 aria-pressed={on}
                 onClick={() => setSelected(key)}
                 aria-label={`${d.toLocaleDateString("en-IN", { day: "numeric", month: "long" })}, ${list.length} ${list.length === 1 ? "class" : "classes"}`}
-                className={`flex aspect-square min-w-0 flex-col items-center justify-center gap-1 rounded-2xl text-sm font-semibold transition-colors ${
+                className={`flex h-10 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-[13px] font-semibold sm:h-11 transition-colors ${
                   on
                     ? "bg-pd-brand text-white"
                     : today

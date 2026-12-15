@@ -13,7 +13,7 @@ import {
 import type { AvailabilitySlot } from "@/features/shared/utils/availability";
 import { WEEKDAY_LABELS } from "@/features/shared/utils/weekdays";
 
-const CHIPS_PER_DAY = 3;
+const CHIPS_PER_DAY = 2;
 
 interface Props {
   days: Date[];
@@ -28,7 +28,7 @@ interface Props {
 /** Month overview: how loaded each day is. Tapping a day opens it. */
 export default function MonthPlan({ days, byDay, colorOf, availability, now, onPickDay }: Props) {
   return (
-    <div className="rounded-2xl border border-pd-line bg-white p-2 sm:p-4">
+    <div className="mx-auto max-w-[860px] rounded-2xl border border-pd-line bg-white p-2 sm:p-3">
       <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
         {WEEKDAY_LABELS.map((d) => (
           <div key={d} className="py-1 text-center text-[11px] font-semibold text-pd-ink3">
@@ -53,13 +53,13 @@ export default function MonthPlan({ days, byDay, colorOf, availability, now, onP
               type="button"
               onClick={() => onPickDay(d)}
               aria-label={`${d.toLocaleDateString("en-IN", { day: "numeric", month: "long" })}, ${list.length} booked`}
-              className={`flex min-h-16 min-w-0 flex-col gap-1 rounded-lg border px-1 py-1 text-left transition-colors hover:bg-pd-b50 sm:min-h-28 ${
+              className={`flex min-h-12 min-w-0 flex-col gap-0.5 rounded-lg border px-1 py-0.5 text-left transition-colors hover:bg-pd-b50 sm:min-h-[76px] ${
                 clash ? "border-pd-red" : "border-pd-line"
               } ${openDay ? "bg-pd-green-bg" : ""}`}
             >
               <span className="flex items-center justify-between gap-1">
                 <span
-                  className={`grid size-6 place-items-center rounded-full text-xs font-semibold ${
+                  className={`grid size-5 place-items-center rounded-full text-[11px] font-semibold ${
                     today ? "bg-pd-brand text-white" : "text-pd-ink2"
                   }`}
                 >

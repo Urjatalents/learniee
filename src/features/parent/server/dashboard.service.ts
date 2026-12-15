@@ -111,7 +111,7 @@ export async function getParentDashboard(
     prisma.student.findMany({
       where: { parentId },
       orderBy: { createdAt: "asc" },
-      select: { id: true, firstName: true, visibleName: true, standard: true },
+      select: { id: true, firstName: true, visibleName: true, standard: true, photoUrl: true },
     }),
     prisma.enrollment.findMany({
       where: { parentId, status: { in: SHOWN } },
@@ -236,11 +236,18 @@ export async function getParentDashboard(
   ]);
 
   // ---- Learners --------------------------------------------------------
-  const kids: DashboardKid[] = students.map((s) => ({
-    id: s.id,
-    name: kidName(s),
-    grade: parseGradeNumber(s.standard),
-  }));
+  // `Student.photoUrl` is an S3 key (uploaded already shrunk to a small WebP).
+  // The stable link is identical for 3 days, so the browser caches it.
+  const kids: DashboardKid[] = await Promise.all(
+    students.map(async (s) => ({
+      id: s.id,
+      name: kidName(s),
+      grade: parseGradeNumber(s.standard),
+      photoUrl: s.photoUrl
+        ? await createStableDownloadUrl(s.photoUrl, { private: true }).catch(() => null)
+        : null,
+    })),
+  );
 
   // ---- Classes (one per enrollment) -------------------------------------
   const latestCycleIds = enrollments

@@ -81,9 +81,10 @@ export function useEnrollment({
   });
   // Recurring weekly schedule — required before enrolling so the
   // teacher/parent calendar can actually show something real.
-  const [scheduleModeState, setScheduleMode] = useState<ScheduleMode>("WEEKDAYS");
+  // Nothing is pre-selected: the parent chooses a plan themselves (group classes always repeat weekdays).
+  const [scheduleModeState, setScheduleMode] = useState<ScheduleMode | null>(null);
   // A group class always repeats the teacher's weekdays.
-  const scheduleMode: ScheduleMode = group ? "WEEKDAYS" : scheduleModeState;
+  const scheduleMode: ScheduleMode | null = group ? "WEEKDAYS" : scheduleModeState;
   const [scheduleDays, setScheduleDays] = useState<number[]>([]);
   const [customDates, setCustomDates] = useState<string[]>([]);
   const [scheduleTimeState, setScheduleTime] = useState("");
@@ -147,7 +148,7 @@ export function useEnrollment({
     ? true
     : scheduleMode === "DATES"
       ? activeCustomDates.length > 0
-      : scheduleDays.length > 0;
+      : scheduleMode === "WEEKDAYS" && scheduleDays.length > 0;
 
   const cyclePlan = useMemo(() => {
     if (!startDate) return null;
@@ -162,7 +163,7 @@ export function useEnrollment({
         : null;
     }
 
-    return scheduleDays.length > 0
+    return scheduleMode === "WEEKDAYS" && scheduleDays.length > 0
       ? buildCyclePlan(startDate, scheduleDays, planType)
       : null;
   }, [startDate, group, scheduleMode, scheduleDays, activeCustomDates]);
@@ -235,6 +236,8 @@ export function useEnrollment({
   /** Shared by the card and wallet flows. Returns an error message, or null when OK. */
   function getEnrollProblem(): string | null {
     if (!selectedStudentId) return "Pick which child this enrollment is for.";
+
+    if (!scheduleMode) return "Choose a plan first: weekly days or exact dates.";
 
     if (!scheduleReady || !scheduleTime) {
       return scheduleMode === "DATES"

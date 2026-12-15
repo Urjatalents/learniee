@@ -121,7 +121,7 @@ export default function EnrollSection({
         title="Plan"
         summary={PLANS.find((p) => p.value === scheduleMode)?.title}
         open={step === 1}
-        done
+        done={!!scheduleMode}
         onOpen={() => setOpenStep(1)}
       >
         <div className="grid grid-cols-2 gap-2">
@@ -159,7 +159,9 @@ export default function EnrollSection({
         done={daysDone}
         onOpen={() => setOpenStep(2)}
       >
-        {scheduleMode === "WEEKDAYS" ? (
+        {!scheduleMode ? (
+          <p className="text-xs text-gray-500">Choose a plan in step 1 first.</p>
+        ) : scheduleMode === "WEEKDAYS" ? (
           <div className="grid grid-cols-7 gap-1">
             {WEEKDAY_LABELS.map((label, day) => {
               const active = scheduleDays.includes(day);

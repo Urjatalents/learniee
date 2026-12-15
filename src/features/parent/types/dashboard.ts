@@ -11,6 +11,8 @@ export interface DashboardKid {
   name: string;
   /** Numeric grade parsed from `Student.standard` ("Grade 8" -> 8); null if unknown. */
   grade: number | null;
+  /** Cached, already-small presigned photo URL; null when the child has no photo. */
+  photoUrl: string | null;
 }
 
 export type DashboardClassStatus = "enrolled" | "pending" | "completed";
