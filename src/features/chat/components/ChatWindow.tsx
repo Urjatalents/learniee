@@ -43,7 +43,7 @@ function formatTime(value: string) {
 interface ChatWindowProps {
   headerTitle: string;
   headerSubtitle?: string;
-  /** Where the header's back arrow goes. Not needed when `embedded`. */
+  /** Fallback for the back arrow when there is no earlier page. Not needed when `embedded`. */
   backPath?: string;
   messages: ChatMessage[];
   loading: boolean;
@@ -90,6 +90,15 @@ export default function ChatWindow({
   banner,
 }: ChatWindowProps) {
   const router = useRouter();
+
+  // Go back to the page the user came from (an approval, a class, a student…).
+  // Only a chat opened with no earlier page (new tab, direct link) falls back
+  // to the conversation list.
+  function goBack() {
+    if (window.history.length > 1) router.back();
+    else if (backPath) router.push(backPath);
+  }
+
   const [draft, setDraft] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -151,9 +160,9 @@ export default function ChatWindow({
           {backPath && (
             <button
               type="button"
-              onClick={() => router.push(backPath)}
+              onClick={goBack}
               className="w-8 h-8 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100"
-              aria-label="Back to conversations"
+              aria-label="Go back"
             >
               <ArrowLeft size={18} />
             </button>
