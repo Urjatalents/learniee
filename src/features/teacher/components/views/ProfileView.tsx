@@ -90,7 +90,7 @@ const SECTIONS: Section[] = [
         label: "Bio",
         wide: true,
         multiline: true,
-        hint: "A short bio shown on your teacher profile.",
+        hint: "A short bio shown on your teacher profile. At least 100 characters.",
       },
     ],
   },

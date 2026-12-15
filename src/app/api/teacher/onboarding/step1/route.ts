@@ -1,3 +1,4 @@
+import { aboutMeProblem } from "@/features/teacher/utils/aboutMe";
 import { NextResponse } from "next/server";
 import { requireVerifiedCognitoAuth } from "@/lib/verifiedCognitoAuth";
 
@@ -94,6 +95,11 @@ export async function POST(req: Request) {
      */
     const input =
       await req.json();
+
+    const aboutProblem = aboutMeProblem(input.aboutMe);
+    if (aboutProblem) {
+      return NextResponse.json({ error: aboutProblem }, { status: 400 });
+    }
 
     // An IITian must say what they studied at IIT.
     if (

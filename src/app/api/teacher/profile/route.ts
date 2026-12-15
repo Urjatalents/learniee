@@ -1,3 +1,4 @@
+import { aboutMeProblem } from "@/features/teacher/utils/aboutMe";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireVerifiedCognitoAuth } from "@/lib/verifiedCognitoAuth";
@@ -152,6 +153,19 @@ export async function PATCH(req: Request) {
         { error: "First name and last name are required." },
         { status: 400 },
       );
+    }
+
+    // A changed bio must meet the minimum (an untouched short one from before doesn't block other edits).
+    if (data.aboutMe !== undefined) {
+      const current = await prisma.teacher.findUnique({
+        where: { cognitoId: auth.payload.sub },
+        select: { aboutMe: true },
+      });
+      const problem = aboutMeProblem(data.aboutMe);
+
+      if (problem && data.aboutMe !== (current?.aboutMe ?? "").trim()) {
+        return NextResponse.json({ error: problem }, { status: 400 });
+      }
     }
 
     const teacher = await prisma.$transaction(async (tx) => {

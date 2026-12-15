@@ -1,5 +1,6 @@
 "use client";
 
+import { ABOUT_ME_MIN_CHARS } from "@/features/teacher/utils/aboutMe";
 import { User, MapPin, Phone, Camera, ShieldCheck, UserCircle } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -145,13 +146,14 @@ export default function TeacherStep1() {
           <FormField
             label="About Me"
             htmlFor="aboutMe"
-            helperText="A short introduction parents will see on your profile."
+            helperText={`A short introduction parents will see on your profile. At least ${ABOUT_ME_MIN_CHARS} characters (${formData.aboutMe.trim().length}/${ABOUT_ME_MIN_CHARS}).`}
             fullWidth
           >
             <textarea
               id="aboutMe"
               name="aboutMe"
-              rows={4}
+              rows={5}
+              minLength={ABOUT_ME_MIN_CHARS}
               placeholder="Tell parents about your teaching style and experience"
               value={formData.aboutMe}
               onChange={handleChange}

@@ -1,5 +1,6 @@
 "use client";
 
+import { aboutMeProblem } from "@/features/teacher/utils/aboutMe";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { emptyStep1FormData, type Step1FormData } from "@/features/teacher/types/step1";
@@ -91,6 +92,12 @@ export function useTeacherStep1Form() {
     // useTeacherStep1Files.ts's markIntroVideoRequired().
     if (!files.introVideo && !files.existingIntroVideo) {
       files.markIntroVideoRequired();
+      return;
+    }
+
+    const aboutProblem = aboutMeProblem(formData.aboutMe);
+    if (aboutProblem) {
+      setError(aboutProblem);
       return;
     }
 
