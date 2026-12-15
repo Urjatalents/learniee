@@ -41,11 +41,9 @@ export default function AdminEnrollmentsPage() {
       ]
         .filter(Boolean)
         .join(" "),
-      render: ({ open, onToggle, waitingTag }) => (
+      render: ({ waitingTag }) => (
         <EnrollmentApprovalCard
           enrollment={enrollment}
-          open={open}
-          onToggle={onToggle}
           waitingTag={waitingTag}
           busy={busyId === enrollment.id}
           onApprove={(id) => void updateApproval(id, "APPROVE")}

@@ -4,24 +4,15 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { MessageCircle } from "lucide-react";
 
+import AdminEnrollmentDetailsDialog from "@/features/admin/components/EnrollmentDetailsDialog";
 import type { AdminEnrollment } from "@/features/admin/hooks/useEnrollments";
-import { ADMIN_CONTROL, adminBtn, adminTag } from "@/features/admin/components/ui/adminStyles";
+import { ADMIN_CARD, ADMIN_CONTROL, adminBtn, adminTag } from "@/features/admin/components/ui/adminStyles";
 import { AdminField } from "@/features/admin/components/ui/design";
-import { formatChangeDate, hasDateTimeChanged } from "@/features/shared/utils/dateTimeChange";
-import { formatSchedule } from "@/features/shared/utils/weekdays";
-import {
-  AdminDecisionBar,
-  AdminGoldNote,
-  AdminGroup,
-  AdminProps,
-  AdminReviewCard,
-  AdminTwoCols,
-} from "@/features/admin/components/ui/queue";
+import PdDialog from "@/features/shared/components/PdDialog";
+import { hasDateTimeChanged } from "@/features/shared/utils/dateTimeChange";
 
 interface Props {
   enrollment: AdminEnrollment;
-  open: boolean;
-  onToggle: () => void;
   /** "Waiting N days" tag from the queue. */
   waitingTag?: ReactNode;
   /** True while this enrollment's decision is being saved. */
@@ -40,53 +31,92 @@ export function formatRupees(value: string | number): string {
   return Number.isFinite(amount) ? `₹${amount.toLocaleString("en-IN")}` : "-";
 }
 
-/** One enrollment waiting for the final Admin approval, as a review card (Admin design 04). */
-export default function EnrollmentApprovalCard({
-  enrollment,
-  open,
-  onToggle,
-  waitingTag,
-  busy,
-  onApprove,
-  onReject,
-}: Props) {
+/**
+ * One enrollment waiting for the final Admin approval, as a compact row.
+ * Everything else (class dates, child, notes) is behind "Details".
+ */
+export default function EnrollmentApprovalCard({ enrollment, waitingTag, busy, onApprove, onReject }: Props) {
+  const [dialog, setDialog] = useState<"details" | "reject" | null>(null);
   const [reason, setReason] = useState("");
 
   const parent = displayName(enrollment.parent);
   const teacher = displayName(enrollment.teacher);
   const child = enrollment.student.visibleName || enrollment.student.firstName;
-  const paid = formatRupees(enrollment.amountPaid);
   const changed = hasDateTimeChanged(enrollment) && !!enrollment.changeOldStartDate;
-  const start = new Date(enrollment.cycleStartDate).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
 
   return (
-    <AdminReviewCard
+    <article
       id={`enrollment-${enrollment.id}`}
-      open={open}
-      onToggle={onToggle}
-      title={enrollment.course.courseTitle ?? "Untitled course"}
-      meta={`Parent ${parent} · Teacher ${teacher} · Child ${child}`}
-      keyLabel="Total paid"
-      keyValue={paid}
-      tags={
-        <>
+      className={`${ADMIN_CARD} flex scroll-mt-24 flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3`}
+    >
+      <div className="min-w-0 flex-1 basis-[260px]">
+        <h2 className="truncate font-heading text-[15px] font-semibold leading-tight">
+          {enrollment.course.courseTitle ?? "Untitled course"}
+        </h2>
+        <p className="mt-0.5 truncate text-[12.5px] text-pd-ink3">
+          Parent {parent} · Teacher {teacher} · Child {child}
+        </p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
           {waitingTag}
           {changed && <span className={adminTag("amber")}>Date/time changed</span>}
+          {enrollment.pricingChangedAfterPayment && <span className={adminTag("red")}>Amounts differ</span>}
           <span className={adminTag("amber")}>Enrollment pending</span>
-        </>
-      }
-      footer={
-        <>
-          <AdminField
-            id={`reject-${enrollment.id}`}
-            label="Reason for rejecting"
-            optional
-            className="max-w-[360px] flex-[1_1_220px]"
+        </div>
+      </div>
+
+      <div className="shrink-0 text-right">
+        <small className="block text-[11px] font-semibold text-pd-ink3">Total paid</small>
+        <b className="font-heading text-[15px] font-semibold text-pd-brand-d">{formatRupees(enrollment.amountPaid)}</b>
+      </div>
+
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <button type="button" className={adminBtn("out", "sm")} onClick={() => setDialog("details")}>
+          Details
+        </button>
+        {enrollment.chatRoom && (
+          <Link
+            href={`/admin/chat/${enrollment.chatRoom.id}`}
+            aria-label="View conversation"
+            title="View conversation"
+            className={adminBtn("out", "sm")}
           >
+            <MessageCircle size={16} aria-hidden="true" />
+          </Link>
+        )}
+        <button type="button" disabled={busy} onClick={() => setDialog("reject")} className={adminBtn("dtx", "sm")}>
+          Reject
+        </button>
+        <button type="button" disabled={busy} onClick={() => onApprove(enrollment.id)} className={adminBtn("pri", "sm")}>
+          {busy ? "Saving…" : "Approve"}
+        </button>
+      </div>
+
+      {dialog === "details" && <AdminEnrollmentDetailsDialog enrollment={enrollment} onClose={() => setDialog(null)} />}
+
+      {dialog === "reject" && (
+        <PdDialog
+          title="Reject this enrollment?"
+          onClose={() => setDialog(null)}
+          footer={
+            <>
+              <button type="button" className={adminBtn("out")} onClick={() => setDialog(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                className={adminBtn("dng")}
+                onClick={() => {
+                  onReject(enrollment.id, reason.trim() || undefined);
+                  setDialog(null);
+                }}
+              >
+                Reject
+              </button>
+            </>
+          }
+        >
+          <AdminField id={`reject-${enrollment.id}`} label="Reason for rejecting" optional>
             <input
               id={`reject-${enrollment.id}`}
               type="text"
@@ -97,101 +127,8 @@ export default function EnrollmentApprovalCard({
               className={ADMIN_CONTROL}
             />
           </AdminField>
-
-          <AdminDecisionBar>
-            {enrollment.chatRoom && (
-              <Link href={`/admin/chat/${enrollment.chatRoom.id}`} className={adminBtn("out")}>
-                <MessageCircle size={16} aria-hidden="true" />
-                {changed ? "View chat" : "View conversation"}
-              </Link>
-            )}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => onReject(enrollment.id, reason.trim() || undefined)}
-              className={adminBtn("dtx")}
-            >
-              Reject
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => onApprove(enrollment.id)}
-              className={adminBtn("pri")}
-            >
-              {busy ? "Saving…" : "Approve"}
-            </button>
-          </AdminDecisionBar>
-        </>
-      }
-    >
-      <AdminTwoCols>
-        <AdminGroup title="People">
-          <AdminProps
-            items={[
-              { label: "Parent", value: parent },
-              { label: "Teacher", value: teacher },
-              { label: "Child", value: child },
-            ]}
-          />
-        </AdminGroup>
-        <AdminGroup title="Plan">
-          <AdminProps
-            items={[
-              { label: "Sessions a month", value: enrollment.sessionsPerMonth },
-              { label: "Months", value: enrollment.noOfMonths },
-              { label: "Start", value: start },
-              { label: "Total paid", value: paid, highlight: true },
-            ]}
-          />
-        </AdminGroup>
-      </AdminTwoCols>
-
-      {changed && enrollment.changeOldStartDate && (
-        <AdminGoldNote title="Date/time changed">
-          The teacher proposed a new date/time and the parent accepted.
-          <br />
-          <b>Old:</b> {formatChangeDate(enrollment.changeOldStartDate)} ·{" "}
-          {formatSchedule(enrollment.changeOldScheduleDays, enrollment.changeOldScheduleTime)}
-          {enrollment.changeOldSessionCount != null &&
-            ` · ${enrollment.changeOldSessionCount} session${enrollment.changeOldSessionCount === 1 ? "" : "s"}`}
-          <br />
-          <b>New:</b> {formatChangeDate(enrollment.cycleStartDate)} ·{" "}
-          {formatSchedule(enrollment.scheduleDays, enrollment.scheduleTime)} · {enrollment.sessionsPerMonth}{" "}
-          session{enrollment.sessionsPerMonth === 1 ? "" : "s"}
-          {enrollment.chatRoom && (
-            <>
-              {" "}
-              <Link href={`/admin/chat/${enrollment.chatRoom.id}`} className="font-semibold underline">
-                View chat
-              </Link>
-            </>
-          )}
-        </AdminGoldNote>
+        </PdDialog>
       )}
-
-      {enrollment.revisedByTeacher && (
-        <AdminGoldNote title="Revised by the teacher">
-          Teacher revised this enrollment before forwarding it. The parent has confirmed.
-          {enrollment.revisionNote && (
-            <>
-              {" "}
-              <b>Note:</b> {enrollment.revisionNote}
-            </>
-          )}
-        </AdminGoldNote>
-      )}
-
-      {enrollment.pricingChangedAfterPayment && (
-        <div
-          role="alert"
-          className="rounded-xl border border-[#efcdca] bg-pd-red-bg px-3.5 py-3 text-[14px] text-pd-red"
-        >
-          <b>Amounts do not match.</b> The revised total ({formatRupees(enrollment.totalAmount)})
-          differs from what was charged ({paid}). No automatic charge or refund was made. Reconcile
-          manually before approving.
-        </div>
-      )}
-    </AdminReviewCard>
+    </article>
   );
 }

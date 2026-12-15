@@ -11,9 +11,18 @@ import { prisma } from "@/lib/prisma";
  * Returns null when it doesn't exist or belongs to another Teacher.
  */
 export async function getTeacherEnrollmentDetails(enrollmentId: string, teacherId: string) {
+  // teacherId scope: a Teacher can only ever read their own requests.
+  return loadEnrollmentDetails({ id: enrollmentId, teacherId });
+}
+
+/** Same details for Admin (any enrollment). Call only after a verified Admin check. */
+export async function getAdminEnrollmentDetails(enrollmentId: string) {
+  return loadEnrollmentDetails({ id: enrollmentId });
+}
+
+async function loadEnrollmentDetails(where: { id: string; teacherId?: string }) {
   const e = await prisma.enrollment.findFirst({
-    // teacherId scope: a Teacher can only ever read their own requests.
-    where: { id: enrollmentId, teacherId },
+    where,
     select: {
       id: true,
       isLegacy: true,
@@ -85,3 +94,5 @@ export async function getTeacherEnrollmentDetails(enrollmentId: string, teacherI
     chatRoomId: e.chatRoom?.id ?? null,
   };
 }
+
+export type EnrollmentDetails = NonNullable<Awaited<ReturnType<typeof loadEnrollmentDetails>>>;
