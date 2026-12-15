@@ -146,7 +146,7 @@ export default function MyClassesView({
                 title={groupOnly ? "No group classes yet" : "No active classes"}
                 text={groupOnly ? "Join a group class to see it here." : "Find a course to get started."}
                 action={
-                  <Link href={groupOnly ? "/parent/courses?type=group" : "/parent/courses"} className={PD_BTN_PRI}>
+                  <Link href={groupOnly ? "/parent/group-classes#find-group-class" : "/parent/courses"} className={PD_BTN_PRI}>
                     {groupOnly ? "Browse group classes" : "Find a course"}
                   </Link>
                 }

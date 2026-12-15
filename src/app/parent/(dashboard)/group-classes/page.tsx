@@ -6,9 +6,13 @@ import { Search } from "lucide-react";
 
 import { PD_BTN_PRI } from "@/features/parent/components/courses/pdUi";
 import { useParentEnrollments } from "@/features/parent/hooks/useEnrollments";
+import CoursesView from "@/features/parent/components/views/CoursesView";
 import MyClassesView from "@/features/parent/components/views/MyClassesView";
 
-/** Parent → Group classes: the group classes the children are enrolled in. */
+/**
+ * Parent → My classes → Group classes: the groups the children have joined,
+ * and the groups open to join (group classes are not listed in Find a course).
+ */
 export default function ParentGroupClassesPage() {
   const { enrollments, loading, error, respondToRevision } = useParentEnrollments(
     "/api/parent/my-classes",
@@ -23,10 +27,10 @@ export default function ParentGroupClassesPage() {
               Group classes
             </h1>
             <p className="text-sm text-pd-ink3">
-              Group classes your children have joined: join links, progress and homework.
+              Group classes your children have joined, and new groups you can join.
             </p>
           </div>
-          <Link href="/parent/courses?type=group" className={PD_BTN_PRI}>
+          <Link href="#find-group-class" className={PD_BTN_PRI}>
             <Search size={16} />
             Find a group class
           </Link>
@@ -40,6 +44,12 @@ export default function ParentGroupClassesPage() {
           onConfirmRevision={(id) => respondToRevision(id, "CONFIRM")}
           onDeclineRevision={(id) => respondToRevision(id, "DECLINE")}
         />
+
+        <section id="find-group-class" className="mt-10 scroll-mt-24">
+          <h2 className="font-heading text-xl font-semibold text-pd-ink">Find a group class</h2>
+          <p className="text-sm text-pd-ink3">Groups with open registration. Pick one to see its details and join.</p>
+          <CoursesView kind="group" />
+        </section>
       </div>
     </Suspense>
   );

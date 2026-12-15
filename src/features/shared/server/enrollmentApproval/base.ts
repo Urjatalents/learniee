@@ -5,6 +5,7 @@ import {
     dateToCalendarDate,
     todayInPlatformTz
 } from "@/lib/platformTime";
+import { groupAllowsScheduleChange } from "@/features/courses/utils/groupClass";
 import { prisma } from "@/lib/prisma";
 import { type Enrollment } from "@prisma/client";
 
@@ -74,7 +75,18 @@ export const enrollmentListInclude = {
     select: { id: true, firstName: true, lastName: true, visibleName: true },
   },
   course: {
-    select: { id: true, courseTitle: true, subject: true, type: true, groupMaxStudents: true, duration: true },
+    select: {
+      id: true,
+      courseTitle: true,
+      subject: true,
+      type: true,
+      groupMaxStudents: true,
+      groupMode: true,
+      groupJoinMode: true,
+      groupStartDate: true,
+      groupEndDate: true,
+      duration: true,
+    },
   },
   chatRoom: { select: { id: true } },
   // Newest cycle only — the approval screens need its hand-picked dates
@@ -98,5 +110,22 @@ export async function loadOwnedByTeacher(enrollmentId: string, teacherId: string
   }
 
   return enrollment;
+}
+/**
+ * A group whose days, time and dates the teacher already fixed can only be
+ * approved or rejected: no "Discuss a change", no new date proposal.
+ */
+export async function assertScheduleChangeAllowed(courseId: string) {
+  const course = await prisma.course.findUnique({
+    where: { id: courseId },
+    select: { type: true, groupJoinMode: true },
+  });
+
+  if (course && !groupAllowsScheduleChange(course)) {
+    throw new EnrollmentApprovalError(
+      "This group's days, time and dates are already fixed. You can only approve or reject this enrollment.",
+      409,
+    );
+  }
 }
 export const SCHEDULE_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;

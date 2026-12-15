@@ -37,6 +37,22 @@ export function isGroupType(type: string | null | undefined): boolean {
   return (type ?? "").trim().toLowerCase() === GROUP_CLASS_TYPE.toLowerCase();
 }
 
+/**
+ * Teacher "Discuss / Propose a change" on a group enrollment is only allowed
+ * when the group is free to join anytime (the parent picks the start date).
+ * A group whose days, time and dates the teacher already fixed (monthly
+ * batches, or a fixed batch that starts with the group) can only be approved
+ * or rejected. Applies to a waitlisted parent's enrollment too.
+ */
+export function groupAllowsScheduleChange(course: {
+  type?: string | null;
+  groupJoinMode?: string | null;
+}): boolean {
+  if (!isGroupType(course.type)) return true;
+
+  return course.groupJoinMode === "ANYTIME";
+}
+
 export type GroupSizeResult = { ok: true; value: number } | { ok: false; error: string };
 
 export function parseGroupMaxStudents(raw: unknown): GroupSizeResult {

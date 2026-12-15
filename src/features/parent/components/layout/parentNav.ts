@@ -145,8 +145,8 @@ export const PARENT_NAV_CONFIG: RoleNavConfig = {
   },
   groups: [
     { ids: ["home"] },
-    { label: "Find a course", ids: ["courses", "teachers", "requestClass", "groups"] },
-    { label: "My classes", ids: ["classes", "homework", "messages", "demos", "library"] },
+    { label: "Find a course", ids: ["courses", "teachers", "requestClass"] },
+    { label: "My classes", ids: ["classes", "groups", "homework", "messages", "demos", "library"] },
     { label: "Schedule", ids: ["calendar", "leaveReschedule"] },
     { label: "Payments", ids: ["payments", "wallet"] },
     { label: "Account", ids: ["profile", "students", "settings"] },

@@ -11,6 +11,7 @@ import {
   AdminStack,
 } from "@/features/admin/components/ui/design";
 import { AdminQueue, type AdminQueueItem } from "@/features/admin/components/ui/queue";
+import { isGroupType } from "@/features/courses/utils/groupClass";
 import { useAdminEnrollments } from "@/features/admin/hooks/useEnrollments";
 
 export default function AdminEnrollmentsPage() {
@@ -37,6 +38,7 @@ export default function AdminEnrollmentsPage() {
         parent,
         child,
         enrollment.parent.email,
+        isGroupType(enrollment.course.type) ? "group class" : "",
         formatRupees(enrollment.amountPaid),
       ]
         .filter(Boolean)

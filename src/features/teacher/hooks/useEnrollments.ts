@@ -52,6 +52,8 @@ export interface TeacherEnrollment {
     courseTitle: string | null;
     subject: string | null;
     type?: string | null;
+    /** Group classes: how a parent may join ("ANYTIME" lets the teacher discuss a change). */
+    groupJoinMode?: string | null;
     duration?: string | null;
   };
   chatRoom: { id: string } | null;

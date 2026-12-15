@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CalendarDays, Clock, Hourglass, Layers } from "lucide-react";
+import { CalendarDays, Clock, Hourglass, Layers, Users } from "lucide-react";
 
 import { formatDayMonth } from "@/features/shared/utils/cyclePlan";
 import { formatSchedule, formatScheduleTime, WEEKDAY_LABELS } from "@/features/shared/utils/weekdays";
@@ -51,6 +51,48 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+function dayLabel(key: string | null | undefined) {
+  const parts = key ? dateParts(key) : null;
+
+  return parts ? `${parts.dm} ${parts.year}` : "-";
+}
+
+/** Group class facts the teacher fixed, so a reviewer sees what the parent signed up for. */
+function GroupPanel({ group }: { group: NonNullable<EnrollmentDetails["group"]> }) {
+  const joining =
+    group.joinMode === "ANYTIME"
+      ? "Anytime: the parent picks the start date"
+      : group.joinMode === "MONTHLY_FIXED"
+        ? "Monthly fixed: joins at the start of a monthly batch"
+        : "Starts with the group";
+  const batch =
+    group.mode === "TIME_BOUND"
+      ? `Fixed batch: ${dayLabel(group.startDate)} – ${dayLabel(group.endDate)}`
+      : "Ongoing (no end date)";
+  const kind = group.kind === "RECURRING" ? `Recurring${group.recurrence ? ` (${group.recurrence.toLowerCase()})` : ""}` : "One-time";
+
+  return (
+    <Panel title="Group class">
+      <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-3 min-[560px]:grid-cols-2">
+        <Fact label="Type" value={kind} />
+        <Fact label="Seat limit" value={group.maxStudents ? `${group.maxStudents} students` : null} />
+        <Fact label="Batch" value={batch} />
+        <Fact label="Joining" value={joining} />
+        <Fact
+          label="Registration"
+          value={group.regStartDate ? `${dayLabel(group.regStartDate)} – ${group.regEndDate ? dayLabel(group.regEndDate) : "open-ended"}` : null}
+        />
+        <Fact label="Ages" value={group.ageMin != null && group.ageMax != null ? `${group.ageMin}–${group.ageMax} years` : null} />
+        <Fact
+          label="Class days"
+          value={group.days.length ? `${group.days.map((d) => WEEKDAY_LABELS[d]).join(", ")} at ${formatScheduleTime(group.time) ?? group.time}` : null}
+        />
+        <Fact label="Price" value={Number.isFinite(group.pricePerSession) ? `₹${group.pricePerSession.toLocaleString("en-IN")} per session` : null} />
+      </dl>
+    </Panel>
+  );
+}
+
 /**
  * The body of an enrollment-details dialog: plan at a glance, every class date,
  * the child and the enrollment. Shared by the Teacher and Admin dialogs.
@@ -80,7 +122,7 @@ export default function EnrollmentDetailsView({
           {details.course.title ?? "Untitled course"}
         </h3>
         <p className="mt-0.5 text-[13px] text-pd-ink3">
-          {[details.course.subject, details.course.type, plan].filter(Boolean).join(" · ")}
+          {[details.course.subject, details.group ? "Group class" : details.course.type, plan].filter(Boolean).join(" · ")}
         </p>
       </div>
 
@@ -98,6 +140,8 @@ export default function EnrollmentDetailsView({
           value={start ? `${start.day}, ${start.dm} ${start.year}` : details.startDate}
         />
       </div>
+
+      {details.group && <GroupPanel group={details.group} />}
 
       <Panel title={`Class dates${details.classDates.length ? ` (${details.classDates.length})` : ""}`}>
         {details.classDates.length === 0 ? (

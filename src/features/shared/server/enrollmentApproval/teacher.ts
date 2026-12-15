@@ -5,7 +5,7 @@ import {
 } from "@/features/shared/server/notificationTriggers.service";
 import { prisma } from "@/lib/prisma";
 import { EnrollmentStatus } from "@prisma/client";
-import { EnrollmentApprovalError, SCHEDULE_TIME_PATTERN, START_PASSED_MESSAGE, cycleStartHasPassed, loadOwnedByTeacher } from './base';
+import { EnrollmentApprovalError, SCHEDULE_TIME_PATTERN, START_PASSED_MESSAGE, assertScheduleChangeAllowed, cycleStartHasPassed, loadOwnedByTeacher } from './base';
 import { reviseCycleEnrollment } from './cycleRevise';
 import { assertEnrollmentSlotClear, assertProposalFitsAvailability } from './availabilityCheck';
 import { lockTeacherSlots } from "@/features/shared/server/bookingHold.service";
@@ -83,6 +83,8 @@ export async function teacherReviseEnrollment(
   input: TeacherReviseInput,
 ) {
   const enrollment = await loadOwnedByTeacher(enrollmentId, teacherId);
+
+  await assertScheduleChangeAllowed(enrollment.courseId);
 
   // 48 h to submit after "Discuss a change": past it, cancel + refund instead.
   await assertTeacherWindowOpen(enrollment);

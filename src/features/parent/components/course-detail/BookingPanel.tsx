@@ -233,6 +233,7 @@ export default function BookingPanel({
               enrollmentId={openEnrollment.id}
               childName={openEnrollmentChild?.firstName ?? "This child"}
               status={openEnrollment.status}
+              isGroup={!!group}
             />
           ) : group ? (
             <GroupEnrollSection

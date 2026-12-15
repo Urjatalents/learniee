@@ -164,50 +164,91 @@ export default function GroupEnrollSection({
 
   return (
     <div>
-      <div className="rounded-xl bg-violet-50 px-3 py-2.5 mb-3 text-xs text-gray-600 space-y-1">
-        <p className="font-bold text-gray-800 flex items-center gap-1.5">
-          <Users size={13} /> Group class
+      <div className="mb-3 rounded-xl bg-violet-50 px-3.5 py-3 text-xs text-gray-600">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <p className="flex items-center gap-1.5 text-sm font-bold text-gray-800">
+            <Users size={14} /> Group class
+          </p>
           {seatsLeft !== null && (
-            <span className="font-semibold text-gray-600">
-              · {seatState === "FULL" ? "Full" : seatState === "WAITLIST" ? "Full · waitlist open" : `${seatsLeft} seat${seatsLeft === 1 ? "" : "s"} left`}
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                seatState === "OPEN_SEATS" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+              }`}
+            >
+              {seatState === "FULL"
+                ? "Full"
+                : seatState === "WAITLIST"
+                  ? "Full · waitlist open"
+                  : `${seatsLeft} seat${seatsLeft === 1 ? "" : "s"} left`}
             </span>
           )}
-        </p>
-        {group.ageMin != null && group.ageMax != null && <p>For ages {group.ageMin}–{group.ageMax}</p>}
-        {group.regStartDate && (
-          <p>
-            Registration: {formatDay(group.regStartDate)}
-            {group.regEndDate ? ` – ${formatDay(group.regEndDate)}` : " onwards"}
-          </p>
-        )}
-        {closesEarly && (
-          <p>
-            Registration closes automatically on {formatDay(group.lastRegistrationDate)}, before the last{" "}
-            {GROUP_MIN_CLASSES_LEFT} classes.
-          </p>
-        )}
-        <p>
-          {group.days.map((d) => WEEKDAY_LABELS[d]).join(", ")} at {formatTime12(group.time)} (IST)
-        </p>
-        <p>
-          {timeBound
-            ? `Fixed batch: ${formatDay(group.startDate)} – ${formatDay(group.endDate)}`
-            : "Open group"}
-        </p>
-        {firstClassKey && <p>Classes begin after registration closes (from {formatDay(firstClassKey)}).</p>}
-        {monthlyFixed && <p>Monthly fixed — you join at the start of a monthly batch.</p>}
-        {anytime && !midwayJoin && <p>Anytime — join on any date you choose.</p>}
-        {midwayJoin && (
-          <p>
-            Mid-way joining allowed — you pay only for the classes still left. Nobody can join when fewer than{" "}
-            {GROUP_MIN_CLASSES_LEFT} are left.
-          </p>
-        )}
-        {!group.joinMode && !timeBound && <p>Join any time.</p>}
-        <p>
-          <span className="font-bold text-gray-800">₹{group.pricePerSession.toLocaleString("en-IN")}</span> per
-          session, charged for the sessions in your cycle
-        </p>
+        </div>
+
+        <dl className="m-0 grid grid-cols-[88px_1fr] gap-x-3 gap-y-2 [&_dd]:m-0 [&_dt]:m-0">
+          {group.ageMin != null && group.ageMax != null && (
+            <>
+              <dt className="font-semibold text-gray-500">Ages</dt>
+              <dd className="font-semibold text-gray-800">
+                {group.ageMin}–{group.ageMax} years
+              </dd>
+            </>
+          )}
+
+          {group.regStartDate && (
+            <>
+              <dt className="font-semibold text-gray-500">Registration</dt>
+              <dd className="font-semibold text-gray-800">
+                {formatDay(group.regStartDate)}
+                {group.regEndDate ? ` – ${formatDay(group.regEndDate)}` : " onwards"}
+                {closesEarly && (
+                  <span className="mt-0.5 block font-normal text-gray-600">
+                    Closes automatically on {formatDay(group.lastRegistrationDate)}, before the last{" "}
+                    {GROUP_MIN_CLASSES_LEFT} classes.
+                  </span>
+                )}
+              </dd>
+            </>
+          )}
+
+          <dt className="font-semibold text-gray-500">Class days</dt>
+          <dd className="font-semibold text-gray-800">
+            {group.days.map((d) => WEEKDAY_LABELS[d]).join(", ")} at {formatTime12(group.time)} (IST)
+          </dd>
+
+          <dt className="font-semibold text-gray-500">Batch</dt>
+          <dd className="font-semibold text-gray-800">
+            {timeBound ? `${formatDay(group.startDate)} – ${formatDay(group.endDate)}` : "Ongoing (no end date)"}
+            <span className="mt-0.5 block font-normal text-gray-600">
+              {timeBound ? "Fixed batch" : "Open group"}
+            </span>
+          </dd>
+
+          {firstClassKey && (
+            <>
+              <dt className="font-semibold text-gray-500">First class</dt>
+              <dd className="font-semibold text-gray-800">
+                From {formatDay(firstClassKey)}
+                <span className="mt-0.5 block font-normal text-gray-600">Classes begin after registration closes.</span>
+              </dd>
+            </>
+          )}
+
+          <dt className="font-semibold text-gray-500">Joining</dt>
+          <dd className="text-gray-800">
+            {monthlyFixed && "You join at the start of a monthly batch."}
+            {anytime && !midwayJoin && "You can join on any date you choose."}
+            {midwayJoin &&
+              `You can join mid-way and pay only for the classes still left. Nobody can join when fewer than ${GROUP_MIN_CLASSES_LEFT} are left.`}
+            {!group.joinMode && !timeBound && "You can join any time."}
+            {!group.joinMode && timeBound && "Your child starts with the group."}
+          </dd>
+
+          <dt className="font-semibold text-gray-500">Price</dt>
+          <dd className="text-gray-800">
+            <span className="font-bold">₹{group.pricePerSession.toLocaleString("en-IN")}</span> per session
+            <span className="mt-0.5 block text-gray-600">You pay for the sessions in your cycle.</span>
+          </dd>
+        </dl>
       </div>
 
       {myOffer?.offerExpiresAt && (
@@ -328,7 +369,13 @@ export default function GroupEnrollSection({
           Leave waitlist
         </button>
       ) : (
-        <PayActions enroll={enroll} total={total} action="Join group" disabled={cannotPay} />
+        <PayActions
+          enroll={enroll}
+          total={total}
+          action="Join group"
+          disabled={cannotPay}
+          successPath="/parent/group-classes"
+        />
       )}
     </div>
   );

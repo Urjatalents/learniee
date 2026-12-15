@@ -8,6 +8,8 @@ interface Props {
   childName: string;
   /** ACTIVE → can renew; anything else is still waiting for approval. */
   status: string;
+  /** Group class: send the parent to the Group classes page instead. */
+  isGroup?: boolean;
 }
 
 /**
@@ -15,8 +17,9 @@ interface Props {
  * open enrollment in this course: a second one is refused by the server, so
  * the parent is sent to Renew instead.
  */
-export default function AlreadyEnrolledCard({ enrollmentId, childName, status }: Props) {
+export default function AlreadyEnrolledCard({ enrollmentId, childName, status, isGroup = false }: Props) {
   const active = status === "ACTIVE";
+  const href = isGroup ? "/parent/group-classes" : `/parent/my-classes/${enrollmentId}`;
 
   return (
     <div className="rounded-2xl bg-violet-50 px-4 py-4 text-center">
@@ -29,11 +32,11 @@ export default function AlreadyEnrolledCard({ enrollmentId, childName, status }:
           : "This enrollment is waiting for approval. You can follow it in My classes."}
       </p>
       <Link
-        href={`/parent/my-classes/${enrollmentId}`}
+        href={href}
         className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-dark px-4 py-2.5 text-sm font-bold text-white transition-colors"
       >
-        {active && <RefreshCw size={14} />}
-        {active ? "Renew" : "View enrollment"}
+        {active && !isGroup && <RefreshCw size={14} />}
+        {isGroup ? "Go to group classes" : active ? "Renew" : "View enrollment"}
       </Link>
     </div>
   );

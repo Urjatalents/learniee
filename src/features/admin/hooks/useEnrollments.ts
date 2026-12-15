@@ -30,7 +30,8 @@ export interface AdminEnrollment {
   student: { id: string; firstName: string; visibleName: string | null };
   parent: { id: string; firstName: string; lastName: string; email: string; phone: string };
   teacher: { id: string; firstName: string; lastName: string; visibleName: string | null };
-  course: { id: string; courseTitle: string | null };
+  /** `type` is "Group" for a group class (Dec 2026); the rest are one-on-one. */
+  course: { id: string; courseTitle: string | null; type?: string | null; groupMaxStudents?: number | null };
   chatRoom: { id: string } | null;
 }
 

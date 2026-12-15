@@ -10,6 +10,7 @@ import {
     formatCycleRange,
     isStartDateInPast,
 } from "@/features/shared/utils/cyclePlan";
+import { groupAllowsScheduleChange } from "@/features/courses/utils/groupClass";
 import { getEnrollmentStatusLabel, getEnrollmentStatusStyle } from "@/features/shared/utils/enrollmentStatus";
 import { formatSchedule } from "@/features/shared/utils/weekdays";
 import SessionsList from "@/features/teacher/components/enrollments/SessionsList";
@@ -88,7 +89,8 @@ export default function EnrollmentApprovalCard({
     : false;
   const needsNewStart =
     startPassed && enrollment.status === "PENDING_ADMIN_APPROVAL";
-  const canRevise = actionable || needsNewStart;
+  // A group with fixed days, time and dates can only be approved or rejected.
+  const canRevise = groupAllowsScheduleChange(enrollment.course) && (actionable || needsNewStart);
   const minStartDate = toDateKey(todayInPlatformTz());
 
   return (
@@ -240,7 +242,7 @@ export default function EnrollmentApprovalCard({
         />
       )}
 
-      {canRevise && !revising && (
+      {(canRevise || actionable) && !revising && (
         <div className="flex gap-2 mt-4">
           {actionable && (
             <button
@@ -253,13 +255,15 @@ export default function EnrollmentApprovalCard({
               Approve
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setRevising(true)}
-            className="text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 px-3 py-2 rounded-full"
-          >
-            Propose a change
-          </button>
+          {canRevise && (
+            <button
+              type="button"
+              onClick={() => setRevising(true)}
+              className="text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 px-3 py-2 rounded-full"
+            >
+              Propose a change
+            </button>
+          )}
           {actionable && (
             <button
               type="button"

@@ -9,6 +9,7 @@ import type { AdminEnrollment } from "@/features/admin/hooks/useEnrollments";
 import { ADMIN_CARD, ADMIN_CONTROL, adminBtn, adminTag } from "@/features/admin/components/ui/adminStyles";
 import { AdminField } from "@/features/admin/components/ui/design";
 import PdDialog from "@/features/shared/components/PdDialog";
+import { isGroupType } from "@/features/courses/utils/groupClass";
 import { hasDateTimeChanged } from "@/features/shared/utils/dateTimeChange";
 
 interface Props {
@@ -43,6 +44,7 @@ export default function EnrollmentApprovalCard({ enrollment, waitingTag, busy, o
   const teacher = displayName(enrollment.teacher);
   const child = enrollment.student.visibleName || enrollment.student.firstName;
   const changed = hasDateTimeChanged(enrollment) && !!enrollment.changeOldStartDate;
+  const isGroup = isGroupType(enrollment.course.type);
 
   return (
     <article
@@ -58,6 +60,7 @@ export default function EnrollmentApprovalCard({ enrollment, waitingTag, busy, o
         </p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {waitingTag}
+          {isGroup && <span className={adminTag("violet")}>Group class</span>}
           {changed && <span className={adminTag("amber")}>Date/time changed</span>}
           {enrollment.pricingChangedAfterPayment && <span className={adminTag("red")}>Amounts differ</span>}
           <span className={adminTag("amber")}>Enrollment pending</span>

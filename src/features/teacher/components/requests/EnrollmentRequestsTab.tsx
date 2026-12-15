@@ -12,7 +12,7 @@ import {
   rupees,
 } from "@/features/parent/components/courses/pdUi";
 import { Tag } from "@/features/parent/components/home/HomeBits";
-import { isGroupType } from "@/features/courses/utils/groupClass";
+import { groupAllowsScheduleChange, isGroupType } from "@/features/courses/utils/groupClass";
 import { buildCyclePlan, formatCycleRange, isStartDateInPast } from "@/features/shared/utils/cyclePlan";
 import ScheduleChangeSummary from "@/features/shared/components/ScheduleChangeSummary";
 import {
@@ -86,7 +86,9 @@ function EnrollmentCard({
 
   const review = e.status === "PENDING_TEACHER_APPROVAL";
   // A start date that has passed blocks the Admin step too, so the teacher may revise it.
-  const canPropose = review || (startPassed && e.status === "PENDING_ADMIN_APPROVAL");
+  // A group with days, time and dates already fixed can only be approved or rejected.
+  const fixedGroup = !groupAllowsScheduleChange(e.course);
+  const canPropose = !fixedGroup && (review || (startPassed && e.status === "PENDING_ADMIN_APPROVAL"));
   const discussing = isDiscussionOpen(e);
   const teacherDeadline = teacherChangeDeadline(e);
   const parentDeadline = parentChangeDeadline(e);
@@ -121,8 +123,9 @@ function EnrollmentCard({
 
       {startPassed && (review || e.status === "PENDING_ADMIN_APPROVAL") && (
         <p className="rounded-lg bg-pd-amber-bg px-3 py-2 text-xs font-semibold text-pd-amber">
-          The start date has already passed, so this can’t be approved as is. Use “Discuss a change” to agree a
-          new start date with the parent.
+          {fixedGroup
+            ? "The start date has already passed, so this can’t be approved. This group’s dates are fixed, so you can only reject it (the parent is refunded)."
+            : "The start date has already passed, so this can’t be approved as is. Use “Discuss a change” to agree a new start date with the parent."}
         </p>
       )}
 

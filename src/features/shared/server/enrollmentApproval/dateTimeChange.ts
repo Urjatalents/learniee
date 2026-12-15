@@ -7,7 +7,12 @@ import {
 import { ENROLLMENT_CHANGE_POLICY } from "@/lib/platformConfig";
 import { prisma } from "@/lib/prisma";
 import { EnrollmentStatus, type Enrollment } from "@prisma/client";
-import { EnrollmentApprovalError, cycleStartHasPassed, loadOwnedByTeacher } from "./base";
+import {
+  EnrollmentApprovalError,
+  assertScheduleChangeAllowed,
+  cycleStartHasPassed,
+  loadOwnedByTeacher,
+} from "./base";
 import { refundEnrollmentToWallet } from "./instantRefund";
 
 /**
@@ -108,6 +113,9 @@ export async function assertParentWindowOpen(enrollment: Enrollment) {
  */
 export async function teacherStartChangeDiscussion(enrollmentId: string, teacherId: string) {
   const enrollment = await loadOwnedByTeacher(enrollmentId, teacherId);
+
+  await assertScheduleChangeAllowed(enrollment.courseId);
+
   const startPassed = !enrollment.isLegacy && cycleStartHasPassed(enrollment);
   const canDiscuss =
     enrollment.status === EnrollmentStatus.PENDING_TEACHER_APPROVAL ||

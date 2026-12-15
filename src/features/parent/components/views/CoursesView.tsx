@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { Search, SearchX } from "lucide-react";
 
 import { useApprovedCourses } from "@/features/parent/hooks/useApprovedCourses";
@@ -144,30 +143,25 @@ function CourseCard({ course }: { course: ParentCourse }) {
   );
 }
 
-type KindFilter = "all" | "single" | "group";
-
-const KIND_OPTIONS: { key: KindFilter; label: string }[] = [
-  { key: "all", label: "All classes" },
-  { key: "single", label: "One-on-one" },
-  { key: "group", label: "Group classes" },
-];
+interface CoursesViewProps {
+  /**
+   * Which classes to list. "single" (default, Find a course) shows one-on-one
+   * courses only; "group" (My classes > Group classes) shows group classes only.
+   */
+  kind?: "single" | "group";
+}
 
 /**
- * "Courses" tab — approved courses (one-on-one and group together), searchable
- * (also by `?q=` from the top bar) and filterable by class type and subject.
- * `?type=group` opens with the group filter on.
+ * Approved courses, searchable (also by `?q=` from the top bar) and
+ * filterable by subject. Group classes live under My classes, so they are
+ * kept out of Find a course.
  */
-export default function CoursesView() {
+export default function CoursesView({ kind = "single" }: CoursesViewProps) {
   const { courses: allCourses, loading, error } = useApprovedCourses();
-  const searchParams = useSearchParams();
-  const [kind, setKind] = useState<KindFilter>(searchParams.get("type") === "group" ? "group" : "all");
   const groupOnly = kind === "group";
   const courses = useMemo(
-    () =>
-      kind === "all"
-        ? allCourses
-        : allCourses.filter((c) => isGroupType(c.type) === (kind === "group")),
-    [allCourses, kind],
+    () => allCourses.filter((c) => isGroupType(c.type) === groupOnly),
+    [allCourses, groupOnly],
   );
 
   const [subject, setSubject] = useState("All");
@@ -175,7 +169,6 @@ export default function CoursesView() {
   // Shared with the top-bar box through `?q=`. A search typed up there clears
   // the pills so they can't hide its matches.
   const [query, setQuery] = useUrlSearch(true, () => {
-    setKind("all");
     setSubject("All");
   });
 
@@ -211,24 +204,10 @@ export default function CoursesView() {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search courses or teachers"
+          placeholder={groupOnly ? "Search group classes or teachers" : "Search courses or teachers"}
           aria-label="Search courses"
           className={PD_SEARCH_INPUT}
         />
-      </div>
-
-      <div role="group" aria-label="Class type" className="mb-3 flex flex-wrap gap-2">
-        {KIND_OPTIONS.map((o) => (
-          <button
-            key={o.key}
-            type="button"
-            aria-pressed={kind === o.key}
-            onClick={() => setKind(o.key)}
-            className={pillFilter(kind === o.key)}
-          >
-            {o.label}
-          </button>
-        ))}
       </div>
 
       {subjects.length > 1 && (
@@ -270,7 +249,7 @@ export default function CoursesView() {
               ? groupOnly
                 ? "Group classes appear here once teachers publish them and our team approves them."
                 : "Courses appear here once teachers publish them and our team approves them. You can also request a custom class."
-              : "Try another class type, subject or search term, or request a custom class."
+              : "Try another subject or search term, or request a custom class."
           }
           action={
             <Link href="/parent/courses?tab=request" className={PD_BTN_SEC}>

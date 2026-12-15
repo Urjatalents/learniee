@@ -51,7 +51,26 @@ async function loadEnrollmentDetails(where: { id: string; teacherId?: string }) 
       },
       parent: { select: { firstName: true, lastName: true, visibleName: true } },
       course: {
-        select: { courseTitle: true, subject: true, type: true, duration: true, groupEndDate: true },
+        select: {
+          courseTitle: true,
+          subject: true,
+          type: true,
+          duration: true,
+          price: true,
+          groupMaxStudents: true,
+          groupMode: true,
+          groupJoinMode: true,
+          groupKind: true,
+          groupRecurrence: true,
+          groupDays: true,
+          groupTime: true,
+          groupStartDate: true,
+          groupEndDate: true,
+          groupRegStartDate: true,
+          groupRegEndDate: true,
+          groupAgeMin: true,
+          groupAgeMax: true,
+        },
       },
       chatRoom: { select: { id: true } },
       cycles: { orderBy: { cycleNumber: "desc" }, take: 1, select: { customDates: true } },
@@ -74,6 +93,8 @@ async function loadEnrollmentDetails(where: { id: string; teacherId?: string }) 
       );
 
   const photos = await getStudentPhotoUrls([e.student.id]);
+  const dayKey = (d: Date | null) => (d ? toDateKey(dateToCalendarDate(d)) : null);
+  const isGroup = isGroupType(e.course.type);
 
   return {
     id: e.id,
@@ -91,6 +112,25 @@ async function loadEnrollmentDetails(where: { id: string; teacherId?: string }) 
     student: { ...e.student, photoUrl: photos.get(e.student.id) ?? null },
     parent: e.parent,
     course: { title: e.course.courseTitle, subject: e.course.subject, type: e.course.type },
+    // Group classes only: what the teacher fixed (shown to Admin and Teacher).
+    group: isGroup
+      ? {
+          maxStudents: e.course.groupMaxStudents,
+          mode: e.course.groupMode,
+          joinMode: e.course.groupJoinMode,
+          kind: e.course.groupKind,
+          recurrence: e.course.groupRecurrence,
+          days: e.course.groupDays,
+          time: e.course.groupTime,
+          startDate: dayKey(e.course.groupStartDate),
+          endDate: dayKey(e.course.groupEndDate),
+          regStartDate: dayKey(e.course.groupRegStartDate),
+          regEndDate: dayKey(e.course.groupRegEndDate),
+          ageMin: e.course.groupAgeMin,
+          ageMax: e.course.groupAgeMax,
+          pricePerSession: Number(e.course.price),
+        }
+      : null,
     chatRoomId: e.chatRoom?.id ?? null,
   };
 }
