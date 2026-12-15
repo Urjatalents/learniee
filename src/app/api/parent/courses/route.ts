@@ -5,7 +5,7 @@ import { createStableDownloadUrl } from "@/lib/s3";
 
 import { getApprovedCourses } from "@/features/parent/server/course.service";
 import { SEAT_HOLDING_STATUSES } from "@/features/parent/server/enrollment/group";
-import { ageFitsGroup, isGroupType, studentAgeYears } from "@/features/courses/utils/groupClass";
+import { isGroupType } from "@/features/courses/utils/groupClass";
 import { prisma } from "@/lib/prisma";
 import { getGroupWaitlistCounts } from "@/features/shared/server/groupWaitlist.service";
 import { getTeacherRatingsByIds } from "@/features/shared/server/review.service";
@@ -28,16 +28,13 @@ export async function GET(req: Request) {
 
     const approved = await getApprovedCourses();
 
-    // Group classes: only those whose age range fits at least one of this
-    // parent's children (when the children's ages are known), plus how many
-    // seats are taken so the card can say "Full".
+    // Group classes: every approved group is listed whatever the children's
+    // ages; the age range is enforced when the parent enrolls or joins the
+    // waitlist. Also how many seats are taken so the card can say "Full".
     const parent = await prisma.parentProfile.findUnique({
       where: { cognitoSub: auth.payload.sub },
-      select: { id: true, students: { select: { age: true, dateOfBirth: true } } },
+      select: { id: true },
     });
-    const childAges = (parent?.students ?? [])
-      .map((s) => studentAgeYears(s))
-      .filter((a): a is number => a !== null);
 
     const groupIds = approved.filter((c) => isGroupType(c.type)).map((c) => c.id);
     const seatRows = groupIds.length
@@ -69,12 +66,6 @@ export async function GET(req: Request) {
     );
 
     const courses = approved
-      .filter(
-        (c) =>
-          !isGroupType(c.type) ||
-          childAges.length === 0 ||
-          childAges.some((age) => ageFitsGroup(age, c.groupAgeMin, c.groupAgeMax)),
-      )
       .map((c) =>
         isGroupType(c.type)
           ? {
