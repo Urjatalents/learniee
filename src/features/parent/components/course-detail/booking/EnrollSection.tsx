@@ -187,11 +187,9 @@ export default function EnrollSection({
         onOpen={() => setOpenStep(2)}
       >
         <div className="mb-3 rounded-xl border border-amber-100 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
-          <p className="font-bold">Check the teacher&apos;s calendar first</p>
           <p>
-            Look at the availability calendar on this page before you choose. The teacher may be
-            busy or on leave on some dates, and the dates you pick decide which class times you can
-            choose in the next step.
+            <span className="font-bold">Check the teacher&apos;s calendar first.</span> Your dates decide
+            which times are free.
           </p>
         </div>
 
