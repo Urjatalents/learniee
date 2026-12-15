@@ -73,6 +73,7 @@ export async function payEnrollmentWithWallet(
     enforceStartNotPast: true,
     enforceAvailability: true,
     enforceGroupRules: true,
+    enforceNoOpenEnrollment: true,
   });
 
   const walletPriced = {

@@ -100,21 +100,21 @@ export default function RenewalPanel({ enrollmentId, onRenewed, recap }: Props) 
   async function handleRenew() {
     setMessage(null);
     const result = await renew(overrides);
-    setMessage({ ok: result.ok, text: result.message });
+    setMessage(result.message ? { ok: result.ok, text: result.message } : null);
     if (result.ok) onRenewed?.();
   }
 
   async function handleRenewPartWallet() {
     setMessage(null);
     const result = await renew(overrides, { useWallet: true });
-    setMessage({ ok: result.ok, text: result.message });
+    setMessage(result.message ? { ok: result.ok, text: result.message } : null);
     if (result.ok) onRenewed?.();
   }
 
   async function handleRenewWithWallet() {
     setMessage(null);
     const result = await renewWithWallet(overrides);
-    setMessage({ ok: result.ok, text: result.message });
+    setMessage(result.message ? { ok: result.ok, text: result.message } : null);
     if (result.ok) onRenewed?.();
   }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { announcePaymentCancelled } from "@/lib/paymentCancelled";
 import { useEffect, useState } from "react";
 
 import { askPaymentMethod } from "@/lib/askPaymentMethod";
@@ -84,7 +85,8 @@ export function useWallet() {
       const paymentMethod = await askPaymentMethod({ baseAmount: amount });
 
       if (!paymentMethod) {
-        return { ok: false, message: "Payment cancelled — no charge was made." };
+        announcePaymentCancelled();
+        return { ok: false, message: "" };
       }
 
       const orderRes = await fetch("/api/parent/wallet/order", {
@@ -113,7 +115,8 @@ export function useWallet() {
       });
 
       if (!result) {
-        return { ok: false, message: "Payment cancelled — no charge was made." };
+        announcePaymentCancelled();
+        return { ok: false, message: "" };
       }
 
       const verifyRes = await fetch("/api/parent/wallet/verify", {

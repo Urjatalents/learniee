@@ -191,6 +191,37 @@ async function priceLegacyEnrollment(
     sessionLengthMinutes: null,
   };
 }
+/** Enrollment states that still hold the child's place in a course. */
+const OPEN_ENROLLMENT_STATUSES = [
+  "PENDING_APPROVAL",
+  "APPROVED",
+  "PENDING_TEACHER_APPROVAL",
+  "PENDING_PARENT_RECONFIRMATION",
+  "PENDING_ADMIN_APPROVAL",
+  "ACTIVE",
+] as const;
+
+/**
+ * One enrollment per child per course: while it is still open the parent
+ * renews it (next cycle) instead of paying for a second one. Order creation
+ * only — verify / webhook never reject money that is already taken.
+ */
+async function assertNoOpenEnrollment(parentId: string, studentId: string, courseId: string) {
+  const existing = await prisma.enrollment.findFirst({
+    where: { parentId, studentId, courseId, status: { in: [...OPEN_ENROLLMENT_STATUSES] } },
+    select: { status: true },
+  });
+
+  if (!existing) return;
+
+  throw new EnrollmentError(
+    existing.status === "ACTIVE"
+      ? "This child is already enrolled in this course. Use Renew in My classes to continue."
+      : "This child already has an enrollment for this course that is waiting for approval.",
+    409,
+  );
+}
+
 /**
  * Group-class pricing (Nov 2026). A group course fixes its own weekdays,
  * time, start rule and price, so none of that is taken from the request:
@@ -523,6 +554,10 @@ async function priceCycleEnrollment(
       "Course not found, or isn't open for enrollment yet.",
       404,
     );
+  }
+
+  if (options.enforceNoOpenEnrollment) {
+    await assertNoOpenEnrollment(parentId, input.studentId, course.id);
   }
 
   if (options.enforceAvailability) {

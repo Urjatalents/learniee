@@ -1,5 +1,6 @@
 "use client";
 
+import { announcePaymentCancelled } from "@/lib/paymentCancelled";
 import { useMemo, useState } from "react";
 
 import { askPaymentMethod } from "@/lib/askPaymentMethod";
@@ -280,7 +281,7 @@ export function useEnrollment({
       const paymentMethod = await askPaymentMethod({ baseAmount: cardBase });
 
       if (!paymentMethod) {
-        setEnrollError("Payment cancelled — no charge was made.");
+        announcePaymentCancelled();
         return;
       }
 
@@ -311,7 +312,7 @@ export function useEnrollment({
       });
 
       if (!result) {
-        setEnrollError("Payment cancelled — no charge was made.");
+        announcePaymentCancelled();
         return;
       }
 

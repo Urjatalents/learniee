@@ -46,7 +46,10 @@ export async function getAdminQueueCounts(): Promise<AdminQueueCounts> {
     refunds,
     payouts,
   ] = await Promise.all([
-    prisma.teacher.count({ where: { approvalStatus: TeacherApprovalStatus.PENDING } }),
+    // Same filter as the Teacher applications list: only people who finished onboarding.
+    prisma.teacher.count({
+      where: { approvalStatus: TeacherApprovalStatus.PENDING, onboardingStatus: "COMPLETED" },
+    }),
     prisma.course.count({ where: { status: CourseStatus.UNDER_REVIEW } }),
     prisma.enrollment.count({ where: { status: EnrollmentStatus.PENDING_ADMIN_APPROVAL } }),
     prisma.bankAccount.count({ where: { status: BankAccountStatus.PENDING } }),

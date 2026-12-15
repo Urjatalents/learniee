@@ -87,27 +87,44 @@ export function OverviewHero({ counts }: CountsProps) {
 }
 
 export function PriorityQueues({ counts }: CountsProps) {
+  // Busiest queue first (ties keep the configured order); queues with nothing
+  // waiting drop to the bottom and are not highlighted.
+  const ordered = counts
+    ? PRIORITY_QUEUES.map((queue, index) => ({ queue, index, count: counts[queue.countKey] }))
+        .sort((a, b) => b.count - a.count || a.index - b.index)
+        .map((entry) => entry.queue)
+    : PRIORITY_QUEUES;
+  const nothingWaiting = counts ? ordered.every((queue) => counts[queue.countKey] === 0) : false;
+
   return (
     <section aria-labelledby="h-review">
       <h2 id="h-review" className={ADMIN_SECTION_H2}>
         Needs your review first
       </h2>
 
+      {nothingWaiting && (
+        <p className="mb-2 text-[13px] text-pd-ink3">Nothing urgent right now. All four queues are clear.</p>
+      )}
+
       <div className={ADMIN_CARD_FLUSH}>
-        {PRIORITY_QUEUES.map((queue, index) => {
+        {ordered.map((queue, index) => {
           const item = navItemForQueue(queue.countKey);
-          const hot = index === 0;
+          const count = counts ? counts[queue.countKey] : null;
+          const hot = index === 0 && count !== null && count > 0;
+          const idle = count === 0;
 
           return (
             <div
               key={queue.countKey}
               className={cx(
                 "flex flex-wrap items-center gap-3 px-4",
-                hot ? "border-l-4 border-[#d97706] bg-[#fffbf2] py-[18px]" : "border-t border-pd-line py-3.5",
+                hot ? "border-l-4 border-[#d97706] bg-[#fffbf2] py-[18px]" : "py-3.5",
+                index > 0 && "border-t border-pd-line",
+                idle && "opacity-60",
               )}
             >
               <span className="grid h-[30px] min-w-[30px] place-items-center rounded-full bg-pd-amber-bg px-2 font-bold text-pd-amber">
-                {counts ? counts[queue.countKey] : "–"}
+                {count ?? "–"}
               </span>
               <div className="min-w-0 flex-[1_1_220px]">
                 <b className={cx("block font-heading font-semibold", hot ? "text-[20px]" : "text-[17px]")}>

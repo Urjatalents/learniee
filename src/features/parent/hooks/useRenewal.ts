@@ -1,5 +1,6 @@
 "use client";
 
+import { announcePaymentCancelled } from "@/lib/paymentCancelled";
 import { useCallback, useEffect, useState } from "react";
 
 import { askPaymentMethod } from "@/lib/askPaymentMethod";
@@ -96,7 +97,8 @@ export function useRenewal(enrollmentId: string) {
       const paymentMethod = await askPaymentMethod({ baseAmount: cardBase });
 
       if (!paymentMethod) {
-        return { ok: false, message: "Payment cancelled — no charge was made." };
+        announcePaymentCancelled();
+        return { ok: false, message: "" };
       }
 
       const orderRes = await fetch(`/api/parent/enrollments/${enrollmentId}/renew/order`, {
@@ -121,7 +123,8 @@ export function useRenewal(enrollmentId: string) {
       });
 
       if (!result) {
-        return { ok: false, message: "Payment cancelled — no charge was made." };
+        announcePaymentCancelled();
+        return { ok: false, message: "" };
       }
 
       const verifyRes = await fetch(`/api/parent/enrollments/${enrollmentId}/renew/verify`, {

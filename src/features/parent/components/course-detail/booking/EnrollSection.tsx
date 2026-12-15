@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import CustomDatePicker from "@/features/shared/components/CustomDatePicker";
+import { useTeacherFreeMonth } from "@/features/parent/hooks/useTeacherAvailability";
 import {
   availableWeekdays,
   commonStartTimes,
+  fitsAvailability,
   formatTime12,
   type AvailabilitySlot,
 } from "@/features/shared/utils/availability";
+import { parseDateKey, todayInPlatformTz, toDateKey, weekdayOf } from "@/lib/platformTime";
 import { WEEKDAY_LABELS } from "@/features/shared/utils/weekdays";
 import { formatCycleSummary } from "@/features/shared/utils/cyclePlan";
 import EnrollStep from "./EnrollStep";
@@ -21,6 +24,8 @@ interface Props {
   studentCount: number;
   availability: AvailabilitySlot[];
   availabilityLoading: boolean;
+  /** Needed to look up the teacher's real free time on each class date (leave, demos, other classes). */
+  teacherId: string;
   /** Session length in minutes (from the course) — a class must fit inside a slot. */
   sessionLengthMinutes: number;
 }
@@ -45,6 +50,7 @@ export default function EnrollSection({
   studentCount,
   availability,
   availabilityLoading,
+  teacherId,
   sessionLengthMinutes,
 }: Props) {
   const [openStep, setOpenStep] = useState<1 | 2 | 3>(1);
@@ -72,11 +78,31 @@ export default function EnrollSection({
   const openWeekdays = availableWeekdays(availability);
   const noAvailability = !availabilityLoading && openWeekdays.length === 0;
 
-  // Only times the teacher can teach on EVERY chosen day.
-  const validTimes = commonStartTimes(
-    availability,
-    effectiveScheduleDays,
-    sessionLengthMinutes,
+  // The actual class dates of the plan being built (empty until days are picked).
+  const classDateKeys = useMemo(
+    () => (cyclePlan ? cyclePlan.sessionDates.map(toDateKey) : []),
+    [cyclePlan],
+  );
+  // A cycle spans at most two calendar months: load the teacher's real free
+  // time for both (it already accounts for leave, demos and booked classes).
+  const fallbackMonth = toDateKey(todayInPlatformTz()).slice(0, 7);
+  const firstMonth = classDateKeys[0]?.slice(0, 7) ?? fallbackMonth;
+  const lastMonth = classDateKeys[classDateKeys.length - 1]?.slice(0, 7) ?? firstMonth;
+  const freeFirst = useTeacherFreeMonth(teacherId, firstMonth);
+  const freeLast = useTeacherFreeMonth(teacherId, lastMonth);
+
+  // Only times the teacher can teach on EVERY chosen day AND on every actual
+  // class date. A time the teacher is busy or on leave for on even one date is hidden.
+  const weeklyTimes = commonStartTimes(availability, effectiveScheduleDays, sessionLengthMinutes);
+  const freeByDate = { ...freeFirst.days, ...freeLast.days };
+  const validTimes = weeklyTimes.filter((time) =>
+    classDateKeys.every((key) => {
+      const daySlots = freeByDate[key];
+      const date = parseDateKey(key);
+      // Month not loaded yet (or failed): the weekly check above still applies.
+      if (!daySlots || !date) return true;
+      return fitsAvailability(daySlots, weekdayOf(date), time, sessionLengthMinutes);
+    }),
   );
   const validTimesKey = validTimes.join(",");
 
@@ -206,7 +232,7 @@ export default function EnrollSection({
             <p className="text-xs text-gray-400">Loading the teacher&apos;s timings…</p>
           ) : validTimes.length === 0 ? (
             <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2">
-              No time works on all these days. Remove a day or try others.
+              No time works on all these days and dates. Remove a day or try others.
             </p>
           ) : (
             <div className="space-y-2.5">

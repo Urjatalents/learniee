@@ -117,6 +117,8 @@ export interface PriceOptions {
   enforceAvailability?: boolean;
   /** True only when the order is first created: a group class must have a free seat, the student must not already be in it, and a time-bound group must not have started. Never on verify/webhook (money already taken). */
   enforceGroupRules?: boolean;
+  /** True only when the order is first created: the same child cannot enroll again in a course they are already enrolled in (renew instead). Never on verify/webhook (money already taken). */
+  enforceNoOpenEnrollment?: boolean;
   /** Session length recorded in the order's notes, so a later course edit can't change what was booked. */
   lockedSessionLengthMinutes?: number | null;
 }

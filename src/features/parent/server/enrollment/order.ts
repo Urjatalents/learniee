@@ -33,6 +33,7 @@ export async function createEnrollmentOrder(
     enforceStartNotPast: true,
     enforceAvailability: true,
     enforceGroupRules: true,
+    enforceNoOpenEnrollment: true,
   });
 
   // Part payment (06 #44): the Wallet pays as much as it can and the card

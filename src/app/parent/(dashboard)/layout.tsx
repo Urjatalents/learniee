@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 
 import ParentNavbar from "@/features/parent/components/layout/ParentNavbar";
 import ParentSidebar from "@/features/parent/components/layout/ParentSidebar";
+import PaymentCancelledHost from "@/features/parent/components/PaymentCancelledHost";
 import ParentBottomNav from "@/features/parent/components/layout/ParentBottomNav";
 import { endSession } from "@/features/shared/utils/endSession";
 import { logClientActivity } from "@/features/shared/utils/logClientActivity";
@@ -31,6 +32,8 @@ export default function ParentLayout({
         <ParentSidebar onLogout={handleLogout} />
         <ParentBottomNav onLogout={handleLogout} />
       </div>
+
+      <PaymentCancelledHost />
 
       <main className="min-h-dvh pt-[60px] pb-16 lg:pl-60 lg:pb-0 print:p-0">
         {children}

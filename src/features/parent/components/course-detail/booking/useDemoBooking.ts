@@ -1,5 +1,6 @@
 "use client";
 
+import { announcePaymentCancelled } from "@/lib/paymentCancelled";
 import { useState } from "react";
 
 import { askPaymentMethod } from "@/lib/askPaymentMethod";
@@ -115,7 +116,7 @@ export function useDemoBooking({
       const paymentMethod = await askPaymentMethod({ baseAmount: paidDemoPrice });
 
       if (!paymentMethod) {
-        setBookingError("Payment cancelled — no charge was made.");
+        announcePaymentCancelled();
         return;
       }
 
@@ -143,7 +144,7 @@ export function useDemoBooking({
 
       if (!result) {
         // User closed the payment window without paying.
-        setBookingError("Payment cancelled — no charge was made.");
+        announcePaymentCancelled();
         return;
       }
 

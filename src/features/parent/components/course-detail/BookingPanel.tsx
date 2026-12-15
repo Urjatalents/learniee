@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 
 import ChildPicker from "./booking/ChildPicker";
 import DemoBookingSection from "./booking/DemoBookingSection";
+import AlreadyEnrolledCard from "./booking/AlreadyEnrolledCard";
 import EnrollSection from "./booking/EnrollSection";
 import GroupEnrollSection from "./booking/GroupEnrollSection";
 import { studentAgeYears, type GroupBookingInfo } from "@/features/courses/utils/groupClass";
@@ -12,8 +13,18 @@ import { useDemoBooking } from "./booking/useDemoBooking";
 import { useEnrollment } from "./booking/useEnrollment";
 import { useTeacherAvailabilityForBooking } from "@/features/parent/hooks/useTeacherAvailability";
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
+import { useParentEnrollments } from "@/features/parent/hooks/useEnrollments";
 import { useStudents } from "@/features/parent/hooks/useStudents";
 import { useDemoCoupons } from "@/features/parent/hooks/useDemoCoupons";
+
+const OPEN_ENROLLMENT_STATUSES = [
+  "PENDING_APPROVAL",
+  "APPROVED",
+  "PENDING_TEACHER_APPROVAL",
+  "PENDING_PARENT_RECONFIRMATION",
+  "PENDING_ADMIN_APPROVAL",
+  "ACTIVE",
+];
 
 interface Props {
   price: string | null;
@@ -81,6 +92,18 @@ export default function BookingPanel({
       setSelectedStudentId("");
     }
   }, [studentsLoading, students, selectedStudentId]);
+  // One enrollment per child per course: an open one means "Renew", not "Enroll".
+  const { enrollments } = useParentEnrollments();
+  const openEnrollment = selectedStudentId
+    ? enrollments.find(
+        (e) =>
+          e.student.id === selectedStudentId &&
+          e.course.id === courseId &&
+          OPEN_ENROLLMENT_STATUSES.includes(e.status),
+      )
+    : undefined;
+  const openEnrollmentChild = students.find((s) => s.id === selectedStudentId);
+
   const { slots: availability, loading: availabilityLoading } =
     useTeacherAvailabilityForBooking(teacherId);
   const {
@@ -205,7 +228,13 @@ export default function BookingPanel({
         </div>
       ) : (
         <div role="tabpanel">
-          {group ? (
+          {openEnrollment ? (
+            <AlreadyEnrolledCard
+              enrollmentId={openEnrollment.id}
+              childName={openEnrollmentChild?.firstName ?? "This child"}
+              status={openEnrollment.status}
+            />
+          ) : group ? (
             <GroupEnrollSection
               enroll={enroll}
               group={group}
@@ -222,6 +251,7 @@ export default function BookingPanel({
               studentCount={students.length}
               availability={availability}
               availabilityLoading={availabilityLoading}
+              teacherId={teacherId}
               sessionLengthMinutes={sessionLengthForCourse(duration ?? null)}
             />
           )}
