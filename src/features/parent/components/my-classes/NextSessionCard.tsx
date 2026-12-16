@@ -162,7 +162,7 @@ export default function NextSessionCard({ sessionId, label, onChanged }: Props) 
         )}
       </div>
 
-      {actions.canCancel && (
+      {actions.canCancel && !state.isGroup && (
         <div className="flex flex-wrap gap-4 mt-4 pt-4 border-t border-black/5 text-xs font-bold">
           <Link href={`/parent/classes/${sessionId}/reschedule`} className="text-brand hover:underline">
             Reschedule

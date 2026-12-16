@@ -31,7 +31,6 @@ import {
     Video,
     XCircle,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BRAND_BUTTON, GREEN_BUTTON, HEADER_CHIP, PAGE, Props, TONE_BADGE, TimelineStep, timeOf } from './panelParts';
 
@@ -61,6 +60,13 @@ export default function SessionFlowPanel({ role, sessionId, homeHref, renderLega
   const actorRole = role === "teacher" ? "TEACHER" : "PARENT";
   const isTeacher = role === "teacher";
 
+  // Back returns to wherever the viewer came from; `homeHref` is only the
+  // fallback for a page opened directly (no history in this tab).
+  const goBack = () => {
+    if (window.history.length > 1) router.back();
+    else router.replace(homeHref);
+  };
+
   if (loading) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center p-8 text-center">
@@ -79,10 +85,10 @@ export default function SessionFlowPanel({ role, sessionId, homeHref, renderLega
         </p>
         <button
           type="button"
-          onClick={() => router.replace(homeHref)}
+          onClick={goBack}
           className="text-sm font-bold text-white bg-brand hover:bg-brand-dark px-4 py-2.5 rounded-full transition-colors"
         >
-          Back to home
+          Back
         </button>
       </div>
     );
@@ -157,12 +163,13 @@ export default function SessionFlowPanel({ role, sessionId, homeHref, renderLega
 
   return (
     <div className={PAGE}>
-      <Link
-        href={homeHref}
+      <button
+        type="button"
+        onClick={goBack}
         className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-4"
       >
-        <ArrowLeft size={14} /> Back to home
-      </Link>
+        <ArrowLeft size={14} /> Back
+      </button>
 
       {/* HEADER — who, what, when */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand via-brand to-violet-800 p-5 sm:p-6 text-white shadow-playful">
@@ -315,7 +322,7 @@ export default function SessionFlowPanel({ role, sessionId, homeHref, renderLega
             )}
           </div>
 
-          {actions.canCancel && (
+          {actions.canCancel && !state.isGroup && (
             <CancelSessionControl
               busy={busy}
               isLate={actions.cancelIsLate}

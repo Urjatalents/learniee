@@ -18,6 +18,7 @@ import {
   type SessionInput,
 } from "@/features/parent/utils/classProgress";
 import { isGroupType } from "@/features/courses/utils/groupClass";
+import { buildSessionTracker } from "@/features/teacher/utils/sessionTracker";
 import { usesClassView } from "@/features/parent/utils/classView";
 import type { ParentClassSummary } from "@/features/parent/types/myClasses";
 import type {
@@ -137,10 +138,16 @@ function groupByEnrollment<T extends { enrollmentId: string }>(rows: T[]): Map<s
 async function loadClassSummaries(
   enrollmentIds: string[],
   now: Date,
-): Promise<Map<string, ParentClassSummary>> {
+): Promise<{
+  summaries: Map<string, ParentClassSummary>;
+  cycles: Map<string, CycleInput[]>;
+  sessions: Map<string, SessionInput[]>;
+}> {
   const summaries = new Map<string, ParentClassSummary>();
+  const cycles = new Map<string, CycleInput[]>();
+  const sessions = new Map<string, SessionInput[]>();
 
-  if (enrollmentIds.length === 0) return summaries;
+  if (enrollmentIds.length === 0) return { summaries, cycles, sessions };
 
   await resolveEndedSessionsForEnrollments(enrollmentIds, now);
 
@@ -159,17 +166,15 @@ async function loadClassSummaries(
   const sessionsByEnrollment = groupByEnrollment(sessionRows);
 
   for (const enrollmentId of enrollmentIds) {
-    summaries.set(
-      enrollmentId,
-      summarizeEnrollment(
-        (cyclesByEnrollment.get(enrollmentId) ?? []).map(toCycleInput),
-        (sessionsByEnrollment.get(enrollmentId) ?? []).map(toSessionInput),
-        now,
-      ),
-    );
+    const cycleInputs = (cyclesByEnrollment.get(enrollmentId) ?? []).map(toCycleInput);
+    const sessionInputs = (sessionsByEnrollment.get(enrollmentId) ?? []).map(toSessionInput);
+
+    cycles.set(enrollmentId, cycleInputs);
+    sessions.set(enrollmentId, sessionInputs);
+    summaries.set(enrollmentId, summarizeEnrollment(cycleInputs, sessionInputs, now));
   }
 
-  return summaries;
+  return { summaries, cycles, sessions };
 }
 
 /** A session the teacher could start/join right now (open 10 min before, until it ends). */
@@ -195,7 +200,7 @@ export async function getTeacherClasses(
   const enrollments = await getEnrollmentsForTeacher(teacherId);
   const cycleModel = enrollments.filter((enrollment) => usesClassView(enrollment));
 
-  const summaries = await loadClassSummaries(
+  const { summaries, cycles, sessions } = await loadClassSummaries(
     cycleModel.map((enrollment) => enrollment.id),
     now,
   );
@@ -265,7 +270,19 @@ export async function getTeacherClasses(
     // A group class is ONE live class, however many students are in it.
     if (isGroup) liveNowCount = Math.min(liveNowCount, 1);
 
+    const tracker = buildSessionTracker(
+      courseEnrollments.map((enrollment) => ({
+        status: enrollment.status,
+        studentName: displayName(enrollment.student),
+        cycles: cycles.get(enrollment.id) ?? [],
+        sessions: sessions.get(enrollment.id) ?? [],
+      })),
+      isGroup,
+      now,
+    );
+
     classes.push({
+      ...tracker,
       courseId,
       courseTitle,
       subject,
@@ -307,7 +324,7 @@ export async function getTeacherClassRoster(
     throw new TeacherMyClassesError("Class not found, or you have no students in it.", 404);
   }
 
-  const summaries = await loadClassSummaries(
+  const { summaries } = await loadClassSummaries(
     enrollments.filter((enrollment) => usesClassView(enrollment)).map((enrollment) => enrollment.id),
     now,
   );

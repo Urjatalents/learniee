@@ -131,6 +131,14 @@ export async function proposeReschedule(input: ProposeRescheduleInput) {
   // away is really cancelling it, so it is treated as a teacher cancel
   // (make-up + strike). The teacher must confirm that first.
   if (isLateTeacherReschedule(input.actorRole, session, new Date())) {
+    // Group classes offer no cancel, so no "continue to cancel" code here.
+    if (isGroupSession(session)) {
+      throw new RescheduleRequestError(
+        `This group class starts in under ${SESSION_POLICY.cancelNoticeHours} hours, so it can't be rescheduled.`,
+        409,
+      );
+    }
+
     throw new RescheduleRequestError(
       `This class starts in under ${SESSION_POLICY.cancelNoticeHours} hours, so it can't be rescheduled. Continuing will cancel it instead and record a strike against you.`,
       409,
@@ -143,7 +151,7 @@ export async function proposeReschedule(input: ProposeRescheduleInput) {
   if (isGroupSession(session)) {
     if (input.actorRole === "PARENT") {
       throw new RescheduleRequestError(
-        "This is a group class, so only the teacher can move it — for the whole group. You can cancel just your own class instead.",
+        "This is a group class, so only the teacher can move it — for the whole group.",
         409,
       );
     }

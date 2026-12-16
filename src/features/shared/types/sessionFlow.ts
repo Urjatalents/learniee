@@ -100,5 +100,7 @@ export interface SessionFlowState {
    * and how many have joined. Null for an Individual class and for parents.
    */
   group: { size: number; joined: number } | null;
+  /** True for a group class, for both roles. No cancel button is shown for one. */
+  isGroup: boolean;
   serverNow: string;
 }

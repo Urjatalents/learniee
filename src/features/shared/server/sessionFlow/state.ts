@@ -1,4 +1,4 @@
-import { countGroupClassStudents } from "@/features/shared/server/groupClass.service";
+import { countGroupClassStudents, isGroupSession } from "@/features/shared/server/groupClass.service";
 import { holdPickBy } from "@/features/shared/server/parentNoShow/pickBy";
 import {
     isCohostConfirmed
@@ -70,6 +70,7 @@ export function toState(session: FlowSession, role: SessionActorRole, now: Date)
       meetingCohost: null,
       studentName: null,
       group: null,
+      isGroup: false,
       serverNow: now.toISOString(),
     };
   }
@@ -157,6 +158,7 @@ export function toState(session: FlowSession, role: SessionActorRole, now: Date)
         : null,
     studentName: role === "PARENT" ? displayName(session.student) : null,
     group: null,
+    isGroup: isGroupSession(session),
     serverNow: now.toISOString(),
   };
 }

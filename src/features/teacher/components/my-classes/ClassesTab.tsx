@@ -11,6 +11,7 @@ import { SubjectGlyph, subjectTheme } from "@/features/parent/components/my-clas
 import { whenLabel, dayDiff } from "@/features/parent/components/home/homeLogic";
 import { useTeacherClasses } from "@/features/teacher/hooks/useMyClasses";
 import type { TeacherClassSummary } from "@/features/teacher/types/myClasses";
+import ClassesOverview from "./ClassesOverview";
 import { TD_CARD } from "./TeacherUi";
 
 function ClassRow({
@@ -147,19 +148,22 @@ export default function ClassesTab({
           />
         </div>
       ) : (
-        <div className={TD_CARD}>
-          <div
-            className={`${CLASS_ROW_COLS} border-b border-pd-line bg-pd-bg px-[18px] py-2.5 text-xs font-semibold text-pd-ink3 max-[760px]:hidden`}
-          >
-            <span>Course</span>
-            <span>Next class</span>
-            <span>Progress</span>
-            <span />
+        <>
+          <ClassesOverview classes={classes} now={now} />
+          <div className={TD_CARD}>
+            <div
+              className={`${CLASS_ROW_COLS} border-b border-pd-line bg-pd-bg px-[18px] py-2.5 text-xs font-semibold text-pd-ink3 max-[760px]:hidden`}
+            >
+              <span>Course</span>
+              <span>Next class</span>
+              <span>Progress</span>
+              <span />
+            </div>
+            {classes.map((c) => (
+              <ClassRow key={c.courseId} c={c} now={now} onManageGroup={onManageGroup} />
+            ))}
           </div>
-          {classes.map((c) => (
-            <ClassRow key={c.courseId} c={c} now={now} onManageGroup={onManageGroup} />
-          ))}
-        </div>
+        </>
       )}
     </div>
   );

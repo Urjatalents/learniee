@@ -4,6 +4,17 @@ import type {
   ParentClassSummary,
 } from "@/features/parent/types/myClasses";
 
+/** One upcoming class on a course card. A group class appears once. */
+export interface TeacherUpcomingSlot {
+  sessionId: string;
+  startsAt: string;
+  endsAt: string;
+  /** Individual classes only; null for a group class. */
+  studentName: string | null;
+  /** Students booked into this class. */
+  studentCount: number;
+}
+
 /** One card on the Teacher's "My Classes" list — one course. */
 export interface TeacherClassSummary {
   courseId: string;
@@ -26,6 +37,11 @@ export interface TeacherClassSummary {
   nextSessionId: string | null;
   /** Average cycle progress (0–100) across the course's ACTIVE students. */
   averageProgressPercent: number;
+  /** Sessions done in the current cycle(s). A group class counts once. */
+  completedSessions: number;
+  totalSessions: number;
+  /** The next class (at most one), for the overview. */
+  upcoming: TeacherUpcomingSlot[];
 }
 
 /** One row in a course's student roster ("Class live" page). */
