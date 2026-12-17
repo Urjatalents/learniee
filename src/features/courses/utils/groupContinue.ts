@@ -89,3 +89,7 @@ export const GROUP_HOLD_MESSAGES = {
 } as const;
 
 export type GroupHoldState = keyof typeof GROUP_HOLD_MESSAGES;
+
+/** Shown when someone tries to join a group the Teacher has closed. */
+export const GROUP_CLOSED_JOIN_MESSAGE =
+  "This group is wrapping up and isn't taking new students. Have a look at our other group classes to find your child a spot.";

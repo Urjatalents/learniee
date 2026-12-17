@@ -14,6 +14,7 @@ import {
   advanceGroupWaitlistSafely,
   getGroupWaitlistCounts,
 } from "@/features/shared/server/groupWaitlist.service";
+import { isGroupClosing } from "@/features/shared/server/groupContinue.service";
 import { getTeacherRatingSummary } from "@/features/shared/server/review.service";
 
 type CourseDetailRow = NonNullable<
@@ -81,6 +82,7 @@ export async function GET(
       course: {
         ...courseWithMedia,
         groupSeatsTaken,
+        groupClosed: isGroup ? await isGroupClosing(course.id) : false,
         ...(waitlist
           ? { groupWaitlistCount: waitlist.count, groupOfferedSeats: waitlist.offered }
           : {}),

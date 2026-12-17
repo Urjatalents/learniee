@@ -1,3 +1,4 @@
+import { openForSignupWhere } from "@/features/courses/server/openForSignup";
 import "server-only";
 
 import { cache } from "react";
@@ -57,7 +58,7 @@ const CATALOG_REVALIDATE_SECONDS = 300;
 
 async function loadApprovedCourses(): Promise<CatalogCourseRow[]> {
   const courses = await prisma.course.findMany({
-    where: { status: CourseStatus.APPROVED },
+    where: { status: CourseStatus.APPROVED, AND: openForSignupWhere() },
     select: {
       id: true,
       teacherId: true,

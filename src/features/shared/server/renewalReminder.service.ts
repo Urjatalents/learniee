@@ -1,5 +1,7 @@
+import { getGroupRenewalHold } from "@/features/shared/server/groupContinue.service";
 import {
   notifyCycleEnded,
+  notifyGroupClosing,
   notifyRenewalReminder,
 } from "@/features/shared/server/notificationTriggers.service";
 import { isRenewalWindowOpen } from "@/features/parent/server/renewal/plan";
@@ -127,6 +129,10 @@ export async function runRenewalReminderSweep(now: Date = new Date()): Promise<R
       if (daysLeft < 0) {
         if (daysLeft < -ENDED_NOTICE_MAX_DAYS || cycle.cycleEndedNoticeSentAt) continue;
 
+        const hold = await getGroupRenewalHold(e.courseId, cycle.endDate);
+        // Still waiting for the teacher's answer: tell them once it's known.
+        if (hold === "WAITING_TEACHER") continue;
+
         const claimed = await prisma.enrollmentCycle.updateMany({
           where: { id: cycle.id, cycleEndedNoticeSentAt: null },
           data: { cycleEndedNoticeSentAt: now },
@@ -134,12 +140,13 @@ export async function runRenewalReminderSweep(now: Date = new Date()): Promise<R
         if (claimed.count !== 1) continue;
 
         await notifyCycleEnded({
+          groupClosed: hold === "CLOSING",
           parentId: e.parentId,
           enrollmentId: e.id,
           courseId: e.courseId,
           courseTitle: e.course.courseTitle,
           studentName: name,
-          stillRenewable: e.status === EnrollmentStatus.ACTIVE,
+          stillRenewable: e.status === EnrollmentStatus.ACTIVE && !hold,
         });
         result.endedNotices += 1;
         continue;
@@ -151,6 +158,33 @@ export async function runRenewalReminderSweep(now: Date = new Date()): Promise<R
 
       const tier = tierFor(daysLeft, e.planType);
       if (!tier || cycle[STAMP[tier]]) continue;
+
+      const hold = await getGroupRenewalHold(e.courseId, cycle.endDate);
+      if (hold === "WAITING_TEACHER") continue;
+
+      if (hold === "CLOSING") {
+        // Say the group is closing instead, once, and use up every renewal tier.
+        const closingClaim = await prisma.enrollmentCycle.updateMany({
+          where: claimWhere(cycle.id, 2),
+          data: claimData(2, now, {
+            7: !!cycle.renewalReminder7SentAt,
+            5: !!cycle.renewalReminder5SentAt,
+          }),
+        });
+        if (closingClaim.count !== 1) continue;
+
+        await notifyGroupClosing({
+          parents: [{ parentId: e.parentId, enrollmentId: e.id, studentName: name }],
+          courseTitle: e.course.courseTitle,
+          lastDayLabel: cycle.endDate.toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            timeZone: "UTC",
+          }),
+        });
+        continue;
+      }
 
       // Claim this tier, and mark any earlier tier we skipped past as done.
       const claimed = await prisma.enrollmentCycle.updateMany({

@@ -1,3 +1,5 @@
+import { getGroupRenewalHold } from "@/features/shared/server/groupContinue.service";
+import { openForSignupWhere } from "@/features/courses/server/openForSignup";
 import {
   parseGradeNumber,
   parseGradeRange,
@@ -217,7 +219,7 @@ export async function getParentDashboard(
     getDemoCouponBalance(parentId),
     listPendingDemoSurveys(parentId, now),
     prisma.course.findMany({
-      where: { status: CourseStatus.APPROVED },
+      where: { status: CourseStatus.APPROVED, AND: openForSignupWhere() },
       orderBy: { createdAt: "desc" },
       take: 150,
       select: {
@@ -273,6 +275,16 @@ export async function getParentDashboard(
 
   const classes: DashboardClass[] = [];
 
+  // Recurring groups that are closing (or not yet confirmed) can't be renewed.
+  const heldIds = new Set<string>();
+
+  for (const e of enrollments) {
+    const latest = e.cycles[0];
+
+    if (e.isLegacy || !latest || !isRenewalWindowOpen(latest.endDate, today)) continue;
+    if (await getGroupRenewalHold(e.courseId, latest.endDate)) heldIds.add(e.id);
+  }
+
   for (const e of enrollments) {
     const status = classStatus(e.status);
 
@@ -299,6 +311,7 @@ export async function getParentDashboard(
       daysLeft,
       renewalAmount: cycle ? Number(cycle.price) : Number(e.monthlyRate),
       renewable:
+        !heldIds.has(e.id) &&
         status === "enrolled" &&
         !!cycle &&
         cycle.status === "OPEN" &&

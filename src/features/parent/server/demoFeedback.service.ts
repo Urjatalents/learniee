@@ -1,3 +1,4 @@
+import { openForSignupWhere } from "@/features/courses/server/openForSignup";
 import { getDemoCouponBalance } from "@/features/parent/server/demoCoupon/shared";
 import {
   deriveDemoSurveyOutcome,
@@ -146,6 +147,7 @@ export function buildEnrollHref(courseId: string, studentId: string): string {
 async function findSimilarCourses(booking: SurveyBooking): Promise<SimilarCourse[]> {
   const base = {
     status: CourseStatus.APPROVED,
+    AND: openForSignupWhere(),
     id: { not: booking.courseId },
     teacherId: { not: booking.teacherId },
   };

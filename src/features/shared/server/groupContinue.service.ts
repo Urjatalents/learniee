@@ -4,6 +4,7 @@ import {
   EnrollmentStatus,
   GroupContinuationDecision,
   GroupKind as DbGroupKind,
+  NotificationType,
 } from "@prisma/client";
 
 import { GROUP_CLASS_TYPE, isGroupType, parseGroupMaxStudents } from "@/features/courses/utils/groupClass";
@@ -367,6 +368,19 @@ export async function answerGroupContinuation(
   });
 
   const { parents, lastEnd } = await listGroupParents(row.courseId, null);
+
+  // Earlier "renew" messages are now wrong: take them out of these parents' feeds.
+  try {
+    await prisma.notification.deleteMany({
+      where: {
+        type: { in: [NotificationType.RENEWAL_REMINDER, NotificationType.GROUP_RENEWAL_OPEN] },
+        recipientId: { in: parents.map((p) => p.parentId) },
+        link: { in: parents.map((p) => `/parent/my-classes/${p.enrollmentId}`) },
+      },
+    });
+  } catch (error) {
+    console.error("Group closing: could not clear renewal notifications:", error);
+  }
 
   await notifyGroupClosing({
     parents,

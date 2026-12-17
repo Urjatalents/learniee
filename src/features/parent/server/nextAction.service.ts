@@ -1,3 +1,4 @@
+import { getGroupRenewalHold } from "@/features/shared/server/groupContinue.service";
 import { isRenewalWindowOpen } from "@/features/parent/server/renewal/plan";
 import {
   buildEnrollHref,
@@ -176,11 +177,21 @@ export async function getParentNextAction(
 
   // 2. Cycle ending soon — renewal window open and not yet renewed (the
   //    latest cycle is the one still running).
-  const renewable = enrollments
+  const candidates = enrollments
     .filter((e) => e.status === EnrollmentStatus.ACTIVE && !e.isLegacy && e.cycles[0])
     .map((e) => ({ e, end: e.cycles[0].endDate }))
     .filter(({ end }) => isRenewalWindowOpen(end, today))
-    .sort((a, b) => a.end.getTime() - b.end.getTime())[0];
+    .sort((a, b) => a.end.getTime() - b.end.getTime());
+
+  // First one that can actually be renewed (not a closing / unconfirmed group).
+  let renewable: (typeof candidates)[number] | undefined;
+
+  for (const candidate of candidates) {
+    if (!(await getGroupRenewalHold(candidate.e.courseId, candidate.end))) {
+      renewable = candidate;
+      break;
+    }
+  }
 
   if (renewable) {
     const daysLeft = daysBetween(today, dateToCalendarDate(renewable.end));

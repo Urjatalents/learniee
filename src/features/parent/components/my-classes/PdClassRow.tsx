@@ -86,7 +86,7 @@ export default function PdClassRow({ enrollment: e, kind, kids, now }: Props) {
       : 0;
     const left = progress && progress.status === "OPEN" ? progress.daysLeft : null;
 
-    renewDue = left !== null && left > 0 && left <= SESSION_POLICY.renewalWindowDays;
+    renewDue = !("groupClosing" in e && e.groupClosing) && left !== null && left > 0 && left <= SESSION_POLICY.renewalWindowDays;
 
     nx = (
       <>

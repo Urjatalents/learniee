@@ -135,6 +135,7 @@ export function notifyCycleEnded(args: {
   courseTitle: string | null;
   studentName: string;
   stillRenewable: boolean;
+  groupClosed?: boolean;
 }) {
   return safe("cycle ended", async () => {
     const course = args.courseTitle || "the course";
@@ -143,10 +144,12 @@ export function notifyCycleEnded(args: {
       recipientRole: R.PARENT,
       type: T.CYCLE_ENDED,
       title: "Cycle ended",
-      message: args.stillRenewable
+      message: args.groupClosed
+        ? `${args.studentName}'s "${course}" has finished and the group has closed.`
+        : args.stillRenewable
         ? `${args.studentName}'s cycle for "${course}" has ended. Renew to continue.`
         : `${args.studentName}'s "${course}" has finished. Leave a review or book again.`,
-      link: args.stillRenewable
+      link: args.stillRenewable || args.groupClosed
         ? `/parent/my-classes/${args.enrollmentId}`
         : `/parent/courses/${args.courseId}`,
     });

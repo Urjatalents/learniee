@@ -1,3 +1,4 @@
+import { openForSignupWhere } from "@/features/courses/server/openForSignup";
 import { addTransactionCharge, type PaymentMethodChoice } from "@/lib/transactionCharges";
 import { notifyDemoBooked } from "@/features/shared/server/notificationTriggers.service";
 import { prisma } from "@/lib/prisma";
@@ -87,12 +88,12 @@ export async function validateDemoBooking(
   }
 
   const course = await prisma.course.findFirst({
-    where: { id: input.courseId, teacherId: input.teacherId },
+    where: { id: input.courseId, teacherId: input.teacherId, ...(options.enforceAvailability ? { AND: openForSignupWhere() } : {}) },
     select: { id: true, subject: true },
   });
 
   if (!course) {
-    throw new DemoBookingError("Course not found.", 404);
+    throw new DemoBookingError("This course isn't open for new students.", 404);
   }
 
   const scheduledDate = new Date(input.scheduledAt);

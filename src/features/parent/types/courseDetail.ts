@@ -71,5 +71,7 @@ export interface ParentCourseDetail {
   createdAt: string;
 
   teacher: ParentCourseDetailTeacher;
+  /** True once the teacher has closed this group class. */
+  groupClosed?: boolean;
 }
 

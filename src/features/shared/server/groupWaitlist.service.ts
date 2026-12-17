@@ -14,6 +14,7 @@ import {
   studentAgeYears,
 } from "@/features/courses/utils/groupClass";
 import { SEAT_HOLDING_STATUSES, isStudentInGroup } from "@/features/parent/server/enrollment/group";
+import { GROUP_CLOSED_JOIN_MESSAGE } from "@/features/courses/utils/groupContinue";
 import { isGroupClosing } from "@/features/shared/server/groupContinue.service";
 import {
   notifyGroupWaitlistOfferExpired,
@@ -364,7 +365,7 @@ export async function joinGroupWaitlist(parentId: string, courseId: string, stud
   }
 
   if (await isGroupClosing(courseId)) {
-    throw new GroupWaitlistError("This group is closing, so new students can't join.", 409);
+    throw new GroupWaitlistError(GROUP_CLOSED_JOIN_MESSAGE, 409);
   }
 
   if (!isRegistrationOpen(course)) {

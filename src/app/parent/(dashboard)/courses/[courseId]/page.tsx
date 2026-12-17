@@ -3,8 +3,10 @@
 import { Suspense, useMemo } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Lock } from "lucide-react";
 
+import { GROUP_CLOSED_JOIN_MESSAGE } from "@/features/courses/utils/groupContinue";
+import { PD_BTN_PRI } from "@/features/parent/components/courses/pdUi";
 import { groupBookingFromCourse } from "@/features/courses/utils/groupClass";
 import { useCourseDetail } from "@/features/parent/hooks/useCourseDetail";
 import CourseMediaPanel from "@/features/parent/components/course-detail/CourseMediaPanel";
@@ -107,16 +109,34 @@ export default function CourseDetailPage() {
         <div className="lg:col-span-1">
           {/* BookingPanel reads the query string (?mode=enroll&studentId=…
               from the post-demo survey), which needs a Suspense boundary. */}
-          <Suspense fallback={<div className="h-64 rounded-3xl bg-violet-50 animate-pulse" />}>
-            <BookingPanel
-              price={course.price}
-              teacherId={course.teacherId}
-              courseId={course.id}
-              subject={course.subject}
-              duration={course.duration}
-              group={group}
-            />
-          </Suspense>
+          {course.groupClosed ? (
+            <div className="rounded-2xl border border-pd-line bg-white p-5">
+              <span className="grid size-11 place-items-center rounded-xl bg-pd-b50 text-pd-brand">
+                <Lock size={20} />
+              </span>
+              <h2 className="mt-3 font-heading text-lg font-semibold text-pd-ink">
+                This group is closed to new students
+              </h2>
+              <p className="mt-1 text-sm text-pd-ink2">{GROUP_CLOSED_JOIN_MESSAGE}</p>
+              <p className="mt-2 text-[13px] text-pd-ink3">
+                Already in this group? Your paid classes carry on as planned.
+              </p>
+              <Link href="/parent/group-classes" className={`${PD_BTN_PRI} mt-4 w-full`}>
+                Browse group classes
+              </Link>
+            </div>
+          ) : (
+            <Suspense fallback={<div className="h-64 rounded-3xl bg-violet-50 animate-pulse" />}>
+              <BookingPanel
+                price={course.price}
+                teacherId={course.teacherId}
+                courseId={course.id}
+                subject={course.subject}
+                duration={course.duration}
+                group={group}
+              />
+            </Suspense>
+          )}
         </div>
       </div>
 

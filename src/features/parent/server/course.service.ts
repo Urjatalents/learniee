@@ -1,3 +1,4 @@
+import { openForSignupWhere } from "@/features/courses/server/openForSignup";
 import { prisma } from "@/lib/prisma";
 import { CourseStatus, TeacherFileType } from "@prisma/client";
 
@@ -13,6 +14,7 @@ export async function getApprovedCourses() {
   return prisma.course.findMany({
     where: {
       status: CourseStatus.APPROVED,
+      AND: openForSignupWhere(),
     },
 
     include: {
@@ -99,6 +101,7 @@ export async function getOtherApprovedCoursesByTeacher(
       teacherId,
       status: CourseStatus.APPROVED,
       NOT: { id: excludeCourseId },
+      AND: openForSignupWhere(),
     },
 
     include: {

@@ -183,8 +183,18 @@ export async function getMyClassesForParent(parentId: string, now: Date = new Da
 
   const photos = await getTeacherPhotoUrls(enrollments.map((enrollment) => enrollment.teacher.id));
 
+  const closed = await prisma.groupContinuation.findMany({
+    where: {
+      courseId: { in: enrollments.map((enrollment) => enrollment.course.id) },
+      decision: "CLOSE",
+    },
+    select: { courseId: true },
+  });
+  const closedCourseIds = new Set(closed.map((row) => row.courseId));
+
   return enrollments.map((enrollment) => ({
     ...enrollment,
+    groupClosing: closedCourseIds.has(enrollment.course.id),
     teacher: { ...enrollment.teacher, photoUrl: photos.get(enrollment.teacher.id) ?? null },
     classSummary: summaries.get(enrollment.id) ?? null,
   }));

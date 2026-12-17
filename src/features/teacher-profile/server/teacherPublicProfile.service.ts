@@ -1,3 +1,4 @@
+import { openForSignupWhere } from "@/features/courses/server/openForSignup";
 import "server-only";
 
 import { CourseStatus, TeacherApprovalStatus, TeacherFileType } from "@prisma/client";
@@ -35,7 +36,7 @@ export async function getTeacherPublicProfile(
         select: { type: true, s3Key: true },
       },
       courses: {
-        where: { status: CourseStatus.APPROVED },
+        where: { status: CourseStatus.APPROVED, AND: openForSignupWhere() },
         orderBy: { createdAt: "desc" },
         select: {
           id: true,
