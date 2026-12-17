@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { subjectTheme } from "@/features/parent/components/my-classes/pdClassesUi";
 import { PD_BTN_PRI_SM, PD_BTN_SEC_SM } from "@/features/parent/components/courses/pdUi";
+import { addTally, emptyTally } from "@/features/parent/utils/classProgress";
 import { whenLabel } from "@/features/parent/components/home/homeLogic";
 import type { TeacherClassSummary } from "@/features/teacher/types/myClasses";
 import { SESSION_POLICY } from "@/lib/platformConfig";
@@ -9,18 +10,20 @@ import SessionRing from "./SessionRing";
 import { TD_CARD } from "./TeacherUi";
 
 /**
- * Top of the class list: one session tracker for all the classes below,
- * and the next class coming up among them.
+ * Top of the class list: the next class coming up, plus one session tracker
+ * for all individual classes.
  */
 export default function ClassesOverview({
   classes,
   now,
+  showTracker = true,
 }: {
   classes: TeacherClassSummary[];
   now: Date;
+  /** Off for group classes: each row has its own tracker. */
+  showTracker?: boolean;
 }) {
-  const done = classes.reduce((sum, c) => sum + c.completedSessions, 0);
-  const total = classes.reduce((sum, c) => sum + c.totalSessions, 0);
+  const tally = classes.reduce((sum, c) => addTally(sum, c.tally), emptyTally());
 
   // ISO strings sort by time.
   const next = classes
@@ -36,13 +39,14 @@ export default function ClassesOverview({
 
   return (
     <div className="mb-4 flex items-stretch gap-4 max-[560px]:flex-col">
-      <div className="flex shrink-0 items-center justify-center px-2">
-        <SessionRing
-          done={done}
-          total={total}
-          color={subjectTheme(next?.course.subject ?? classes[0]?.subject).color}
-        />
-      </div>
+      {showTracker && (
+        <div className="flex shrink-0 items-center justify-center px-2">
+          <SessionRing
+            tally={tally}
+            color={subjectTheme(next?.course.subject ?? classes[0]?.subject).color}
+          />
+        </div>
+      )}
 
       <div className={`${TD_CARD} flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3 px-[18px] py-4`}>
         {next && startsAt ? (

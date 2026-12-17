@@ -22,6 +22,7 @@ import type {
   CycleProgressView,
   NextClassView,
   ParentClassSummary,
+  SessionTally,
 } from "@/features/parent/types/myClasses";
 
 /**
@@ -92,13 +93,71 @@ function isUpcoming(session: TimedSession, now: Date): boolean {
   return session.status === "SCHEDULED" && session.endsAt.getTime() > now.getTime();
 }
 
+export type SlotState = "done" | "toGo" | "onHold" | "inReview" | "cancelled";
+
+/** Sessions that were not replaced by a make-up (the make-up carries the class instead). */
+export function withoutReplaced<T extends SessionInput>(sessions: T[]): T[] {
+  const replaced = new Set(sessions.map((s) => s.makeupForSessionId));
+
+  return sessions.filter((s) => isCountedStatus(s.status) || !replaced.has(s.id));
+}
+
+export function slotState(status: SessionStatusValue, cycleClosed: boolean): SlotState {
+  if (isCountedStatus(status)) return "done";
+  if (status === "NEEDS_REVIEW") return "inReview";
+  if (cycleClosed) return "cancelled";
+  if (status === "SCHEDULED") return "toGo";
+  if (status === "PENDING_RESCHEDULE") return "onHold";
+
+  return "cancelled";
+}
+
+export function emptyTally(): SessionTally {
+  return { done: 0, total: 0, toGo: 0, onHold: 0, inReview: 0, cancelled: 0 };
+}
+
+export function addTally(sum: SessionTally, next: SessionTally): SessionTally {
+  return {
+    done: sum.done + next.done,
+    total: sum.total + next.total,
+    toGo: sum.toGo + next.toGo,
+    onHold: sum.onHold + next.onHold,
+    inReview: sum.inReview + next.inReview,
+    cancelled: sum.cancelled + next.cancelled,
+  };
+}
+
+export function tallyCycle(cycle: CycleInput, sessions: SessionInput[]): SessionTally {
+  const tally = { ...emptyTally(), total: cycle.sessionCount };
+  const inCycle = sessions.filter((s) => s.cycleId === cycle.id);
+
+  for (const session of withoutReplaced(inCycle)) {
+    tally[slotState(session.status, cycle.status === "CLOSED")] += 1;
+  }
+
+  tally.done = Math.min(tally.done, tally.total);
+
+  return tally;
+}
+
+/** ["3 to go", "1 to reschedule", "1 cancelled"] — only what applies. */
+export function tallyNotes(tally: SessionTally): string[] {
+  return [
+    tally.toGo > 0 ? `${tally.toGo} to go` : null,
+    tally.onHold > 0 ? `${tally.onHold} to reschedule` : null,
+    tally.inReview > 0 ? `${tally.inReview} in review` : null,
+    tally.cancelled > 0 ? `${tally.cancelled} cancelled` : null,
+  ].filter((note): note is string => note !== null);
+}
+
 export function buildCycleProgress(
   cycle: CycleInput,
   sessions: TimedSession[],
   now: Date,
 ): CycleProgressView {
   const inCycle = sessions.filter((session) => session.cycleId === cycle.id);
-  const counted = inCycle.filter((session) => isCountedStatus(session.status)).length;
+  const tally = tallyCycle(cycle, inCycle);
+  const counted = tally.done;
   const hasUpcoming = inCycle.some((session) => isUpcoming(session, now));
 
   const start = dateToCalendarDate(cycle.startDate);
@@ -112,6 +171,7 @@ export function buildCycleProgress(
   const daysLeft = Math.min(windowDays, Math.max(0, daysBetween(today, deadline) + 1));
 
   return {
+    tally,
     cycleNumber: cycle.cycleNumber,
     status: cycle.status,
     startDate: toDateKey(start),

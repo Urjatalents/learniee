@@ -18,6 +18,7 @@ import {
   type SessionInput,
 } from "@/features/parent/utils/classProgress";
 import { isGroupType } from "@/features/courses/utils/groupClass";
+import { getGroupStatus } from "@/features/teacher/utils/groupStatus";
 import { buildSessionTracker } from "@/features/teacher/utils/sessionTracker";
 import { usesClassView } from "@/features/parent/utils/classView";
 import type { ParentClassSummary } from "@/features/parent/types/myClasses";
@@ -232,6 +233,23 @@ export async function getTeacherClasses(
     }
   }
 
+  const groupIds = [...byCourse].filter(([, entry]) => entry.isGroup).map(([id]) => id);
+  const groupCourses = await prisma.course.findMany({
+    where: { id: { in: groupIds }, teacherId },
+    select: {
+      id: true,
+      groupDays: true,
+      groupMode: true,
+      groupJoinMode: true,
+      groupStartDate: true,
+      groupEndDate: true,
+      groupRegStartDate: true,
+      groupRegEndDate: true,
+      groupContinuations: { where: { decision: "CLOSE" }, select: { id: true }, take: 1 },
+    },
+  });
+  const groupById = new Map(groupCourses.map((course) => [course.id, course]));
+
   const classes: TeacherClassSummary[] = [];
 
   for (const [
@@ -281,8 +299,33 @@ export async function getTeacherClasses(
       now,
     );
 
+    const group = groupById.get(courseId);
+    const groupStatus = group
+      ? getGroupStatus(
+          {
+            days: group.groupDays,
+            mode: group.groupMode,
+            joinMode: group.groupJoinMode,
+            startDate: group.groupStartDate,
+            endDate: group.groupEndDate,
+            regStartDate: group.groupRegStartDate,
+            regEndDate: group.groupRegEndDate,
+            closeDecided: group.groupContinuations.length > 0,
+            activeStudents: activeStudentCount,
+            hasStarted: courseEnrollments.some((enrollment) =>
+              (sessions.get(enrollment.id) ?? []).some(
+                (s) => s.startsAt !== null && s.startsAt <= now && s.status !== "CANCELLED",
+              ),
+            ),
+            hasUpcoming: tracker.upcoming.length > 0,
+          },
+          now,
+        )
+      : null;
+
     classes.push({
       ...tracker,
+      groupStatus,
       courseId,
       courseTitle,
       subject,

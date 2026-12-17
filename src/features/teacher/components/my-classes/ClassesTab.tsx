@@ -10,9 +10,19 @@ import { CLASS_ROW_COLS } from "@/features/parent/components/my-classes/PdClassR
 import { SubjectGlyph, subjectTheme } from "@/features/parent/components/my-classes/pdClassesUi";
 import { whenLabel, dayDiff } from "@/features/parent/components/home/homeLogic";
 import { useTeacherClasses } from "@/features/teacher/hooks/useMyClasses";
-import type { TeacherClassSummary } from "@/features/teacher/types/myClasses";
+import type { GroupStatus, TeacherClassSummary } from "@/features/teacher/types/myClasses";
 import ClassesOverview from "./ClassesOverview";
+import SessionRing from "./SessionRing";
 import { TD_CARD } from "./TeacherUi";
+
+const GROUP_STATUS: Record<GroupStatus, { label: string; className: string }> = {
+  OPENING_SOON: { label: "Opening soon", className: "bg-slate-100 text-slate-600" },
+  REGISTRATION: { label: "Registration", className: "bg-blue-100 text-blue-700" },
+  STARTING_SOON: { label: "Starting soon", className: "bg-violet-100 text-violet-700" },
+  ONGOING: { label: "Ongoing", className: "bg-green-100 text-green-700" },
+  CLOSING: { label: "Closing", className: "bg-amber-100 text-amber-700" },
+  CLOSED: { label: "Closed", className: "bg-red-100 text-red-600" },
+};
 
 function ClassRow({
   c,
@@ -26,7 +36,12 @@ function ClassRow({
   const color = subjectTheme(c.subject).color;
   const next = c.nextSessionAt ? new Date(c.nextSessionAt) : null;
   const today = next ? dayDiff(next, now) === 0 : false;
-  const pct = c.averageProgressPercent;
+  const pct = c.isGroup
+    ? c.tally.total > 0
+      ? Math.round((c.tally.done / c.tally.total) * 100)
+      : 0
+    : c.averageProgressPercent;
+  const status = c.groupStatus ? GROUP_STATUS[c.groupStatus] : null;
   const titleClass =
     "text-left text-[15px] font-semibold leading-[1.3] text-pd-ink after:absolute after:inset-0 after:content-['']";
   // A group class is one shared class: its Start / Join page opens straight
@@ -35,10 +50,10 @@ function ClassRow({
   const groupStartHref = c.isGroup && c.nextSessionId ? `/teacher/classes/${c.nextSessionId}/start` : null;
   const live = c.liveNowCount > 0;
 
-  return (
+  const row = (
     <article
       style={{ "--sc": color } as CSSProperties}
-      className={`${CLASS_ROW_COLS} relative border-t border-pd-line px-[18px] py-3.5 transition-colors first:border-t-0 hover:bg-[#faf9fe] max-[760px]:gap-y-3 max-[760px]:px-4`}
+      className={`${CLASS_ROW_COLS} relative ${c.isGroup ? "min-w-0 flex-1" : "border-t border-pd-line first:border-t-0"} px-[18px] py-3.5 transition-colors hover:bg-[#faf9fe] max-[760px]:gap-y-3 max-[760px]:px-4`}
     >
       <SubjectGlyph
         subject={c.subject}
@@ -86,7 +101,7 @@ function ClassRow({
       </div>
 
       <div className="flex min-w-0 flex-col gap-[3px] max-[760px]:col-start-2">
-        <small className="text-xs text-pd-ink3">Average cycle progress</small>
+        <small className="text-xs text-pd-ink3">{c.isGroup ? "Class progress" : "Average cycle progress"}</small>
         <div className="h-[5px] overflow-hidden rounded-full" style={{ background: `color-mix(in srgb, ${color} 16%, #fff)` }}>
           <i className="block h-full rounded-[inherit]" style={{ width: `${pct}%`, background: color }} />
         </div>
@@ -104,6 +119,22 @@ function ClassRow({
         </Link>
       </div>
     </article>
+  );
+
+  if (!c.isGroup) return row;
+
+  return (
+    <div className="flex items-center border-t border-pd-line first:border-t-0 max-[760px]:flex-col max-[760px]:items-stretch">
+      <div className="flex w-[124px] shrink-0 flex-col items-center gap-1.5 py-3 pl-2 max-[760px]:w-full max-[760px]:pb-0">
+        <SessionRing tally={c.tally} color={color} />
+        {status && (
+          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${status.className}`}>
+            {status.label}
+          </span>
+        )}
+      </div>
+      {row}
+    </div>
   );
 }
 
@@ -149,15 +180,20 @@ export default function ClassesTab({
         </div>
       ) : (
         <>
-          <ClassesOverview classes={classes} now={now} />
+          <ClassesOverview classes={classes} now={now} showTracker={!groupOnly} />
           <div className={TD_CARD}>
-            <div
-              className={`${CLASS_ROW_COLS} border-b border-pd-line bg-pd-bg px-[18px] py-2.5 text-xs font-semibold text-pd-ink3 max-[760px]:hidden`}
-            >
-              <span>Course</span>
-              <span>Next class</span>
-              <span>Progress</span>
-              <span />
+            <div className="flex border-b border-pd-line bg-pd-bg max-[760px]:hidden">
+              {groupOnly && (
+                <span className="w-[124px] shrink-0 py-2.5 text-center text-xs font-semibold text-pd-ink3">
+                  Sessions
+                </span>
+              )}
+              <div className={`${CLASS_ROW_COLS} min-w-0 flex-1 px-[18px] py-2.5 text-xs font-semibold text-pd-ink3`}>
+                <span>Course</span>
+                <span>Next class</span>
+                <span>Progress</span>
+                <span />
+              </div>
             </div>
             {classes.map((c) => (
               <ClassRow key={c.courseId} c={c} now={now} onManageGroup={onManageGroup} />

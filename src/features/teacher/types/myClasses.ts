@@ -2,6 +2,7 @@ import type {
   ClassSessionItem,
   CycleProgressView,
   ParentClassSummary,
+  SessionTally,
 } from "@/features/parent/types/myClasses";
 
 /** One upcoming class on a course card. A group class appears once. */
@@ -14,6 +15,14 @@ export interface TeacherUpcomingSlot {
   /** Students booked into this class. */
   studentCount: number;
 }
+
+export type GroupStatus =
+  | "OPENING_SOON"
+  | "REGISTRATION"
+  | "STARTING_SOON"
+  | "ONGOING"
+  | "CLOSING"
+  | "CLOSED";
 
 /** One card on the Teacher's "My Classes" list — one course. */
 export interface TeacherClassSummary {
@@ -37,9 +46,10 @@ export interface TeacherClassSummary {
   nextSessionId: string | null;
   /** Average cycle progress (0–100) across the course's ACTIVE students. */
   averageProgressPercent: number;
-  /** Sessions done in the current cycle(s). A group class counts once. */
-  completedSessions: number;
-  totalSessions: number;
+  /** Sessions of the current cycle(s). A group class counts once. */
+  tally: SessionTally;
+  /** Null for individual courses. */
+  groupStatus: GroupStatus | null;
   /** The next class (at most one), for the overview. */
   upcoming: TeacherUpcomingSlot[];
 }

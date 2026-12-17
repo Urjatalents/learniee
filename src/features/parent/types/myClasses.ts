@@ -12,7 +12,22 @@ import type { SessionStatusValue } from "@/features/shared/utils/sessionOutcome"
  */
 
 /** Where the current cycle stands: "Session 3 of 9", day 12 of 45. */
+/** Where the classes of a cycle stand. A replaced (cancelled + made up) class counts once. */
+export interface SessionTally {
+  /** Held, or cancelled late / student absent (they count and are paid). */
+  done: number;
+  total: number;
+  /** Still on the calendar, including rescheduled and make-up classes. */
+  toGo: number;
+  /** Held back until a new date is picked. */
+  onHold: number;
+  inReview: number;
+  /** Cancelled or excused with no replacement class. */
+  cancelled: number;
+}
+
 export interface CycleProgressView {
+  tally: SessionTally;
   cycleNumber: number;
   status: "OPEN" | "CLOSED";
   startDate: string;

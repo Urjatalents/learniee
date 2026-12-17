@@ -1,16 +1,13 @@
+import type { SessionTally } from "@/features/parent/types/myClasses";
+import { tallyNotes } from "@/features/parent/utils/classProgress";
+
 const RADIUS = 30;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /** Circle tracker: sessions done out of all sessions in the current cycle(s). */
-export default function SessionRing({
-  done,
-  total,
-  color,
-}: {
-  done: number;
-  total: number;
-  color: string;
-}) {
+export default function SessionRing({ tally, color }: { tally: SessionTally; color: string }) {
+  const { done, total } = tally;
+  const notes = tallyNotes(tally);
   const fraction = total > 0 ? Math.min(1, done / total) : 0;
 
   return (
@@ -39,9 +36,15 @@ export default function SessionRing({
           {total > 0 ? `${done}/${total}` : "—"}
         </b>
       </div>
-      <small className="text-xs text-pd-ink3">
-        {total > 0 ? `${total - done} left` : "No sessions"}
-      </small>
+      {total === 0 ? (
+        <small className="text-xs text-pd-ink3">No sessions</small>
+      ) : (
+        notes.map((note) => (
+          <small key={note} className="whitespace-nowrap text-xs text-pd-ink3">
+            {note}
+          </small>
+        ))
+      )}
     </div>
   );
 }

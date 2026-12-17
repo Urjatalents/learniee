@@ -2,7 +2,7 @@
 
 import CycleProgressRing from "@/features/shared/components/CycleProgressRing";
 import type { CycleProgressView } from "@/features/parent/types/myClasses";
-import { formatDateKeyShort } from "@/features/parent/utils/classProgress";
+import { formatDateKeyShort, tallyNotes } from "@/features/parent/utils/classProgress";
 
 interface Props {
   progress: CycleProgressView | null;
@@ -85,6 +85,9 @@ export default function CycleProgressCard({ progress }: Props) {
           <p className="text-xs text-gray-500 mt-1">
             {countedSessions} of {sessionCount} classes counted
           </p>
+          {tallyNotes(progress.tally).length > 0 && (
+            <p className="text-xs text-gray-500 mt-0.5">{tallyNotes(progress.tally).join(" · ")}</p>
+          )}
         </div>
       </div>
 
