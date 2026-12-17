@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { Loader2, Users } from "lucide-react";
+
+import { Modal } from "@/components/ui/modal";
 
 import {
   ageFitsGroup,
@@ -68,6 +71,8 @@ export default function GroupEnrollSection({
   studentAge,
 }: Props) {
   const waitlist = useGroupWaitlist(courseId);
+  // Which waitlist action is waiting for the parent's "yes" in the confirm pop-up.
+  const [confirmLeave, setConfirmLeave] = useState(false);
   const {
     startDate,
     setStartDate,
@@ -103,7 +108,11 @@ export default function GroupEnrollSection({
   // Registration closes on the teacher's end date, or earlier (the day before the
   // last 4 classes) for a one-time group that allows mid-way joining.
   const registration = groupRegistrationState(group.regStartDate, group.lastRegistrationDate);
-  const registrationOpen = registration === "OPEN";
+  // After the registration period the waitlist is closed; it (and sign-ups) come back
+  // only when the teacher continues the group.
+  const reopened = waitlist.loaded && waitlist.reopened;
+  const registrationOpen = registration === "OPEN" || reopened;
+  const waitlistOpen = waitlist.loaded ? waitlist.open : registration === "OPEN";
   // Only flag a mismatch once a child is picked.
   const ageMismatch =
     studentAge !== null && !ageFitsGroup(studentAge, group.ageMin, group.ageMax);
@@ -160,7 +169,7 @@ export default function GroupEnrollSection({
     !!planProblem;
 
   const total = pricePreview?.totalAmount ?? group.pricePerSession;
-  const canJoinWaitlist = seatState === "WAITLIST" && registrationOpen && !ageMismatch && !myEntry;
+  const canJoinWaitlist = seatState === "WAITLIST" && waitlistOpen && !ageMismatch && !myEntry;
 
   return (
     <div>
@@ -178,7 +187,9 @@ export default function GroupEnrollSection({
               {seatState === "FULL"
                 ? "Full"
                 : seatState === "WAITLIST"
-                  ? "Full · waitlist open"
+                  ? waitlistOpen
+                    ? "Full · waitlist open"
+                    : "Full · waitlist closed"
                   : `${seatsLeft} seat${seatsLeft === 1 ? "" : "s"} left`}
             </span>
           )}
@@ -265,7 +276,14 @@ export default function GroupEnrollSection({
         </p>
       )}
 
-      {seatState === "WAITLIST" && !myOffer && !myEntry && (
+      {seatState === "WAITLIST" && !waitlistOpen && !myOffer && !myEntry && (
+        <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2 mb-3">
+          This group is full and its waitlist is closed because registration has ended. It opens again only if the
+          teacher continues the group.
+        </p>
+      )}
+
+      {seatState === "WAITLIST" && waitlistOpen && !myOffer && !myEntry && (
         <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2 mb-3">
           This group is full. Join the waitlist ({queued} of {waitlistLimit} places taken): if a seat opens, the first
           parent in line is told and gets {GROUP_WAITLIST_OFFER_HOURS} hours to enroll.
@@ -287,7 +305,7 @@ export default function GroupEnrollSection({
         </p>
       )}
 
-      {registration === "CLOSED" && (
+      {registration === "CLOSED" && !reopened && (
         <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2 mb-3">
           Registration for this group has closed.
         </p>
@@ -362,20 +380,76 @@ export default function GroupEnrollSection({
         <button
           type="button"
           disabled={waitlist.busy}
-          onClick={() => waitlist.leave(studentId)}
+          onClick={() => setConfirmLeave(true)}
           className="w-full rounded-xl border border-violet-200 text-brand-dark text-sm font-bold py-3 disabled:opacity-50 flex items-center justify-center gap-2"
         >
           {waitlist.busy && <Loader2 size={14} className="animate-spin" />}
           Leave waitlist
         </button>
       ) : (
-        <PayActions
-          enroll={enroll}
-          total={total}
-          action="Join group"
-          disabled={cannotPay}
-          successPath="/parent/group-classes"
-        />
+        <>
+          <PayActions
+            enroll={enroll}
+            total={total}
+            action="Join group"
+            disabled={cannotPay}
+          />
+
+          {/* A seat was allotted from the waitlist: the parent can give it up so the next parent in line gets it. */}
+          {myOffer && (
+            <button
+              type="button"
+              disabled={waitlist.busy || enrolling}
+              onClick={() => setConfirmLeave(true)}
+              className="mt-2 w-full rounded-full border border-red-100 py-2.5 text-xs font-bold text-red-600 hover:bg-red-50 disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {waitlist.busy && <Loader2 size={13} className="animate-spin" />}
+              Cancel this seat
+            </button>
+          )}
+        </>
+      )}
+
+      {confirmLeave && (
+        <Modal
+          onClose={() => setConfirmLeave(false)}
+          label={myOffer ? "Cancel the allotted seat" : "Leave the waitlist"}
+          panelClassName="max-w-sm rounded-3xl bg-white p-6 text-center shadow-xl"
+        >
+          <p className="font-heading text-base font-bold text-gray-800">
+            {myOffer ? "Cancel this seat?" : "Leave the waitlist?"}
+          </p>
+          <p className="mt-2 text-sm text-gray-600">
+            {myOffer
+              ? "The seat held for your child will go to the next parent in line right away. You can't undo this — to get a seat again you would have to join the waitlist again, if there is room."
+              : "Your child will lose their place in line (#" +
+                (myEntry?.position ?? "?") +
+                "). To get a place again you would have to join the waitlist again, at the back of the line."}
+          </p>
+
+          <div className="mt-5 flex flex-col gap-2">
+            <button
+              type="button"
+              disabled={waitlist.busy}
+              onClick={async () => {
+                await waitlist.leave(studentId);
+                setConfirmLeave(false);
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-red-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+            >
+              {waitlist.busy && <Loader2 size={14} className="animate-spin" />}
+              {myOffer ? "Yes, cancel the seat" : "Yes, leave the waitlist"}
+            </button>
+            <button
+              type="button"
+              disabled={waitlist.busy}
+              onClick={() => setConfirmLeave(false)}
+              className="w-full rounded-full bg-violet-50 px-4 py-2.5 text-sm font-bold text-brand-dark hover:bg-violet-100"
+            >
+              {myOffer ? "Keep my seat" : "Stay on the waitlist"}
+            </button>
+          </div>
+        </Modal>
       )}
     </div>
   );

@@ -15,7 +15,7 @@ import {
 } from "@/features/courses/utils/groupClass";
 import { SEAT_HOLDING_STATUSES, isStudentInGroup } from "@/features/parent/server/enrollment/group";
 import { GROUP_CLOSED_JOIN_MESSAGE } from "@/features/courses/utils/groupContinue";
-import { isGroupClosing } from "@/features/shared/server/groupContinue.service";
+import { isGroupClosing, isGroupContinued } from "@/features/shared/server/groupContinue.service";
 import {
   notifyGroupWaitlistOfferExpired,
   notifyGroupWaitlistSeatOffered,
@@ -85,6 +85,47 @@ function isRegistrationOpen(course: RegistrationCourse): boolean {
       }),
     ) === "OPEN"
   );
+}
+
+export interface WaitlistWindow {
+  /** The waitlist can be joined and seats can be offered. */
+  open: boolean;
+  /** Open only because the Teacher continued the group, after registration ended. */
+  reopened: boolean;
+}
+
+/**
+ * The waitlist exists only while registration is open. Once the registration
+ * period is over it is closed; it opens again only when the Teacher chooses to
+ * continue the (recurring) group. A closed group never has a waitlist.
+ */
+export async function getWaitlistWindow(course: RegistrationCourse & { id: string }): Promise<WaitlistWindow> {
+  if (await isGroupClosing(course.id)) return { open: false, reopened: false };
+
+  if (isRegistrationOpen(course)) return { open: true, reopened: false };
+
+  const reopened = await isGroupContinued(course.id);
+
+  return { open: reopened, reopened };
+}
+
+/** Same as `getWaitlistWindow`, loading the course first. */
+export async function getWaitlistWindowForCourse(courseId: string): Promise<WaitlistWindow> {
+  const course = await prisma.course.findUnique({
+    where: { id: courseId },
+    select: {
+      id: true,
+      groupDays: true,
+      groupMode: true,
+      groupJoinMode: true,
+      groupStartDate: true,
+      groupEndDate: true,
+      groupRegStartDate: true,
+      groupRegEndDate: true,
+    },
+  });
+
+  return course ? getWaitlistWindow(course) : { open: false, reopened: false };
 }
 
 /* ── Counts for course cards / detail ───────────────────────────────── */
@@ -190,7 +231,9 @@ export async function advanceGroupWaitlist(courseId: string, now: Date = new Dat
   if (course.groupMaxStudents == null) return;
 
   const max = course.groupMaxStudents;
-  const canOffer = isRegistrationOpen(course) && !(await isGroupClosing(courseId));
+  // Closed after the registration period; open again only if the Teacher continues the group.
+  const { open: waitlistOpen } = await getWaitlistWindow(course);
+  const canOffer = waitlistOpen;
   const notices: PendingNotice[] = [];
 
   await prisma.$transaction(async (tx) => {
@@ -223,6 +266,15 @@ export async function advanceGroupWaitlist(courseId: string, now: Date = new Dat
         await tx.groupWaitlistEntry.update({
           where: { id: entry.id },
           data: { status: GroupWaitlistStatus.ENROLLED },
+        });
+        continue;
+      }
+
+      // The waitlist is closed: everyone still in line is released (nobody can be offered a seat).
+      if (!waitlistOpen) {
+        await tx.groupWaitlistEntry.update({
+          where: { id: entry.id },
+          data: { status: GroupWaitlistStatus.CANCELLED, offerExpiresAt: null },
         });
         continue;
       }
@@ -368,8 +420,11 @@ export async function joinGroupWaitlist(parentId: string, courseId: string, stud
     throw new GroupWaitlistError(GROUP_CLOSED_JOIN_MESSAGE, 409);
   }
 
-  if (!isRegistrationOpen(course)) {
-    throw new GroupWaitlistError("Registration for this group isn't open, so the waitlist can't be joined.", 409);
+  if (!(await getWaitlistWindow({ ...course, id: courseId })).open) {
+    throw new GroupWaitlistError(
+      "The waitlist is closed because registration for this group has ended. It opens again only if the teacher continues the group.",
+      409,
+    );
   }
 
   if (!ageFitsGroup(studentAgeYears(student), course.groupAgeMin, course.groupAgeMax)) {

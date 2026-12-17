@@ -14,7 +14,7 @@ export interface RenewalRecap {
   /** Classes planned in that cycle. */
   total: number;
   /** Cycles finished before this one. */
-  cyclesCompleted: number;
+  cyclesCompleted?: number;
 }
 
 interface Props {
@@ -22,6 +22,19 @@ interface Props {
   onRenewed?: () => void;
   /** Mini recap shown above the Renew form so renewing feels earned. */
   recap?: RenewalRecap;
+  /** Course name, shown above the card on the dashboard where several classes sit together. */
+  title?: string;
+  /** Replaces the default top margin (the dashboard lays the panel out itself). */
+  className?: string;
+}
+
+/** "2026-12-22" -> "22 Dec 2026". */
+function formatDateKey(key: string): string {
+  const date = new Date(`${key}T00:00:00Z`);
+
+  return Number.isNaN(date.getTime())
+    ? key
+    : date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
 /**
@@ -31,7 +44,7 @@ interface Props {
  * renewed (a next cycle exists) since the Enrollment just keeps
  * going with no further action needed.
  */
-export default function RenewalPanel({ enrollmentId, onRenewed, recap }: Props) {
+export default function RenewalPanel({ enrollmentId, onRenewed, recap, title, className = "mt-4" }: Props) {
   const { status, loading, paying, error, renew, renewWithWallet, walletBalance } =
     useRenewal(enrollmentId);
   const [scheduleDays, setScheduleDays] = useState<number[]>([]);
@@ -57,7 +70,7 @@ export default function RenewalPanel({ enrollmentId, onRenewed, recap }: Props) 
   // Recurring group: tell the parent why Renew isn't open yet (or ever).
   if (!status.eligible && status.groupHold && status.groupHoldMessage) {
     return (
-      <div className="mt-4 bg-violet-50 border border-violet-100 rounded-xl p-3">
+      <div className={`${className} bg-violet-50 border border-violet-100 rounded-xl p-3`}>
         <div className="flex items-center gap-2 mb-1">
           <RefreshCw size={13} className="text-violet-700" />
           <p className="text-xs font-bold text-violet-800">
@@ -131,31 +144,34 @@ export default function RenewalPanel({ enrollmentId, onRenewed, recap }: Props) 
     !!preview && walletBalance !== null && walletBalance >= preview.totalAmount;
 
   return (
-    <div className="mt-4 bg-violet-50 border border-violet-100 rounded-xl p-3">
+    <div className={`${className} bg-violet-50 border border-violet-100 rounded-xl p-3`}>
       <div className="flex items-center gap-2 mb-2">
         <RefreshCw size={13} className="text-violet-700" />
         <p className="text-xs font-bold text-violet-800">
-          Renew cycle {status.currentCycleNumber + 1}
+          {title ? `${title} · ` : ""}Time to renew for cycle {status.currentCycleNumber + 1}
         </p>
       </div>
 
       {recap && (
         <p className="text-[11px] text-violet-700 mb-3">
-          {recap.attended} of {recap.total} classes attended this cycle
-          {recap.cyclesCompleted > 0
-            ? ` · ${recap.cyclesCompleted} earlier cycle${recap.cyclesCompleted === 1 ? "" : "s"} completed`
+          <span className="font-semibold">
+            {recap.attended} of {recap.total} classes attended
+          </span>{" "}
+          this cycle
+          {recap.cyclesCompleted
+            ? `, after ${recap.cyclesCompleted} earlier cycle${recap.cyclesCompleted === 1 ? "" : "s"}`
             : ""}
-          . Keep the momentum going.
+          . Great progress — renew now to keep the momentum going.
         </p>
       )}
 
       {status.scheduleLocked ? (
         <p className="text-[11px] text-violet-700 mb-2">
-          Same group schedule
+          <span className="font-semibold">Same group schedule:</span>{" "}
           {status.currentScheduleDays.length > 0
-            ? ` · ${status.currentScheduleDays.map((d) => WEEKDAY_LABELS[d]).join(", ")}`
-            : ""}
-          {status.currentScheduleTime ? ` · ${formatScheduleTime(status.currentScheduleTime)}` : ""}
+            ? status.currentScheduleDays.map((d) => WEEKDAY_LABELS[d]).join(", ")
+            : "days set by your teacher"}
+          {status.currentScheduleTime ? ` at ${formatScheduleTime(status.currentScheduleTime)}` : ""}
         </p>
       ) : isCustom ? (
         <div className="mb-2">
@@ -195,14 +211,15 @@ export default function RenewalPanel({ enrollmentId, onRenewed, recap }: Props) 
 
       {preview && (
         <p className="text-[11px] text-violet-700 mb-2">
+          <span className="font-semibold">Next cycle:</span>{" "}
           {isCustom
-            ? `${customDates.length} sessions from ${preview.cycleStartKey} · ₹${(
+            ? `${customDates.length} sessions starting ${formatDateKey(preview.cycleStartKey)} · ₹${(
                 customDates.length * preview.ratePerSession
               ).toLocaleString("en-IN")}`
-            : `${preview.sessionCount} sessions from ${preview.cycleStartKey} · ₹${preview.amountPayable.toLocaleString("en-IN")}${
+            : `${preview.sessionCount} sessions starting ${formatDateKey(preview.cycleStartKey)} · ₹${preview.amountPayable.toLocaleString("en-IN")}${
                 preview.isInternationalPayment ? " (incl. surcharge)" : ""
               }`}
-          {scheduleTime ? ` · ${formatScheduleTime(scheduleTime)}` : ""}
+          {scheduleTime ? ` · classes at ${formatScheduleTime(scheduleTime)}` : ""}
         </p>
       )}
 

@@ -7,6 +7,7 @@ import ChildPicker from "./booking/ChildPicker";
 import DemoBookingSection from "./booking/DemoBookingSection";
 import AlreadyEnrolledCard from "./booking/AlreadyEnrolledCard";
 import EnrollSection from "./booking/EnrollSection";
+import EnrollSuccessDialog from "./booking/EnrollSuccessDialog";
 import GroupEnrollSection from "./booking/GroupEnrollSection";
 import { studentAgeYears, type GroupBookingInfo } from "@/features/courses/utils/groupClass";
 import { useDemoBooking } from "./booking/useDemoBooking";
@@ -157,6 +158,9 @@ export default function BookingPanel({
       <h2 className="font-heading text-base font-bold text-gray-800 mb-4">
         Book this course
       </h2>
+
+      {/* Outside the tab content so it survives the pay form turning into "already enrolled". */}
+      <EnrollSuccessDialog enroll={enroll} isGroup={!!group} />
 
       {fromDemoSurvey && (
         <div className="rounded-xl bg-emerald-50 border border-emerald-100 px-3 py-2.5 mb-4 text-xs text-emerald-800 leading-relaxed">

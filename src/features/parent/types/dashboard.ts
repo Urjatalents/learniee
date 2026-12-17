@@ -35,6 +35,8 @@ export interface DashboardClass {
   renewalAmount: number;
   /** The renewal window is open (the Renew button works). */
   renewable: boolean;
+  /** Cycles finished before the current one (for the renewal recap). */
+  cyclesCompleted: number;
 }
 
 export interface DashboardSession {

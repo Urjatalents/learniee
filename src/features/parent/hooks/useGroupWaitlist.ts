@@ -19,6 +19,10 @@ interface WaitlistResponse {
   seatsTaken: number;
   count: number;
   offered: number;
+  /** False once registration has ended, until the teacher continues the group. */
+  open: boolean;
+  /** Open only because the teacher continued the group after registration ended. */
+  reopened: boolean;
   mine: MyWaitlistEntry[];
 }
 
@@ -44,6 +48,8 @@ export function useGroupWaitlist(courseId: string) {
         seatsTaken: json.seatsTaken ?? 0,
         count: json.count ?? 0,
         offered: json.offered ?? 0,
+        open: json.open ?? true,
+        reopened: json.reopened ?? false,
         mine: json.mine ?? [],
       });
     } catch (err) {
@@ -97,6 +103,8 @@ export function useGroupWaitlist(courseId: string) {
     seatsTaken: data?.seatsTaken ?? 0,
     count: data?.count ?? 0,
     offered: data?.offered ?? 0,
+    open: data?.open ?? true,
+    reopened: data?.reopened ?? false,
     mine: data?.mine ?? [],
     busy,
     error,

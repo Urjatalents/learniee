@@ -434,6 +434,33 @@ export async function getGroupRenewalHold(courseId: string, batchEnd: Date): Pro
   return row?.decision === GroupContinuationDecision.CONTINUE ? null : "WAITING_TEACHER";
 }
 
+/**
+ * True while a RECURRING group has a batch the Teacher said "continue" to that
+ * hasn't ended yet, and has not been closed. This is what reopens the waitlist
+ * (and sign-ups) after the registration period is over.
+ */
+export async function isGroupContinued(courseId: string, now: Date = new Date()): Promise<boolean> {
+  const course = await prisma.course.findUnique({
+    where: { id: courseId },
+    select: { type: true, groupKind: true },
+  });
+
+  if (!course || !isGroupType(course.type) || course.groupKind !== DbGroupKind.RECURRING) return false;
+
+  if (await isGroupClosing(courseId)) return false;
+
+  const continued = await prisma.groupContinuation.findFirst({
+    where: {
+      courseId,
+      decision: GroupContinuationDecision.CONTINUE,
+      batchEndDate: { gte: calendarDateToDate(todayInPlatformTz(now)) },
+    },
+    select: { id: true },
+  });
+
+  return continued !== null;
+}
+
 /** True once the Teacher has closed this group: no renewals, no new sign-ups. */
 export async function isGroupClosing(courseId: string): Promise<boolean> {
   const closed = await prisma.groupContinuation.findFirst({

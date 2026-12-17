@@ -32,7 +32,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import { countGroupSeats, countHeldWaitlistOffers, isStudentInGroup } from './group';
 import { GROUP_CLOSED_JOIN_MESSAGE } from "@/features/courses/utils/groupContinue";
-import { isGroupClosing } from "@/features/shared/server/groupContinue.service";
+import { isGroupClosing, isGroupContinued } from "@/features/shared/server/groupContinue.service";
 import { CreateEnrollmentInput, EnrollmentError, MAX_NO_OF_MONTHS, MAX_SESSIONS_PER_MONTH, MIN_SESSIONS_PER_MONTH, PriceOptions, PricedEnrollment, SCHEDULE_TIME_PATTERN } from './types';
 
 /**
@@ -369,7 +369,8 @@ async function priceGroupEnrollment(
       throw new EnrollmentError("Registration for this group hasn't opened yet.", 409);
     }
 
-    if (registration === "CLOSED") {
+    // After the registration period only a group the teacher chose to continue takes new students.
+    if (registration === "CLOSED" && !(await isGroupContinued(course.id))) {
       throw new EnrollmentError("Registration for this group has closed.", 409);
     }
 

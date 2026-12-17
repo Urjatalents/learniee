@@ -334,7 +334,9 @@ export function useEnrollment({
       }
 
       setEnrollSuccess(
-        "Payment successful! Your enrollment is on its way — you can connect with your teacher over chat any time.",
+        group
+          ? "Payment successful! Your child's seat in the group is reserved. The teacher approves the enrollment shortly, and your group classes start from the first class date."
+          : "Payment successful! Your enrollment is on its way — you can connect with your teacher over chat any time.",
       );
       setEnrollChatRoomId(verifyData.enrollment?.chatRoom?.id ?? null);
       reloadWallet();
@@ -385,7 +387,9 @@ export function useEnrollment({
       }
 
       setEnrollSuccess(
-        "Paid from your wallet! Your enrollment is on its way — you can connect with your teacher over chat any time.",
+        group
+          ? "Paid from your wallet! Your child's seat in the group is reserved. The teacher approves the enrollment shortly, and your group classes start from the first class date."
+          : "Paid from your wallet! Your enrollment is on its way — you can connect with your teacher over chat any time.",
       );
       setEnrollChatRoomId(data.enrollment?.chatRoom?.id ?? null);
       reloadWallet();

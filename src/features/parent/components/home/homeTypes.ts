@@ -26,6 +26,10 @@ export interface HomeClass {
   left: number | null;
   /** What the next renewal costs, in rupees. */
   renewalAmount: number;
+  /** The renewal window is open, so the Renew card can show on the home screen. */
+  renewable: boolean;
+  /** Cycles finished before the current one. */
+  cyclesCompleted: number;
 }
 
 export interface HomeSession {

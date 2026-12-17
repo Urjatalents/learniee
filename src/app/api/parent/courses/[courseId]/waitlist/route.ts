@@ -7,6 +7,7 @@ import {
   advanceGroupWaitlistSafely,
   getGroupWaitlistCounts,
   getMyWaitlistEntries,
+  getWaitlistWindowForCourse,
   joinGroupWaitlist,
   leaveGroupWaitlist,
 } from "@/features/shared/server/groupWaitlist.service";
@@ -49,10 +50,11 @@ export async function GET(req: Request, { params }: Ctx) {
     // Move the queue along first so an expired offer or a freed seat shows correctly.
     await advanceGroupWaitlistSafely(courseId);
 
-    const [counts, mine, seatsTaken] = await Promise.all([
+    const [counts, mine, seatsTaken, waitlistWindow] = await Promise.all([
       getGroupWaitlistCounts([courseId]),
       getMyWaitlistEntries(parent.parentId, courseId),
       countGroupSeats(courseId),
+      getWaitlistWindowForCourse(courseId),
     ]);
 
     return NextResponse.json({
@@ -61,6 +63,10 @@ export async function GET(req: Request, { params }: Ctx) {
       seatsTaken,
       count: counts.get(courseId)?.count ?? 0,
       offered: counts.get(courseId)?.offered ?? 0,
+      /** False once registration has ended (until the teacher continues the group). */
+      open: waitlistWindow.open,
+      /** Open only because the teacher continued the group after registration ended. */
+      reopened: waitlistWindow.reopened,
       mine,
     });
   } catch (error) {

@@ -69,6 +69,8 @@ export function toHomeData(d: ParentDashboardData): HomeData {
       total: c.total,
       left: c.daysLeft,
       renewalAmount: c.renewalAmount,
+      renewable: c.renewable,
+      cyclesCompleted: c.cyclesCompleted,
     })),
     sessions,
     homework: d.homework.map((h) => ({

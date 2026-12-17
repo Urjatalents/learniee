@@ -128,6 +128,7 @@ export async function getParentDashboard(
         subject: true,
         sessionsPerMonth: true,
         sessionsCompletedInCycle: true,
+        cyclesCompleted: true,
         monthlyRate: true,
         course: { select: { courseTitle: true, subject: true } },
         teacher: { select: { firstName: true, lastName: true, visibleName: true } },
@@ -316,6 +317,7 @@ export async function getParentDashboard(
         !!cycle &&
         cycle.status === "OPEN" &&
         isRenewalWindowOpen(cycle.endDate, today),
+      cyclesCompleted: e.cyclesCompleted,
     });
   }
 

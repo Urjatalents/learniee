@@ -11,6 +11,7 @@ import HomeLearnerSwitcher from "./HomeLearnerSwitcher";
 import KidsProgress from "./KidsProgress";
 import MessagesCard from "./MessagesCard";
 import RecommendedCourses from "./RecommendedCourses";
+import RenewalNotices from "./RenewalNotices";
 import SetupCard from "./SetupCard";
 import UpNextHero from "./UpNextHero";
 import WalletCard from "./WalletCard";
@@ -133,6 +134,7 @@ export default function ParentHomeScreen() {
               <AttentionList items={attention} />
             </>
           )}
+          <RenewalNotices data={data} filter={filter} onRenewed={reload} />
           <KidsProgress data={data} filter={filter} now={now} />
           <OpenCalendarLink href="/parent/calendar" />
           <RecommendedCourses data={data} filter={filter} />
