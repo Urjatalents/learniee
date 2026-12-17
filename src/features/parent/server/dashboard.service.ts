@@ -6,6 +6,7 @@ import {
 } from "@/features/courses/utils/coursePricing";
 import { getDemoCouponBalance } from "@/features/parent/server/demoCoupon/shared";
 import { listPendingDemoSurveys } from "@/features/parent/server/demoFeedback.service";
+import { listTeacherLeaveNotices } from "@/features/parent/server/teacherLeaveNotices.service";
 import { isRenewalWindowOpen } from "@/features/parent/server/renewal/plan";
 import { getTeacherRatingsByIds } from "@/features/shared/server/review.service";
 import { getTeacherPhotoUrls } from "@/features/shared/server/teacherPhoto.service";
@@ -488,7 +489,10 @@ export async function getParentDashboard(
       }
     : null;
 
+  const teacherLeaves = await listTeacherLeaveNotices(parentId, now);
+
   return {
+    teacherLeaves,
     serverNow: now.toISOString(),
     parentFirstName: profile ? profile.visibleName || profile.firstName : "",
     meetEnabled: isGoogleMeetEnabled(),

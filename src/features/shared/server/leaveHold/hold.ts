@@ -30,7 +30,7 @@ import "server-only";
  * A class of a hand-picked-dates cycle that falls inside approved teacher
  * leave is HELD (`PENDING_RESCHEDULE` + `heldForLeaveAt`) instead of being
  * moved by the system. The parent picks the new date with Patch 6B's
- * pick-a-date step (`parentNoShow/pickNewDate.ts`): same time of day, any
+ * pick-a-date step (`parentNoShow/pickNewDate.ts`): any teacher-free time, any
  * free date up to the cycle's day 45.
  *
  *   parent picks in time      the class is SCHEDULED again on the new date

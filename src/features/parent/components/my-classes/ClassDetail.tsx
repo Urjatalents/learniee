@@ -11,6 +11,7 @@ import ParentResourcePanel from "@/features/parent/components/resources/ParentRe
 import RenewalPanel from "@/features/parent/components/enrollments/RenewalPanel";
 import ClassHeader from "@/features/parent/components/my-classes/ClassHeader";
 import CycleProgressCard from "@/features/parent/components/my-classes/CycleProgressCard";
+import MovedClassesPicker from "@/features/parent/components/my-classes/MovedClassesPicker";
 import NextSessionCard from "@/features/parent/components/my-classes/NextSessionCard";
 import UpcomingSessionsList from "@/features/parent/components/my-classes/UpcomingSessionsList";
 import SessionHistoryList from "@/features/parent/components/my-classes/SessionHistoryList";
@@ -70,7 +71,10 @@ export default function ClassDetail({ enrollmentId, initialTab }: Props) {
     );
   }
 
-  const { enrollment, progress, upcoming, history, needsResponseCount } = detail;
+  const { enrollment, progress, needsResponseCount } = detail;
+  // Leave-held classes are moved on the calendar, not listed one by one.
+  const upcoming = detail.upcoming.filter((s) => !s.heldForLeave);
+  const history = detail.history.filter((s) => !s.heldForLeave);
   const next = upcoming[0] ?? null;
   const ended = enrollment.status === "COMPLETED";
 
@@ -131,7 +135,9 @@ export default function ClassDetail({ enrollmentId, initialTab }: Props) {
               cycle progress + renewal on the right. On a phone the order
               is simply next class → progress → the rest. */}
           <div className="grid gap-5 lg:grid-cols-3 items-start">
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-2 space-y-5">
+              <MovedClassesPicker enrollmentId={enrollment.id} onChanged={reload} />
+
               {next ? (
                 <NextSessionCard key={next.id} sessionId={next.id} label={nextLabel} onChanged={reload} />
               ) : (

@@ -59,6 +59,8 @@ export interface ClassSessionItem {
   cycleNumber: number | null;
   sessionNumber: number | null;
   isMakeup: boolean;
+  /** Held for a leave: picked on the calendar, not listed one by one. */
+  heldForLeave: boolean;
   /** "YYYY-MM-DD". */
   scheduledDate: string;
   startsAt: string;

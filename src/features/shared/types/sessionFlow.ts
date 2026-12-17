@@ -60,7 +60,7 @@ export interface SessionFlowState {
   pickBy: string | null;
   /**
    * Patch 10: a held class that is waiting because of the teacher's approved
-   * leave. The parent picks a new date at the SAME time of day (`scheduledTime`),
+   * leave. The parent picks a new date and a time the teacher is free,
    * on or before `cycleDeadline`.
    */
   heldForLeave: boolean;

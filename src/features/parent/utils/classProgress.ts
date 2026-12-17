@@ -58,6 +58,7 @@ export interface SessionInput {
   cancelledAt: Date | null;
   teacherSummary: string | null;
   teacherSummaryAt: Date | null;
+  heldForLeaveAt?: Date | null;
 }
 
 /** A session that has both times — every cycle-model session does. */
@@ -211,6 +212,7 @@ export function toClassSessionItem(
     cycleNumber: session.cycleId ? (cycleNumbers.get(session.cycleId) ?? null) : null,
     sessionNumber: session.sessionNumber,
     isMakeup: session.makeupForSessionId !== null,
+    heldForLeave: session.status === "PENDING_RESCHEDULE" && Boolean(session.heldForLeaveAt),
     scheduledDate: toDateKey(dateToCalendarDate(session.scheduledDate)),
     startsAt: session.startsAt.toISOString(),
     endsAt: session.endsAt.toISOString(),

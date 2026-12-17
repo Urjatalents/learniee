@@ -23,6 +23,7 @@ import {
   excusedMakeupDeadlineDate,
   extendedDeadlineForLeave,
 } from "@/features/shared/utils/cyclePlan";
+import { minutesToTime } from "@/features/shared/utils/availability";
 import { findNextFreeSlot, type FreeSlot } from "@/features/shared/utils/makeupSlots";
 import { DEFAULT_SESSION_LENGTH_MINUTES, SESSION_POLICY } from "@/lib/platformConfig";
 import { lockCycle, loadSlotContext } from "@/features/shared/server/cycleSlots.service";
@@ -47,7 +48,7 @@ import { hasCancelNotice } from "@/features/shared/utils/sessionOutcome";
  * Patch 9: on a weekly plan (repeating weekdays) a class moves to the
  * END of the plan — same weekday and time, checked against the
  * teacher's free time. Patch 10: on a hand-picked-dates cycle the class is HELD
- * instead — it stays pending and the PARENT picks the new date (same time
+ * instead — it stays pending and the PARENT picks the new date (any teacher-free
  * of day, any free date up to day 45, Patch 6B's pick-a-date step), with
  * reminders and an Admin flag (`leaveHold/hold.ts`). A session that has no
  * free slot inside its window is marked EXCUSED (Phase 2.1): no strike (the leave was
@@ -374,16 +375,19 @@ async function shiftOneSessionInTx(
 
       context.leaves = [...context.leaves, { start: leaveStart, end: leaveEnd }];
 
-      hold =
-        findNextFreeSlot({
-          now,
-          earliest: from,
-          deadline,
-          scheduleDays: [0, 1, 2, 3, 4, 5, 6],
-          time,
-          lengthMinutes,
-          context,
-        }) !== null;
+      // The parent chooses the time too, so any teacher-free time will do.
+      hold = Array.from({ length: 48 }, (_, i) => minutesToTime(i * 30)).some(
+        (candidate) =>
+          findNextFreeSlot({
+            now,
+            earliest: from,
+            deadline,
+            scheduleDays: [0, 1, 2, 3, 4, 5, 6],
+            time: candidate,
+            lengthMinutes,
+            context,
+          }) !== null,
+      );
     }
   } else if (canMove && compareDates(earliest, deadline) <= 0) {
     const context = await loadSlotContext(tx, {
@@ -448,6 +452,12 @@ async function shiftOneSessionInTx(
         scheduledDate: calendarDateToDate(slot.date),
         startsAt: slot.startsAt,
         endsAt: slot.endsAt,
+        ...(byParent
+          ? {}
+          : {
+              movedForLeaveId: source.id,
+              movedFromStartsAt: session.movedFromStartsAt ?? session.startsAt,
+            }),
       },
     });
 

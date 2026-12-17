@@ -127,7 +127,24 @@ export interface DashboardSetup {
   href: string;
 }
 
+export interface DashboardTeacherLeave {
+  key: string;
+  enrollmentId: string;
+  studentId: string;
+  teacherName: string;
+  courseTitle: string;
+  isGroup: boolean;
+  /** "YYYY-MM-DD". */
+  startDate: string;
+  endDate: string;
+  /** Class times (ISO). */
+  moved: { from: string; to: string }[];
+  awaiting: string[];
+  excused: string[];
+}
+
 export interface ParentDashboardData {
+  teacherLeaves: DashboardTeacherLeave[];
   serverNow: string;
   parentFirstName: string;
   meetEnabled: boolean;

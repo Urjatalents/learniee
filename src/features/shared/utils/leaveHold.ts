@@ -2,7 +2,7 @@
  * Patch 10 — a class held for the parent's new date after approved teacher
  * leave (hand-picked-dates cycles). Pure.
  *
- * The parent picks any free date, at the SAME time of day the class had, on
+ * The parent picks any free date, at any time the teacher is free, on
  * or before the cycle's last allowed day (day 45). While the class waits the
  * parent gets reminders; Admin is flagged once time is nearly up. A class
  * nobody picked a date for becomes EXCUSED (leave: no strike, not counted,

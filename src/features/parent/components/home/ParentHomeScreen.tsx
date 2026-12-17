@@ -13,6 +13,7 @@ import MessagesCard from "./MessagesCard";
 import RecommendedCourses from "./RecommendedCourses";
 import RenewalNotices from "./RenewalNotices";
 import SetupCard from "./SetupCard";
+import TeacherLeaveNotices from "./TeacherLeaveNotices";
 import UpNextHero from "./UpNextHero";
 import WalletCard from "./WalletCard";
 import OpenCalendarLink from "@/features/shared/components/home/OpenCalendarLink";
@@ -123,6 +124,7 @@ export default function ParentHomeScreen() {
 
       <div className="mt-6 grid grid-cols-1 items-start gap-6 min-[1180px]:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-6">
+          <TeacherLeaveNotices data={data} filter={filter} />
           {urgent && !heroOpen ? (
             <>
               <AttentionList items={attention} />

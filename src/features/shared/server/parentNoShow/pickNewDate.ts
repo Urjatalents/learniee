@@ -81,8 +81,7 @@ export async function pickNewDate(input: {
   }
 
   const date = parseDateKey(input.date.trim().slice(0, 10));
-  // Patch 10: a leave-held class keeps its time of day.
-  const time = assertValidTime(forLeave ? (session.scheduledTime ?? "") : input.time);
+  const time = assertValidTime(input.time);
 
   if (!date || !time) {
     throw new RescheduleRequestError("Pick a new date and time.");

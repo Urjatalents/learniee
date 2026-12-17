@@ -1228,6 +1228,10 @@ model ClassSession {
   /// Patch 11: set when the PARENT's leave (not the teacher's) held or excused
   /// this class (plain id of the `ParentLeave`, no relation).
   heldForParentLeaveId String?
+  /// Patch 8: the teacher leave that last moved this class (plain id), and the
+  /// time the class had before any leave moved it. Shown on the parent dashboard.
+  movedForLeaveId    String?
+  movedFromStartsAt  DateTime?
   cycle              EnrollmentCycle?    @relation(fields: [cycleId], references: [id], onDelete: Cascade)
   enrollment         Enrollment          @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
   parent             ParentProfile       @relation(fields: [parentId], references: [id], onDelete: Cascade)

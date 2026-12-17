@@ -46,7 +46,7 @@ function ImpactText({ impact }: { impact: NonNullable<AdminLeaveRequest["impact"
       {plural(impact.moving, "class", "classes")} will move to {impact.moving === 1 ? "a new slot" : "new slots"}
       {impact.holding > 0 && (
         <>
-          ; <b>{impact.holding}</b> will stay pending until the parent picks a new date (same time of day,
+          ; <b>{impact.holding}</b> will stay pending until the parent picks a new date (any teacher-free time,
           within 45 days)
         </>
       )}
@@ -179,7 +179,7 @@ export default function LeaveRequestCard({
         <AdminGoldNote title="Waiting for parents">
           {plural(request.waitingForParents, "class", "classes")} of this leave{" "}
           {request.waitingForParents === 1 ? "is" : "are"} pending until the parent picks a new date
-          (same time of day, within 45 days). Parents are reminded; a class nobody picks a date for is
+          (any teacher-free time, within 45 days). Parents are reminded; a class nobody picks a date for is
           excused and a make-up is looked for after the leave.
         </AdminGoldNote>
       )}

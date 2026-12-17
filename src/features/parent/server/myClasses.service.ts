@@ -77,6 +77,7 @@ const sessionSelect = {
   cancelledAt: true,
   teacherSummary: true,
   teacherSummaryAt: true,
+  heldForLeaveAt: true,
 } satisfies Prisma.ClassSessionSelect;
 
 type CycleRow = Prisma.EnrollmentCycleGetPayload<{ select: typeof cycleSelect }>;
@@ -110,6 +111,7 @@ function toSessionInput(row: SessionRow): SessionInput {
     cancelledAt: row.cancelledAt,
     teacherSummary: row.teacherSummary,
     teacherSummaryAt: row.teacherSummaryAt,
+    heldForLeaveAt: row.heldForLeaveAt,
   };
 }
 

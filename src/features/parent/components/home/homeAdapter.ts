@@ -113,6 +113,7 @@ export function toHomeData(d: ParentDashboardData): HomeData {
       kidId: r.studentId,
       href: r.href,
     })),
+    teacherLeaves: d.teacherLeaves ?? [],
     setup: d.setup,
     walletBalance: d.balance,
     freeDemos: d.freeDemosLeft,

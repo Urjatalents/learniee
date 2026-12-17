@@ -9,7 +9,7 @@ import {
   type PlanType,
 } from "@/features/shared/utils/cyclePlan";
 import { WEEKDAY_LABELS } from "@/features/shared/utils/weekdays";
-import { addDays, toDateKey, weekdayOf } from "@/lib/platformTime";
+import { addDays, daysBetween, parseDateKey, toDateKey, weekdayOf } from "@/lib/platformTime";
 
 interface Props {
   /** First day of the cycle, "YYYY-MM-DD" (platform timezone). */
@@ -19,6 +19,8 @@ interface Props {
   selected: string[];
   onToggle: (dateKey: string) => void;
   onClear?: () => void;
+  /** Show every day up to this date instead of one plan cycle. */
+  endDateKey?: string;
   /** Dates that can't be picked. An already selected date can still be removed. */
   isDisabled?: (dateKey: string) => boolean;
 }
@@ -38,6 +40,7 @@ export default function CustomDatePicker({
   onToggle,
   onClear,
   isDisabled,
+  endDateKey,
 }: Props) {
   const cycleWindow = useMemo(
     () => buildCyclePlan(startDateKey, [], planType),
@@ -47,12 +50,17 @@ export default function CustomDatePicker({
   const cells = useMemo(() => {
     if (!cycleWindow) return [];
 
-    return Array.from({ length: cycleWindow.cycleLengthDays }, (_, index) => {
+    const end = endDateKey ? parseDateKey(endDateKey) : null;
+    const length = end
+      ? daysBetween(cycleWindow.startDate, end) + 1
+      : cycleWindow.cycleLengthDays;
+
+    return Array.from({ length }, (_, index) => {
       const date = addDays(cycleWindow.startDate, index);
 
       return { date, key: toDateKey(date) };
     });
-  }, [cycleWindow]);
+  }, [cycleWindow, endDateKey]);
 
   if (!cycleWindow) {
     return (
@@ -69,7 +77,8 @@ export default function CustomDatePicker({
     <div>
       <div className="flex items-center justify-between mb-2">
         <p className="text-[11px] text-gray-500">
-          {formatCycleRange(cycleWindow)} · tap the days you want classes
+          {endDateKey ? "Up to the last allowed day" : formatCycleRange(cycleWindow)} · tap the days you want
+          classes
         </p>
         {onClear && selected.length > 0 && (
           <button

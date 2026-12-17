@@ -115,8 +115,8 @@ export function describeSession(
             tone: "warn",
             title: isTeacher ? "Student leave: waiting for a new date" : "Your leave: pick a new date",
             body: isTeacher
-              ? "This class fell inside the student's leave. The parent will pick a new date at the same time of day. It counts once it is held on the new date."
-              : `This class fell inside your leave, so it needs a new date. Pick any free date at the same time of day${
+              ? "This class fell inside the student's leave. The parent will pick a new date at a time the teacher is free. It counts once it is held on the new date."
+              : `This class fell inside your leave, so it needs a new date. Pick any free date at a time the teacher is free${
                   state.scheduledTime ? ` (${state.scheduledTime})` : ""
                 }, on or before ${lastDay}. If you don't, it is excused (not held against you) and we look for a make-up after the leave.`,
           };
@@ -126,8 +126,8 @@ export function describeSession(
           tone: "warn",
           title: isTeacher ? "Your leave: waiting for the parent's new date" : "Teacher leave: pick a new date",
           body: isTeacher
-            ? "This class fell inside your approved leave. The parent will pick a new date at the same time of day. No strike is recorded, and it counts once it is held on the new date."
-            : `The teacher is on approved leave, so this class needs a new date. Pick any free date at the same time of day${
+            ? "This class fell inside your approved leave. The parent will pick a new date at a time the teacher is free. No strike is recorded, and it counts once it is held on the new date."
+            : `The teacher is on approved leave, so this class needs a new date. Pick any free date at a time the teacher is free${
                 state.scheduledTime ? ` (${state.scheduledTime})` : ""
               }, on or before ${lastDay}. If you don't, it is excused (not held against you) and we look for a make-up after the leave.`,
         };

@@ -433,10 +433,8 @@ export function notifySessionsMovedForLeave(notice: LeaveShiftNotice) {
     const held = notice.held ?? [];
 
     if (held.length > 0) {
-      const shown = held.map((h) => formatPlatformTime(h.from, true)).join("; ");
-
       parts.push(
-        `Please pick a new date for ${held.length === 1 ? "this class" : "these classes"}: ${shown}. Pick any free date at the same time of day, on or before ${formatDayMonth(held[0].lastDay)}. Until you do, ${held.length === 1 ? "it stays" : "they stay"} pending and we will remind you.`,
+        `${held.length} ${held.length === 1 ? "class needs a new date" : "classes need new dates"}. Open the class and pick on the calendar, on or before ${formatDayMonth(held[0].lastDay)}, at a time the teacher is free.`,
       );
     }
 
@@ -451,7 +449,7 @@ export function notifySessionsMovedForLeave(notice: LeaveShiftNotice) {
           ? `Pick new dates for ${notice.byParent ? "your leave" : "teacher leave"}`
           : `Classes moved for ${notice.byParent ? "your leave" : "teacher leave"}`,
       message: `${notice.byParent ? "Your leave is saved" : `${teacherName} is on approved leave`}, so some "${courseTitle}" classes changed. ${parts.join(" ")}`,
-      link: held.length > 0 ? "/parent/my-classes" : "/parent/calendar",
+      link: held.length > 0 ? `/parent/my-classes/${notice.enrollmentId}` : "/parent/calendar",
     });
   });
 }
@@ -552,7 +550,7 @@ export function notifyLeaveHoldReminder(
       recipientRole: R.PARENT,
       type: T.SESSION_MOVED_FOR_LEAVE,
       title: "Pick a new date for your class",
-      message: `The ${sessionWhen(session)} "${courseTitle}" class is waiting for a new date because of the ${session.heldForParentLeaveId ? "student's" : "teacher's"} leave (${left}). Pick any free date at the same time of day, on or before ${formatDayMonth(input.lastDay)}, or the class is excused.`,
+      message: `The ${sessionWhen(session)} "${courseTitle}" class is waiting for a new date because of the ${session.heldForParentLeaveId ? "student's" : "teacher's"} leave (${left}). Pick any free date at a time the teacher is free, on or before ${formatDayMonth(input.lastDay)}, or the class is excused.`,
       link: `/parent/classes/${sessionId}/join`,
     });
 

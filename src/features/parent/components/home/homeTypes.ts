@@ -1,3 +1,5 @@
+import type { DashboardTeacherLeave } from "@/features/parent/types/dashboard";
+
 /**
  * Shapes the Parent Home screen renders. They are built from the real
  * `GET /api/parent/dashboard` response by `homeAdapter.ts`.
@@ -102,6 +104,7 @@ export interface HomeSetup {
 }
 
 export interface HomeData {
+  teacherLeaves: DashboardTeacherLeave[];
   firstName: string;
   kids: HomeKid[];
   classes: HomeClass[];
