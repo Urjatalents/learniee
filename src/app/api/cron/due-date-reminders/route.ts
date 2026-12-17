@@ -40,7 +40,7 @@ export async function GET(req: Request) {
       console.error("Renewal reminder sweep error:", renewalError);
     }
 
-    // Group classes: "continue this group?" prompts and "remind me later"
+    // Group classes: "continue this group?" prompts
     // reminders for recurring groups. Isolated like the sweep above.
     let groupContinue = null;
     try {

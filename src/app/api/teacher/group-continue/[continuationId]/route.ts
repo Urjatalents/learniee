@@ -8,7 +8,7 @@ import {
 import { requireTeacherId } from "@/features/teacher/server/auth";
 
 /**
- * POST { action: "CONTINUE" | "CLOSE" | "LATER", maxStudents? } — the Teacher's
+ * POST { action: "CONTINUE" | "CLOSE", maxStudents? } — the Teacher's
  * answer to "continue this recurring group?". `maxStudents` is only read for
  * CONTINUE. Ownership and state are checked inside the service.
  */
@@ -26,7 +26,7 @@ export async function POST(
 
     if (!isGroupContinueAction(input?.action)) {
       return NextResponse.json(
-        { error: "Choose Continue, Close or Remind me later." },
+        { error: "Choose Continue or Close." },
         { status: 400 },
       );
     }

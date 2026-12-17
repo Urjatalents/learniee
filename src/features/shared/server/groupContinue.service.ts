@@ -10,7 +10,6 @@ import { GROUP_CLASS_TYPE, isGroupType, parseGroupMaxStudents } from "@/features
 import {
   continueAskFromKey,
   fourthLastClassKey,
-  nextReminderAt,
   type GroupContinueAction,
   type GroupHoldState,
 } from "@/features/courses/utils/groupContinue";
@@ -39,7 +38,7 @@ import { prisma } from "@/lib/prisma";
  * (`GroupContinuation`, one row per course + batch end):
  *
  *  - Asked 10 days before a monthly batch ends, or after week 2 of a weekly
- *    group's batch ("remind me later" is allowed until the deadline).
+ *    group's batch.
  *  - Required before the 4th-last class of the batch, which can't be started
  *    until the answer is Yes or No (`getGroupClassStartBlock`).
  *  - No: every current parent is told the group is closing, no one can renew,
@@ -199,7 +198,7 @@ export interface GroupContinuePrompt {
   batchEndDate: string;
   /** When the 4th-last class starts — the answer is needed before it. */
   mustAnswerBy: string;
-  /** True once that class has started counting: "remind me later" is no longer offered. */
+  /** True once that class's start time has passed. */
   overdue: boolean;
   maxStudents: number | null;
   seatsTaken: number;
@@ -227,13 +226,9 @@ export async function listTeacherContinuePrompts(
     include: { course: { select: { courseTitle: true, groupMaxStudents: true } } },
   });
 
-  const due = rows.filter(
-    (row) => row.mustAnswerBy <= now || row.remindAfter === null || row.remindAfter <= now,
-  );
-
   const prompts: GroupContinuePrompt[] = [];
 
-  for (const row of due) {
+  for (const row of rows) {
     prompts.push({
       id: row.id,
       courseId: row.courseId,
@@ -297,7 +292,7 @@ export interface AnswerGroupContinueInput {
   maxStudents?: unknown;
 }
 
-/** The Teacher's answer: continue (with a size), close, or "remind me later". */
+/** The Teacher's answer: continue (with a size) or close. */
 export async function answerGroupContinuation(
   input: AnswerGroupContinueInput,
   now: Date = new Date(),
@@ -313,24 +308,6 @@ export async function answerGroupContinuation(
 
   if (row.decision !== GroupContinuationDecision.PENDING) {
     throw new GroupContinueError("You've already answered this one.", 409);
-  }
-
-  if (input.action === "LATER") {
-    if (row.mustAnswerBy <= now) {
-      throw new GroupContinueError(
-        "The deadline for this question has passed — please answer Continue or Close.",
-        409,
-      );
-    }
-
-    const snoozed = await prisma.groupContinuation.updateMany({
-      where: { id: row.id, decision: GroupContinuationDecision.PENDING },
-      data: { remindAfter: nextReminderAt(now, row.mustAnswerBy) },
-    });
-
-    if (snoozed.count !== 1) throw new GroupContinueError("You've already answered this one.", 409);
-
-    return { action: "LATER" };
   }
 
   if (input.action === "CONTINUE") {
@@ -354,7 +331,6 @@ export async function answerGroupContinuation(
           decision: GroupContinuationDecision.CONTINUE,
           decidedAt: now,
           maxStudents: size.value,
-          remindAfter: null,
         },
       });
 
@@ -377,7 +353,7 @@ export async function answerGroupContinuation(
   await prisma.$transaction(async (tx) => {
     const closed = await tx.groupContinuation.updateMany({
       where: { courseId: row.courseId, decision: GroupContinuationDecision.PENDING },
-      data: { decision: GroupContinuationDecision.CLOSE, decidedAt: now, remindAfter: null },
+      data: { decision: GroupContinuationDecision.CLOSE, decidedAt: now },
     });
 
     if (closed.count < 1) throw new GroupContinueError("You've already answered this one.", 409);
@@ -507,19 +483,17 @@ export async function getGroupClassStartBlock(session: {
 
 export interface GroupContinueSweepResult {
   prompted: number;
-  reminded: number;
 }
 
 /**
- * Sends the first "continue?" notification once a question is due, and the
- * reminder when a "remind me later" runs out. Each is claimed with a
- * conditional update, so a re-run (or two schedulers) never double-sends.
+ * Sends the "continue?" notification once a question is due. Each is claimed
+ * with a conditional update, so a re-run (or two schedulers) never double-sends.
  */
 export async function runGroupContinueSweep(now: Date = new Date()): Promise<GroupContinueSweepResult> {
   await ensureGroupContinuations({}, now);
 
   const todayDate = calendarDateToDate(todayInPlatformTz(now));
-  const result: GroupContinueSweepResult = { prompted: 0, reminded: 0 };
+  const result: GroupContinueSweepResult = { prompted: 0 };
 
   const firstPrompts = await prisma.groupContinuation.findMany({
     where: {
@@ -549,37 +523,6 @@ export async function runGroupContinueSweep(now: Date = new Date()): Promise<Gro
       result.prompted += 1;
     } catch (error) {
       console.error(`Group continue prompt failed for ${row.id}:`, error);
-    }
-  }
-
-  const snoozed = await prisma.groupContinuation.findMany({
-    where: {
-      decision: GroupContinuationDecision.PENDING,
-      remindAfter: { lte: now },
-      batchEndDate: { gte: todayDate },
-    },
-    include: { course: { select: { courseTitle: true } } },
-    take: 500,
-  });
-
-  for (const row of snoozed) {
-    try {
-      const claimed = await prisma.groupContinuation.updateMany({
-        where: { id: row.id, decision: GroupContinuationDecision.PENDING, remindAfter: { lte: now } },
-        data: { remindAfter: null, lastRemindedAt: now },
-      });
-
-      if (claimed.count !== 1) continue;
-
-      await notifyGroupContinuePrompt({
-        teacherId: row.teacherId,
-        courseTitle: row.course.courseTitle,
-        batchEndLabel: dayLabel(row.batchEndDate),
-        reminder: true,
-      });
-      result.reminded += 1;
-    } catch (error) {
-      console.error(`Group continue reminder failed for ${row.id}:`, error);
     }
   }
 

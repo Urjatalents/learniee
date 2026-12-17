@@ -8,6 +8,7 @@ import { BTN_PRI } from "@/features/parent/components/home/HomeBits";
 import { SetupProgressCard } from "@/features/parent/components/home/SetupCard";
 import { dayDiff, greetingFor } from "@/features/parent/components/home/homeLogic";
 import { useServerNow } from "@/features/shared/hooks/useServerNow";
+import GroupContinueBanner from "@/features/teacher/components/my-classes/GroupContinueBanner";
 import { useTeacherHome } from "@/features/teacher/hooks/useTeacherHome";
 
 import TeacherCourseTiles from "./TeacherCourseTiles";
@@ -123,6 +124,8 @@ export default function TeacherHomeScreen() {
           </span>
         ))}
       </div>
+
+      <GroupContinueBanner showGroupLink />
 
       <div className="mt-6 grid grid-cols-1 items-start gap-6 min-[1180px]:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-6">

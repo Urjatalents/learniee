@@ -11,7 +11,6 @@ export function notifyGroupContinuePrompt(args: {
   teacherId: string;
   courseTitle: string | null;
   batchEndLabel: string;
-  reminder?: boolean;
 }) {
   return safe("group continue prompt", async () => {
     const title = args.courseTitle || "your group class";
@@ -19,8 +18,8 @@ export function notifyGroupContinuePrompt(args: {
     await createNotification({
       recipientId: args.teacherId,
       recipientRole: R.TEACHER,
-      type: args.reminder ? T.GROUP_CONTINUE_REMINDER : T.GROUP_CONTINUE_PROMPT,
-      title: args.reminder ? "Reminder: continue this group?" : "Continue this group?",
+      type: T.GROUP_CONTINUE_PROMPT,
+      title: "Continue this group?",
       message: `Will "${title}" continue after ${args.batchEndLabel}? Please answer before the 4th-last class — that class can't be held until you do.`,
       link: "/teacher/group-classes",
     });

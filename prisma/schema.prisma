@@ -437,7 +437,7 @@ enum GroupContinuationDecision {
 ///    always before `mustAnswerBy`.
 ///  - `mustAnswerBy`: start of the 4th-last class of the batch; that class
 ///    can't be started until the answer is CONTINUE or CLOSE.
-///  - `remindAfter`: set by "remind me later"; null = not snoozed.
+///  - `remindAfter`: unused since "remind me later" was removed.
 model GroupContinuation {
   id             String                    @id @default(uuid())
   courseId       String

@@ -314,7 +314,7 @@ async function main() {
     try {
       const { runGroupContinueSweep } = await import("../src/features/shared/server/groupContinue.service");
       const r = await runGroupContinueSweep(new Date());
-      console.log(`Continue sweep: ${r.prompted} prompt(s) sent, ${r.reminded} reminder(s).`);
+      console.log(`Continue sweep: ${r.prompted} prompt(s) sent.`);
     } catch (e) {
       console.warn("Could not run the sweep here (run with --conditions=react-server). It will fire on the next daily cron, or call /api/cron/due-date-reminders. Reason:", (e as Error).message);
     }

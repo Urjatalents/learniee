@@ -26,13 +26,10 @@ export const GROUP_CONTINUE_ASK_DAYS_BEFORE_END = 10;
 export const GROUP_CONTINUE_ASK_AFTER_DAYS = 14;
 /** The prompt always comes at least this many days before the 4th-last class. */
 export const GROUP_CONTINUE_MIN_LEAD_DAYS = 2;
-/** "Remind me later" snoozes for this long (hours). */
-export const GROUP_CONTINUE_SNOOZE_HOURS = 24;
-
-export type GroupContinueAction = "CONTINUE" | "CLOSE" | "LATER";
+export type GroupContinueAction = "CONTINUE" | "CLOSE";
 
 export function isGroupContinueAction(value: unknown): value is GroupContinueAction {
-  return value === "CONTINUE" || value === "CLOSE" || value === "LATER";
+  return value === "CONTINUE" || value === "CLOSE";
 }
 
 /**
@@ -81,19 +78,6 @@ export function continueAskFromKey(input: {
   if (compareDates(ask, start) < 0) ask = start;
 
   return toDateKey(ask);
-}
-
-/**
- * When "remind me later" should ring again: a day from now, but never later
- * than 6 hours before the deadline (and not sooner than an hour from now).
- */
-export function nextReminderAt(now: Date, mustAnswerBy: Date): Date {
-  const snooze = new Date(now.getTime() + GROUP_CONTINUE_SNOOZE_HOURS * 3_600_000);
-  const beforeDeadline = new Date(mustAnswerBy.getTime() - 6 * 3_600_000);
-  const soonest = new Date(now.getTime() + 3_600_000);
-  const wanted = snooze < beforeDeadline ? snooze : beforeDeadline;
-
-  return wanted < soonest ? soonest : wanted;
 }
 
 /** Plain-English wording of the two "can't continue" states, shared by Parent and Teacher screens. */
