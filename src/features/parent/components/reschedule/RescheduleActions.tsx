@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { PD_BTN_DTXT_SM, PD_BTN_PRI_SM, PD_BTN_SEC_SM } from "@/features/parent/components/courses/pdUi";
 import { Tag } from "@/features/parent/components/home/HomeBits";
 import { statusTag } from "@/features/parent/components/reschedule/rescheduleLogic";
@@ -22,9 +24,17 @@ interface Props {
 
 /** Approve / Decline (teacher asked), Withdraw (you asked), or the final status tag. */
 export default function RescheduleActions({ request: r, acting, compact, onAct }: Props) {
+  const chatId = r.enrollment.chatRoom?.id;
+  const discuss = chatId ? (
+    <Link href={`/parent/chat/${chatId}`} className={PD_BTN_SEC_SM}>
+      Discuss a change
+    </Link>
+  ) : null;
+
   if (isPendingOnViewer(r, "PARENT")) {
     return (
       <>
+        {discuss}
         <button type="button" disabled={acting} onClick={() => onAct("approve", r)} className={PD_BTN_PRI_SM}>
           Approve
         </button>
@@ -37,9 +47,12 @@ export default function RescheduleActions({ request: r, acting, compact, onAct }
 
   if (r.status === "PENDING_TEACHER_APPROVAL") {
     return (
-      <button type="button" disabled={acting} onClick={() => onAct("cancel", r)} className={PD_BTN_DTXT_SM}>
-        Withdraw
-      </button>
+      <>
+        {discuss}
+        <button type="button" disabled={acting} onClick={() => onAct("cancel", r)} className={PD_BTN_DTXT_SM}>
+          Withdraw
+        </button>
+      </>
     );
   }
 

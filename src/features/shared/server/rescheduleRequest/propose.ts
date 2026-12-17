@@ -212,6 +212,16 @@ export async function proposeReschedule(input: ProposeRescheduleInput) {
     }
   }
 
+  // The new slot has to differ from the class's current date and time.
+  if (
+    proposedDate.getTime() === new Date(session.scheduledDate).getTime() &&
+    (proposedTime ?? session.scheduledTime) === session.scheduledTime
+  ) {
+    throw new RescheduleRequestError(
+      "That is the class's current date and time. Pick a different date or time.",
+    );
+  }
+
   await assertNotOnTeacherLeave(session.teacherId, proposedDate);
   await assertNotOnParentLeave(session.studentId, proposedDate);
 

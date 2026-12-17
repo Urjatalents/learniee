@@ -352,6 +352,8 @@ export const requestInclude = {
       id: true,
       subject: true,
       course: { select: { id: true, courseTitle: true } },
+      // Patch 7: lets "Discuss a change" open the enrollment chat.
+      chatRoom: { select: { id: true } },
     },
   },
   teacher: {

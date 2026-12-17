@@ -23,6 +23,7 @@ import {
 import type { RescheduleRequestRow } from "@/features/shared/types/rescheduleRequest";
 
 const MAX_OPTIONS = 12;
+const MIN_REASON = 5;
 
 /** "2026-01-24" -> "24 Jan". */
 function formatLastDay(key: string): string {
@@ -43,7 +44,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** "Request a reschedule" dialog: pick an upcoming class, a new date/time and a reason. */
+/** "Request a reschedule" dialog: pick a child, a course, an upcoming class, a new date/time and a reason. */
 export default function RescheduleRequestDialog({
   kids,
   filter,
@@ -57,43 +58,98 @@ export default function RescheduleRequestDialog({
   const second = useParentCalendar(shiftMonth(thisMonth, 1));
   const loading = first.loading || second.loading;
 
-  // Upcoming classes this month and next, for the chosen learner(s).
+  // Upcoming classes this month and next, for every child.
   const options = useMemo(() => {
     return [...first.occurrences, ...second.occurrences]
-      .filter((o) => o.status === "SCHEDULED" && inKid(filter, o.studentId))
+      .filter((o) => o.status === "SCHEDULED")
       .map((o) => ({
         o,
         start: o.startsAt ? new Date(o.startsAt) : new Date(`${o.date}T${o.time ?? "00:00"}:00`),
       }))
       .filter((x) => x.start.getTime() > now.getTime())
-      .sort((a, b) => a.start.getTime() - b.start.getTime())
-      .slice(0, MAX_OPTIONS);
-  }, [first.occurrences, second.occurrences, filter, now]);
-
-  const defaultDate = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 2);
-    return toIsoDate(d);
-  }, []);
+      .sort((a, b) => a.start.getTime() - b.start.getTime());
+  }, [first.occurrences, second.occurrences, now]);
 
   const [picked, setPicked] = useState<string | null>(initialSessionId);
-  const [date, setDate] = useState(defaultDate);
+  const [kidSel, setKidSel] = useState<string | null>(null);
+  const [courseSel, setCourseSel] = useState<string | null>(null);
+  const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [reason, setReason] = useState("");
   const [fieldError, setFieldError] = useState("");
+  const [errorField, setErrorField] = useState<"" | "reason">("");
 
-  const sessionId =
-    options.find((x) => x.o.id === picked)?.o.id ?? options[0]?.o.id ?? "";
+  // Child -> course -> class. A class opened from "Reschedule" fills all three.
+  const startOption = options.find((x) => x.o.id === picked);
+  const kidId =
+    kidSel ??
+    startOption?.o.studentId ??
+    (kids.length === 1 ? kids[0].id : filter !== "all" ? filter : "");
+
+  const kidOptions = options.filter((x) => x.o.studentId === kidId);
+  const courses: { id: string; title: string }[] = [];
+
+  kidOptions.forEach(({ o }) => {
+    if (!courses.some((c) => c.id === o.courseId)) {
+      courses.push({ id: o.courseId, title: o.courseTitle ?? o.subject ?? "Course" });
+    }
+  });
+
+  const courseId = courseSel ?? startOption?.o.courseId ?? "";
+  const classOptions = kidOptions.filter((x) => x.o.courseId === courseId).slice(0, MAX_OPTIONS);
+  const chosen = classOptions.find((x) => x.o.id === picked) ?? null;
+  const sessionId = chosen?.o.id ?? "";
   const { submit, submitting, error } = useProposeSessionReschedule(sessionId);
+
+  function pickKid(id: string) {
+    setKidSel(id);
+    setCourseSel(null);
+    setPicked(null);
+    resetSlot();
+  }
+
+  function pickCourse(id: string) {
+    setKidSel(kidId);
+    setCourseSel(id);
+    setPicked(null);
+    resetSlot();
+  }
+
+  function pickClass(id: string) {
+    setKidSel(kidId);
+    setCourseSel(courseId);
+    setPicked(id || null);
+    resetSlot();
+  }
+
+  function resetSlot() {
+    setDate("");
+    setTime("");
+    setFieldError("");
+    setErrorField("");
+  }
+
+  // The class's current slot: a new request must differ from it.
+  const originalDate = chosen?.o.date.slice(0, 10) ?? "";
+  const originalTime = chosen?.o.time ?? "";
+  const isOriginalDay = Boolean(date) && date === originalDate;
 
   // Patch 5: only the times the teacher is free for the whole class.
   const free = useRescheduleFreeTimes("parent", sessionId, date);
-  const chosenTime = free.hasWindows && !free.times.includes(time) ? "" : time;
+  const freeTimes = isOriginalDay ? free.times.filter((t) => t !== originalTime) : free.times;
+  const chosenTime = free.hasWindows && !freeTimes.includes(time) ? "" : time;
   // Patch 6A: day 45 is the last allowed day; later dates are blocked with a message.
   const beyondLimit = Boolean(free.lastDate && date > free.lastDate);
+  const sameSlot = Boolean(chosen) && isOriginalDay && Boolean(chosenTime) && chosenTime === originalTime;
 
   async function handleSend() {
-    if (!sessionId) return;
+    if (!sessionId) {
+      setFieldError("Pick a child, a course and a class first.");
+      setErrorField("");
+      return;
+    }
+
+    setErrorField("");
 
     if (beyondLimit) {
       setFieldError(free.limitMessage || "That date is past the last allowed day.");
@@ -103,8 +159,20 @@ export default function RescheduleRequestDialog({
       setFieldError("Pick a new date and time.");
       return;
     }
-    if (reason.trim().length < 5) {
-      setFieldError("Please add a short reason.");
+    if (sameSlot) {
+      setFieldError("That is the class's current date and time. Pick a different date or time.");
+      return;
+    }
+    const reasonLen = reason.trim().length;
+
+    if (reasonLen === 0) {
+      setFieldError("Please add a reason.");
+      setErrorField("reason");
+      return;
+    }
+    if (reasonLen < MIN_REASON) {
+      setFieldError(`Please add a little more detail (at least ${MIN_REASON} characters).`);
+      setErrorField("reason");
       return;
     }
 
@@ -133,7 +201,7 @@ export default function RescheduleRequestDialog({
           <button
             type="button"
             onClick={handleSend}
-            disabled={submitting || loading || !sessionId || beyondLimit}
+            disabled={submitting || loading || !sessionId || beyondLimit || sameSlot}
             className={PD_BTN_PRI}
           >
             {submitting ? "Sending…" : "Send request"}
@@ -149,6 +217,56 @@ export default function RescheduleRequestDialog({
         noValidate
         className="flex flex-col gap-5"
       >
+        {kids.length > 1 && (
+          <div className="flex flex-col gap-2">
+            <label htmlFor="rs-k" className={PD_LABEL}>
+              Which child?
+            </label>
+            <select
+              id="rs-k"
+              value={kidId}
+              disabled={loading}
+              onChange={(e) => pickKid(e.target.value)}
+              className={PD_INPUT}
+            >
+              <option value="">Select a child</option>
+              {kids.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-2">
+          <label htmlFor="rs-c" className={PD_LABEL}>
+            Which course?
+          </label>
+          <select
+            id="rs-c"
+            value={courseId}
+            disabled={loading || !kidId || courses.length === 0}
+            onChange={(e) => pickCourse(e.target.value)}
+            className={PD_INPUT}
+          >
+            <option value="">
+              {loading
+                ? "Loading courses…"
+                : !kidId
+                  ? "Select a child first"
+                  : courses.length === 0
+                    ? "No upcoming classes"
+                    : "Select a course"}
+            </option>
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.title}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <div className="flex flex-col gap-2">
           <label htmlFor="rs-s" className={PD_LABEL}>
             Which class?
@@ -156,17 +274,14 @@ export default function RescheduleRequestDialog({
           <select
             id="rs-s"
             value={sessionId}
-            disabled={loading || options.length === 0}
-            onChange={(e) => setPicked(e.target.value)}
+            disabled={loading || !courseId || classOptions.length === 0}
+            onChange={(e) => pickClass(e.target.value)}
             className={PD_INPUT}
           >
-            {options.length === 0 && (
-              <option value="">{loading ? "Loading classes…" : "No upcoming classes"}</option>
-            )}
-            {options.map(({ o, start }) => (
+            <option value="">{courseId ? "Select a class" : "Select a course first"}</option>
+            {classOptions.map(({ o, start }) => (
               <option key={o.id} value={o.id}>
-                {o.courseTitle ?? o.subject ?? "Class"}
-                {kids.length > 1 ? ` (${o.studentName.split(/\s+/)[0]})` : ""} — {whenLabel(start, now)}
+                {whenLabel(start, now)}
               </option>
             ))}
           </select>
@@ -181,10 +296,14 @@ export default function RescheduleRequestDialog({
               id="rs-d"
               type="date"
               value={date}
+              disabled={!sessionId}
               min={toIsoDate(now)}
               max={free.lastDate ?? undefined}
               aria-invalid={beyondLimit || undefined}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e) => {
+                setDate(e.target.value);
+                setFieldError("");
+              }}
               className={PD_INPUT}
             />
             {free.lastDate && (
@@ -206,18 +325,23 @@ export default function RescheduleRequestDialog({
               <select
                 id="rs-t"
                 value={chosenTime}
-                disabled={free.loading || free.times.length === 0}
-                onChange={(e) => setTime(e.target.value)}
+                disabled={!date || free.loading || freeTimes.length === 0}
+                onChange={(e) => {
+                  setTime(e.target.value);
+                  setFieldError("");
+                }}
                 className={PD_INPUT}
               >
                 <option value="">
                   {free.loading
                     ? "Loading free times…"
-                    : free.times.length === 0
-                      ? "No free time on this date"
-                      : "Pick a time"}
+                    : !date
+                      ? "Pick a date first"
+                      : freeTimes.length === 0
+                        ? "No free time on this date"
+                        : "Pick a time"}
                 </option>
-                {free.times.map((t) => (
+                {freeTimes.map((t) => (
                   <option key={t} value={t}>
                     {formatClockTime(t)}
                   </option>
@@ -228,9 +352,18 @@ export default function RescheduleRequestDialog({
                 id="rs-t"
                 type="time"
                 value={time}
-                onChange={(e) => setTime(e.target.value)}
+                disabled={!sessionId}
+                onChange={(e) => {
+                  setTime(e.target.value);
+                  setFieldError("");
+                }}
                 className={PD_INPUT}
               />
+            )}
+            {sameSlot && (
+              <span role="alert" className={PD_ERR}>
+                That is the class&apos;s current time. Pick a different date or time.
+              </span>
             )}
             {free.error && (
               <span role="alert" className={PD_ERR}>
@@ -248,10 +381,19 @@ export default function RescheduleRequestDialog({
             id="rs-r"
             maxLength={300}
             value={reason}
-            aria-invalid={fieldError.includes("reason") || undefined}
-            onChange={(e) => setReason(e.target.value)}
+            aria-invalid={errorField === "reason" || undefined}
+            onChange={(e) => {
+              setReason(e.target.value);
+              if (errorField === "reason") {
+                setFieldError("");
+                setErrorField("");
+              }
+            }}
             className={TEXTAREA}
           />
+          <span className="text-xs text-pd-ink3">
+            At least {MIN_REASON} characters · {reason.trim().length}/300
+          </span>
           {shownError && (
             <span role="alert" className={PD_ERR}>
               {shownError}

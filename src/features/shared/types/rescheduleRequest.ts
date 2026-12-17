@@ -32,6 +32,8 @@ export interface RescheduleRequestRow {
     id: string;
     subject: string | null;
     course: { id: string; courseTitle: string | null };
+    /** The enrollment's chat room, when one exists (for "Discuss a change"). */
+    chatRoom?: { id: string } | null;
   };
   teacher: {
     id: string;
