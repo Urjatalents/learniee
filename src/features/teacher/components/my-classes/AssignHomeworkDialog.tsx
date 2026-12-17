@@ -5,6 +5,7 @@ import { useState } from "react";
 import PdDialog from "@/features/shared/components/PdDialog";
 import PdField from "@/features/parent/components/account/PdField";
 import { PD_BTN_PRI, PD_BTN_SEC, PD_INPUT } from "@/features/parent/components/courses/pdUi";
+import { isGroupType } from "@/features/courses/utils/groupClass";
 import { ACTIVE_ENROLLMENT_STATUSES } from "@/features/shared/utils/enrollmentStatus";
 import type { TeacherEnrollment } from "@/features/teacher/hooks/useEnrollments";
 import type { AssignHomeworkInput } from "@/features/teacher/hooks/useHomeworkOverview";
@@ -38,8 +39,14 @@ export default function AssignHomeworkDialog({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // A group class gets ONE homework for the whole group (each student still submits their own work).
+  const courseRows = options.filter((e) => e.course.id === courseId);
+  const isGroup = courseRows.length > 0 && isGroupType(courseRows[0].course.type);
+
   async function submit() {
-    const ids = resolveTargetIds(options, courseId, studentId);
+    const resolved = resolveTargetIds(options, courseId, studentId);
+    // The server hands a group's homework to every student from any one enrollment, so send it once.
+    const ids = isGroup ? resolved.slice(0, 1) : resolved;
 
     if (ids.length === 0) return setError("Choose a course with active students.");
     if (title.trim().length < 3) return setError("Add a title.");
@@ -90,6 +97,13 @@ export default function AssignHomeworkDialog({
             studentId={studentId}
             onCourse={setCourseId}
             onStudent={setStudentId}
+            groupNote={
+              isGroup
+                ? `This is a group class: the homework goes to all ${courseRows.length} student${
+                    courseRows.length === 1 ? "" : "s"
+                  } at once. Each student submits their own work.`
+                : undefined
+            }
           />
           <PdField id="hw-title" label="Title">
             <input id="hw-title" className={PD_INPUT} maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />

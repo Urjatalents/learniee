@@ -19,6 +19,7 @@ import PdErrorState from "@/features/shared/components/PdErrorState";
 import TeacherHomeworkPanel from "@/features/teacher/components/homework/TeacherHomeworkPanel";
 import { useGroupClass } from "@/features/teacher/hooks/useGroupClass";
 import GroupContinueBanner from "./GroupContinueBanner";
+import GroupStatusCard from "./GroupStatusCard";
 import { TD_CARD } from "./TeacherUi";
 
 type Tab = "classes" | "homework" | "announcements" | "students";
@@ -36,7 +37,7 @@ const TABS: { id: Tab; label: string; icon: typeof BookOpen }[] = [
  * announcements to the whole group, and a private 1:1 chat per student.
  */
 export default function GroupWorkspace({ courseId, onBack }: { courseId: string; onBack: () => void }) {
-  const { title, students, announcements, classes, loading, error, broadcast, reload } =
+  const { title, students, announcements, classes, status, loading, error, broadcast, reload } =
     useGroupClass(courseId);
 
   const [now] = useState(() => new Date());
@@ -80,6 +81,8 @@ export default function GroupWorkspace({ courseId, onBack }: { courseId: string;
       </p>
 
       <GroupContinueBanner courseId={courseId} />
+
+      {!error && <GroupStatusCard status={status} />}
 
       {error && !loading ? (
         <div className="mt-4">
@@ -162,14 +165,17 @@ export default function GroupWorkspace({ courseId, onBack }: { courseId: string;
               ) : (
                 <div className="space-y-4">
                   <p className="text-sm text-pd-ink3">
-                    Homework you assign here goes to every student in this group. Each student
-                    submits their own work — pick a student to see their submission.
+                    Assign once and every student in this group gets it — no need to do it kid by kid.
+                    Each student submits their own work; pick a student below to review it.
                   </p>
+                  <label className="block text-xs font-semibold text-pd-ink3" htmlFor="group-hw-student">
+                    Show homework and submissions of
+                  </label>
                   <select
+                    id="group-hw-student"
                     value={activeEnrollmentId}
                     onChange={(e) => setViewing(e.target.value)}
                     className={PD_INPUT}
-                    aria-label="Student"
                   >
                     {students.map((s) => (
                       <option key={s.enrollmentId} value={s.enrollmentId}>
@@ -177,7 +183,11 @@ export default function GroupWorkspace({ courseId, onBack }: { courseId: string;
                       </option>
                     ))}
                   </select>
-                  <TeacherHomeworkPanel key={activeEnrollmentId} enrollmentId={activeEnrollmentId} />
+                  <TeacherHomeworkPanel
+                    key={activeEnrollmentId}
+                    enrollmentId={activeEnrollmentId}
+                    groupSize={students.length}
+                  />
                 </div>
               ))}
 

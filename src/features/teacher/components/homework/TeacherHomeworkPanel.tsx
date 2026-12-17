@@ -125,7 +125,10 @@ function HomeworkCard({
 
 function CreateHomeworkForm({
   onCreate,
+  groupSize,
 }: {
+  /** Group class: the homework goes to this many students at once. */
+  groupSize?: number;
   onCreate: (input: {
     title: string;
     instructions?: string;
@@ -170,7 +173,14 @@ function CreateHomeworkForm({
       onSubmit={handleSubmit}
       className="bg-white border border-purple-100 rounded-xl p-4 space-y-3"
     >
-      <p className="font-bold text-gray-800 text-sm">Assign new homework</p>
+      <p className="font-bold text-gray-800 text-sm">
+        {groupSize ? `Assign homework to all ${groupSize} students` : "Assign new homework"}
+      </p>
+      {groupSize ? (
+        <p className="text-xs text-gray-500 -mt-1">
+          Everyone in the group gets this homework. Each student submits their own work.
+        </p>
+      ) : null}
       <input
         type="text"
         value={title}
@@ -204,20 +214,27 @@ function CreateHomeworkForm({
         disabled={saving || !title.trim()}
         className="text-sm font-bold text-white bg-purple-600 hover:bg-purple-700 disabled:opacity-50 px-4 py-2 rounded-lg"
       >
-        {saving ? "Assigning…" : "Assign homework"}
+        {saving ? "Assigning…" : groupSize ? "Assign to all students" : "Assign homework"}
       </button>
     </form>
   );
 }
 
-export default function TeacherHomeworkPanel({ enrollmentId }: { enrollmentId: string }) {
+export default function TeacherHomeworkPanel({
+  enrollmentId,
+  groupSize,
+}: {
+  enrollmentId: string;
+  /** Group class: shows "assign to all students" wording (the server already fans it out). */
+  groupSize?: number;
+}) {
   const { homeworks, loading, error, create, remove, review } = useTeacherHomework(enrollmentId);
 
   return (
     <div className="space-y-4">
       {error && <ErrorBanner size="compact" spacing={false}>{error}</ErrorBanner>}
 
-      <CreateHomeworkForm onCreate={create} />
+      <CreateHomeworkForm onCreate={create} groupSize={groupSize} />
 
       {loading ? (
         <p className="text-gray-500 text-sm">Loading homework…</p>

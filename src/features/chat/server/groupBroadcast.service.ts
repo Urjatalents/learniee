@@ -5,6 +5,7 @@ import { ChatError } from "@/features/chat/server/chat.service";
 import { screenChatMessage } from "@/features/chat/utils/chatScreening";
 import { isGroupType } from "@/features/courses/utils/groupClass";
 import { notifyChatMessage } from "@/features/shared/server/notificationTriggers.service";
+import { getTeacherGroupStatus } from "@/features/shared/server/groupStatus.service";
 import { ACTIVE_ENROLLMENT_STATUSES } from "@/features/shared/utils/enrollmentStatus";
 
 /**
@@ -154,7 +155,7 @@ async function listUpcomingGroupClasses(
   return [...slots.values()].slice(0, MAX_UPCOMING_SLOTS);
 }
 
-/** Students, announcements, upcoming classes and title for the Teacher's group page. */
+/** Students, announcements, upcoming classes, status and title for the Teacher's group page. */
 export async function getTeacherGroupOverview(teacherId: string, courseId: string) {
   const course = await requireOwnGroupCourse(teacherId, courseId);
 
@@ -189,12 +190,16 @@ export async function getTeacherGroupOverview(teacherId: string, courseId: strin
     select: { id: true, body: true, createdAt: true },
   });
 
-  const classes = await listUpcomingGroupClasses(teacherId, courseId);
+  const [classes, status] = await Promise.all([
+    listUpcomingGroupClasses(teacherId, courseId),
+    getTeacherGroupStatus(courseId),
+  ]);
 
   return {
     course: { id: course.id, title: course.courseTitle },
     students,
     announcements,
     classes,
+    status,
   };
 }

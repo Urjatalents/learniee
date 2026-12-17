@@ -25,6 +25,7 @@ export default function TargetFields({
   onCourse,
   onStudent,
   error,
+  groupNote,
 }: {
   idPrefix: string;
   enrollments: TeacherEnrollment[];
@@ -33,6 +34,11 @@ export default function TargetFields({
   onCourse: (id: string) => void;
   onStudent: (id: string) => void;
   error?: string;
+  /**
+   * Set when the chosen course is a group class that is assigned as ONE thing
+   * (homework): the per-student picker is replaced by this note.
+   */
+  groupNote?: string;
 }) {
   const courses = useMemo(() => {
     const seen = new Map<string, string>();
@@ -69,7 +75,11 @@ export default function TargetFields({
         </select>
       </PdField>
 
-      {students.length > 1 && (
+      {groupNote && (
+        <p className="rounded-xl bg-pd-b50 px-3 py-2 text-[13px] font-semibold text-pd-brand-d">{groupNote}</p>
+      )}
+
+      {!groupNote && students.length > 1 && (
         <PdField id={`${idPrefix}-student`} label="Students">
           <select
             id={`${idPrefix}-student`}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useAutoRefresh } from "@/features/shared/hooks/useAutoRefresh";
 import { isBackgroundRefresh } from "@/lib/refreshBus";
+import type { TeacherGroupStatus } from "@/features/courses/utils/groupStatus";
 
 export interface GroupStudent {
   enrollmentId: string;
@@ -28,6 +29,7 @@ export function useGroupClass(courseId: string) {
   const [students, setStudents] = useState<GroupStudent[]>([]);
   const [announcements, setAnnouncements] = useState<GroupAnnouncement[]>([]);
   const [classes, setClasses] = useState<GroupClassSlot[]>([]);
+  const [status, setStatus] = useState<TeacherGroupStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -45,6 +47,7 @@ export function useGroupClass(courseId: string) {
       setStudents(data.students ?? []);
       setAnnouncements(data.announcements ?? []);
       setClasses(data.classes ?? []);
+      setStatus(data.status ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load the group class.");
     } finally {
@@ -78,5 +81,5 @@ export function useGroupClass(courseId: string) {
     }
   }
 
-  return { title, students, announcements, classes, loading, error, broadcast, reload: load };
+  return { title, students, announcements, classes, status, loading, error, broadcast, reload: load };
 }
