@@ -16,6 +16,8 @@ import {
 } from "@/features/shared/utils/enrollmentStatus";
 import { formatSchedule } from "@/features/shared/utils/weekdays";
 import { formatPlatformTime } from "@/lib/platformTime";
+import { isGroupType } from "@/features/courses/utils/groupClass";
+import { parentClassHref } from "@/features/parent/utils/classHref";
 
 interface Props {
   /** Only show this child's classes; null/undefined = every child. */
@@ -124,7 +126,7 @@ export default function DashboardClassesSection({ studentId = null, limit = 3 }:
             return (
               <Link
                 key={enrollment.id}
-                href={`/parent/my-classes/${enrollment.id}`}
+                href={parentClassHref(enrollment.id, isGroupType(enrollment.course.type))}
                 className="group flex items-center gap-4 bg-white border border-violet-100 rounded-2xl p-4 hover:border-violet-300 hover:shadow-playful transition"
               >
                 {ring ? (

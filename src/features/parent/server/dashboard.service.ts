@@ -1,3 +1,5 @@
+import { isGroupType } from "@/features/courses/utils/groupClass";
+import { parentClassHref } from "@/features/parent/utils/classHref";
 import { getGroupRenewalHold } from "@/features/shared/server/groupContinue.service";
 import { openForSignupWhere } from "@/features/courses/server/openForSignup";
 import {
@@ -131,7 +133,7 @@ export async function getParentDashboard(
         sessionsCompletedInCycle: true,
         cyclesCompleted: true,
         monthlyRate: true,
-        course: { select: { courseTitle: true, subject: true } },
+        course: { select: { courseTitle: true, subject: true, type: true } },
         teacher: { select: { firstName: true, lastName: true, visibleName: true } },
         cycles: {
           orderBy: { cycleNumber: "desc" },
@@ -155,7 +157,7 @@ export async function getParentDashboard(
         studentId: true,
         startsAt: true,
         endsAt: true,
-        enrollment: { select: { subject: true, course: { select: { courseTitle: true, subject: true } } } },
+        enrollment: { select: { subject: true, course: { select: { courseTitle: true, subject: true, type: true } } } },
         teacher: { select: { firstName: true, lastName: true, visibleName: true } },
       },
     }),
@@ -335,6 +337,7 @@ export async function getParentDashboard(
             teacherName: teacherName(s.teacher),
             startsAt: s.startsAt.toISOString(),
             endsAt: s.endsAt.toISOString(),
+            isGroup: isGroupType(s.enrollment.course.type),
           },
         ]
       : [],
@@ -429,7 +432,7 @@ export async function getParentDashboard(
       title: "Please review the updated schedule",
       subtitle: `${teacherName(e.teacher)} suggested changes to ${e.course.courseTitle ?? "your class"}.`,
       ctaLabel: "Review",
-      href: `/parent/my-classes/${e.id}`,
+      href: parentClassHref(e.id, isGroupType(e.course.type)),
       priority: 1,
       daysLeft: null,
     });
@@ -437,25 +440,35 @@ export async function getParentDashboard(
 
   const balance = wallet ? Number(wallet.balance) : 0;
 
+  const groupEnrollmentIds = new Set(
+    enrollments.filter((e) => isGroupType(e.course.type)).map((e) => e.id),
+  );
+
+  // The one place renewals are announced on Home (there is no separate "Time to renew" block).
   for (const c of classes) {
     if (!c.renewable || c.daysLeft === null) continue;
 
+    const isGroup = groupEnrollmentIds.has(c.id);
     const gap = c.renewalAmount - balance;
     const kid = kids.find((k) => k.id === c.studentId);
+    const kidFirst = (kid?.name ?? "").trim().split(/\s+/)[0] || "your child";
     const when = c.daysLeft <= 0 ? "ends today" : `ends in ${c.daysLeft} day${c.daysLeft === 1 ? "" : "s"}`;
+    const price = `₹${Math.ceil(c.renewalAmount).toLocaleString("en-IN")}`;
+    const walletNote =
+      gap > 0
+        ? `Your wallet is ₹${Math.ceil(gap).toLocaleString("en-IN")} short.`
+        : "Your wallet covers it.";
 
     attention.push({
       key: `renew-${c.id}`,
       kind: "RENEW",
       studentId: c.studentId,
-      title: `Renew ${kid?.name ?? "your child"}’s ${c.subject || "class"} class`,
-      subtitle:
-        gap > 0
-          ? `Cycle ${when}. Your wallet is ₹${Math.ceil(gap).toLocaleString("en-IN")} short.`
-          : `Cycle ${when} — renew to keep the same weekly slots.`,
+      title: `Renew ${kidFirst}’s ${c.title || c.subject || "class"}${isGroup ? " (group class)" : ""}`,
+      subtitle: `Cycle ${when} · ${price} to continue. ${walletNote}`,
       ctaLabel: "Renew",
-      href: `/parent/my-classes/${c.id}`,
-      priority: 2,
+      href: parentClassHref(c.id, isGroup),
+      // The last few days come first, with the main button style.
+      priority: c.daysLeft <= 3 ? 1 : 2,
       daysLeft: c.daysLeft,
     });
   }

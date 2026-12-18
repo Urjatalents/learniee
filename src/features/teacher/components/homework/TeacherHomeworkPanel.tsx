@@ -6,14 +6,16 @@ import { Paperclip, Trash2 } from "lucide-react";
 import { uploadFileToS3 } from "@/lib/uploadFileToS3";
 import { useTeacherHomework, type Homework } from "@/features/teacher/hooks/useHomework";
 import ErrorBanner from "@/features/shared/components/ErrorBanner";
+import FilePickerField from "@/features/shared/components/FilePickerField";
+import HomeworkDueBadge from "@/features/shared/components/HomeworkDueBadge";
 
-function formatDate(value: string | null) {
-  if (!value) return null;
-  return new Date(value).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+/** Today as `YYYY-MM-DD` in the browser's timezone, for the date input's `min`. */
+function todayInputValue() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+
+  return `${now.getFullYear()}-${month}-${day}`;
 }
 
 function SubmissionPanel({
@@ -83,8 +85,6 @@ function HomeworkCard({
   onDelete: () => void;
   onReview: (feedback?: string) => void;
 }) {
-  const due = formatDate(homework.dueDate);
-
   return (
     <div className="bg-white border border-purple-100 rounded-xl p-4">
       <div className="flex items-start justify-between gap-3">
@@ -95,7 +95,9 @@ function HomeworkCard({
               {homework.instructions}
             </p>
           )}
-          {due && <p className="text-xs text-gray-400 mt-1">Due {due}</p>}
+          <div className="mt-2">
+            <HomeworkDueBadge dueDate={homework.dueDate} submitted={!!homework.submission} />
+          </div>
           {homework.attachmentUrl && (
             <a
               href={homework.attachmentUrl}
@@ -196,18 +198,24 @@ function CreateHomeworkForm({
         rows={3}
         className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2"
       />
-      <div className="flex flex-wrap gap-3 items-center">
-        <input
-          type="date"
-          value={dueDate}
-          onChange={(e) => setDueDate(e.target.value)}
-          className="text-sm border border-gray-200 rounded-lg px-3 py-2"
-        />
-        <input
-          type="file"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className="text-xs"
-        />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="hw-last-date" className="block text-xs font-bold text-gray-700 mb-1">
+            Last date for submission
+          </label>
+          <input
+            id="hw-last-date"
+            type="date"
+            value={dueDate}
+            min={todayInputValue()}
+            onChange={(e) => setDueDate(e.target.value)}
+            className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2"
+          />
+        </div>
+        <div>
+          <p className="block text-xs font-bold text-gray-700 mb-1">Attachment (optional)</p>
+          <FilePickerField file={file} onChange={setFile} label="Choose file" tone="purple" />
+        </div>
       </div>
       <button
         type="submit"

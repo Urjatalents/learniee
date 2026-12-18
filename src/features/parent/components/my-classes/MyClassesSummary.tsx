@@ -5,6 +5,8 @@ import { AlertTriangle, CalendarClock, CheckCircle2, GraduationCap } from "lucid
 
 import type { ParentEnrollment } from "@/features/parent/hooks/useEnrollments";
 import { usesClassView } from "@/features/parent/utils/classView";
+import { isGroupType } from "@/features/courses/utils/groupClass";
+import { parentClassHref } from "@/features/parent/utils/classHref";
 import { formatClassDay } from "@/features/shared/utils/classTimeLabels";
 import { formatPlatformTime } from "@/lib/platformTime";
 
@@ -64,7 +66,7 @@ export default function MyClassesSummary({ enrollments }: Props) {
 
       {soonest ? (
         <Link
-          href={`/parent/my-classes/${soonest.enrollment.id}`}
+          href={parentClassHref(soonest.enrollment.id, isGroupType(soonest.enrollment.course.type))}
           className="flex items-center gap-3 bg-white border border-violet-100 rounded-2xl p-4 hover:border-violet-300 hover:shadow-playful transition"
         >
           <span className="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center flex-shrink-0">

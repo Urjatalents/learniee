@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import PdDialog from "@/features/shared/components/PdDialog";
+import FilePickerField from "@/features/shared/components/FilePickerField";
 import PdField from "@/features/parent/components/account/PdField";
 import { PD_BTN_PRI, PD_BTN_SEC, PD_INPUT } from "@/features/parent/components/courses/pdUi";
 import { isGroupType } from "@/features/courses/utils/groupClass";
@@ -108,19 +109,14 @@ export default function AssignHomeworkDialog({
           <PdField id="hw-title" label="Title">
             <input id="hw-title" className={PD_INPUT} maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
           </PdField>
-          <PdField id="hw-due" label="Due date">
+          <PdField id="hw-due" label="Last date for submission">
             <input id="hw-due" type="date" className={PD_INPUT} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
           </PdField>
           <PdField id="hw-ins" label="Instructions (optional)">
             <textarea id="hw-ins" className={TD_TEXTAREA} maxLength={2000} value={instructions} onChange={(e) => setInstructions(e.target.value)} />
           </PdField>
           <PdField id="hw-file" label="Attachment (optional)">
-            <input
-              id="hw-file"
-              type="file"
-              className="text-sm text-pd-ink2 file:mr-3 file:rounded-[10px] file:border-0 file:bg-pd-b50 file:px-3 file:py-2 file:text-[13px] file:font-semibold file:text-pd-brand-d"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            />
+            <FilePickerField id="hw-file" file={file} onChange={setFile} label="Choose file" />
           </PdField>
           {error && (
             <span role="alert" className="text-xs font-bold text-pd-red">

@@ -10,6 +10,8 @@ import {
   getEnrollmentStatusLabel,
   getEnrollmentStatusStyle,
 } from "@/features/shared/utils/enrollmentStatus";
+import { isGroupType } from "@/features/courses/utils/groupClass";
+import { parentClassHref } from "@/features/parent/utils/classHref";
 import { formatClassDay } from "@/features/shared/utils/classTimeLabels";
 import { displayName } from "@/features/shared/utils/displayName";
 import { formatSchedule } from "@/features/shared/utils/weekdays";
@@ -53,7 +55,7 @@ export default function MyClassCard({ enrollment }: Props) {
 
   return (
     <Link
-      href={`/parent/my-classes/${enrollment.id}`}
+      href={parentClassHref(enrollment.id, isGroupType(enrollment.course.type))}
       className="group flex flex-col overflow-hidden bg-white border border-violet-100 rounded-3xl hover:border-violet-300 hover:shadow-playful transition"
     >
       <div

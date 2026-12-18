@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ClipboardList, Plus } from "lucide-react";
 
 import ErrorBanner from "@/features/shared/components/ErrorBanner";
+import HomeworkDueBadge from "@/features/shared/components/HomeworkDueBadge";
 import HomeworkGroupedList from "@/features/shared/components/HomeworkGroupedList";
 import HomeworkTabs from "@/features/shared/components/HomeworkTabs";
 import { Tag } from "@/features/parent/components/home/HomeBits";
@@ -110,10 +111,14 @@ export default function HomeworkTab() {
             <div className="flex flex-wrap items-center gap-3">
               <div className="min-w-0 flex-1 basis-[220px]">
                 <b className="block truncate text-sm font-semibold text-pd-ink">{h.title}</b>
-                <small className="block truncate text-xs text-pd-ink3">
-                  {h.dueDate ? `Due ${dShort(h.dueDate)}` : "No due date"}
-                  {h.submission ? ` · Submitted ${dShort(h.submission.submittedAt)}` : ""}
-                </small>
+                <span className="mt-1 flex flex-wrap items-center gap-2">
+                  <HomeworkDueBadge dueDate={h.dueDate} submitted={!!h.submission} />
+                  {h.submission && (
+                    <small className="text-xs text-pd-ink3">
+                      Submitted {dShort(h.submission.submittedAt)}
+                    </small>
+                  )}
+                </span>
                 {h.submission?.status === "REVIEWED" && h.submission.feedback && (
                   <small className="mt-0.5 block text-xs text-pd-ink2">Feedback: {h.submission.feedback}</small>
                 )}

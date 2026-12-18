@@ -23,9 +23,10 @@ interface Props {
 }
 
 /**
- * Session history (Part 2C §1): each class's date, result and the
- * teacher's summary. A class still inside the parent's 48 hours
- * opens with "All good" / "Report a problem" (Part 2A) right there.
+ * Session history (Part 2C §1): one compact row per class (date, result).
+ * Tap a row to see the teacher's summary and details. A class still
+ * inside the parent's 48 hours opens by itself with "All good" /
+ * "Report a problem" (Part 2A) right there.
  */
 export default function SessionHistoryList({ sessions, onChanged }: Props) {
   return (
@@ -41,7 +42,7 @@ export default function SessionHistoryList({ sessions, onChanged }: Props) {
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-1.5">
           {sessions.map((session) => (
             <HistoryRow key={session.id} session={session} onChanged={onChanged} />
           ))}
@@ -82,73 +83,76 @@ function HistoryRow({
           : "border-l-red-300";
 
   return (
-    <div className={`bg-white border border-violet-100 border-l-4 ${accent} rounded-2xl p-4`}>
-      <div className="flex items-start gap-3">
-        <span className="w-12 flex-shrink-0 rounded-xl bg-violet-50 border border-violet-100 text-center py-1">
-          <span className="block text-[10px] font-bold uppercase text-brand leading-tight">
+    <div className={`bg-white border border-violet-100 border-l-4 ${accent} rounded-xl`}>
+      <button
+        type="button"
+        onClick={() => setOpen((current) => !current)}
+        aria-expanded={open}
+        className="w-full flex items-center gap-2.5 px-3 py-2 text-left rounded-xl hover:bg-violet-50/40 transition-colors"
+      >
+        <span className="w-9 flex-shrink-0 rounded-lg bg-violet-50 border border-violet-100 text-center py-0.5">
+          <span className="block text-[9px] font-bold uppercase text-brand leading-tight">
             {tile.month}
           </span>
-          <span className="block font-heading text-lg font-bold text-gray-800 leading-tight">
+          <span className="block font-heading text-sm font-bold text-gray-800 leading-tight">
             {tile.day}
           </span>
         </span>
 
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-gray-800">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13px] font-bold text-gray-800 truncate">
             {tile.weekday} · {formatPlatformTime(start)}
-          </p>
-          <p className="text-xs text-gray-400">
+          </span>
+          <span className="block text-[11px] text-gray-400 truncate">
             {classLabel(session)}
             {session.cycleNumber !== null && ` · Cycle ${session.cycleNumber}`}
-          </p>
-        </div>
+          </span>
+        </span>
 
-        <div className="flex flex-col items-end gap-1 flex-shrink-0">
+        <span className="flex items-center gap-1.5 flex-shrink-0">
+          {session.confirmationPhase === "OPEN" && (
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
+              Please confirm
+            </span>
+          )}
+          {session.confirmationPhase === "REPORTED" && (
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-600">
+              Reported
+            </span>
+          )}
           <span
-            className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
               SESSION_STATUS_STYLE[session.status] ?? "bg-gray-100 text-gray-600"
             }`}
           >
             {SESSION_STATUS_LABEL[session.status] ?? session.status}
           </span>
-
-          {session.confirmationPhase === "OPEN" && (
-            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700">
-              Please confirm
-            </span>
+          {open ? (
+            <ChevronUp size={15} className="text-gray-400" />
+          ) : (
+            <ChevronDown size={15} className="text-gray-400" />
           )}
-          {session.confirmationPhase === "REPORTED" && (
-            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-red-100 text-red-600">
-              Reported
-            </span>
-          )}
-        </div>
-      </div>
-
-      {session.summary ? (
-        <div className="mt-3 bg-violet-50/60 border border-violet-100 rounded-xl px-3 py-2">
-          <p className="text-[11px] font-bold text-violet-800 mb-0.5">Teacher&apos;s summary</p>
-          <p className="text-sm text-gray-700 whitespace-pre-wrap">{session.summary}</p>
-        </div>
-      ) : (
-        session.status === "COMPLETED" && (
-          <p className="mt-3 text-xs text-gray-400">
-            The teacher hasn&apos;t added a summary for this class.
-          </p>
-        )
-      )}
-
-      <button
-        type="button"
-        onClick={() => setOpen((current) => !current)}
-        className="mt-3 flex items-center gap-1 text-xs font-bold text-brand hover:underline"
-        aria-expanded={open}
-      >
-        {open ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-        {open ? "Hide details" : "Details"}
+        </span>
       </button>
 
-      {open && <HistoryDetail sessionId={session.id} onChanged={onChanged} />}
+      {open && (
+        <div className="px-3 pb-3">
+          {session.summary ? (
+            <div className="bg-violet-50/60 border border-violet-100 rounded-lg px-3 py-2">
+              <p className="text-[11px] font-bold text-violet-800 mb-0.5">Teacher&apos;s summary</p>
+              <p className="text-sm text-gray-700 whitespace-pre-wrap">{session.summary}</p>
+            </div>
+          ) : (
+            session.status === "COMPLETED" && (
+              <p className="text-xs text-gray-400">
+                The teacher hasn&apos;t added a summary for this class.
+              </p>
+            )
+          )}
+
+          <HistoryDetail sessionId={session.id} onChanged={onChanged} />
+        </div>
+      )}
     </div>
   );
 }

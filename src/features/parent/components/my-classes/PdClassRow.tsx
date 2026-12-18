@@ -12,6 +12,7 @@ import { PD_BTN_PRI_SM, PD_BTN_SEC_SM } from "@/features/parent/components/cours
 import type { ParentEnrollment } from "@/features/parent/hooks/useEnrollments";
 import { displayName } from "@/features/shared/utils/displayName";
 import { isGroupType } from "@/features/courses/utils/groupClass";
+import { parentClassHref } from "@/features/parent/utils/classHref";
 import { SESSION_POLICY } from "@/lib/platformConfig";
 
 /** Shared column layout: class | next | progress | actions. */
@@ -178,7 +179,7 @@ export default function PdClassRow({ enrollment: e, kind, kids, now }: Props) {
           <span className={titleClass}>{title}</span>
         ) : (
           <Link
-            href={`/parent/my-classes/${e.id}`}
+            href={parentClassHref(e.id, isGroup)}
             className={`${titleClass} after:absolute after:inset-0 after:content-['']`}
           >
             {title}
@@ -216,7 +217,7 @@ export default function PdClassRow({ enrollment: e, kind, kids, now }: Props) {
 
       <div className="relative z-[2] flex min-w-0 items-center justify-end gap-1 max-[760px]:absolute max-[760px]:right-2.5 max-[760px]:top-2.5">
         {renewDue && (
-          <Link href={`/parent/my-classes/${e.id}`} className={PD_BTN_SEC_SM}>
+          <Link href={parentClassHref(e.id, isGroup)} className={PD_BTN_SEC_SM}>
             Renew
           </Link>
         )}

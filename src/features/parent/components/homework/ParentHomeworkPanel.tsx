@@ -5,15 +5,8 @@ import { Paperclip } from "lucide-react";
 
 import { useParentHomework, type Homework } from "@/features/parent/hooks/useHomework";
 import ErrorBanner from "@/features/shared/components/ErrorBanner";
-
-function formatDate(value: string | null) {
-  if (!value) return null;
-  return new Date(value).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
+import FilePickerField from "@/features/shared/components/FilePickerField";
+import HomeworkDueBadge from "@/features/shared/components/HomeworkDueBadge";
 
 function SubmitForm({
   homework,
@@ -45,23 +38,22 @@ function SubmitForm({
         </p>
       )}
 
-      <input
-        type="file"
-        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-        className="text-xs"
-      />
+      <p className="text-xs font-bold text-gray-700">
+        {submission ? "Submit a new version" : "Upload your work"}
+      </p>
+      <FilePickerField file={file} onChange={setFile} label="Choose file" />
       <input
         type="text"
         value={note}
         onChange={(e) => setNote(e.target.value)}
         placeholder="Note (optional)"
-        className="w-full text-xs border border-gray-200 rounded-lg px-2 py-1.5"
+        className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white"
       />
       <button
         type="button"
         disabled={!file || submitting}
         onClick={() => file && onSubmit(file, note || undefined)}
-        className="text-xs font-bold text-white bg-violet-600 hover:bg-violet-700 disabled:opacity-50 px-3 py-1.5 rounded-lg"
+        className="text-sm font-bold text-white bg-violet-600 hover:bg-violet-700 disabled:opacity-50 px-4 py-2 rounded-lg"
       >
         {submitting ? "Uploading…" : submission ? "Resubmit" : "Submit"}
       </button>
@@ -78,8 +70,6 @@ export function HomeworkCard({
   submitting: boolean;
   onSubmit: (file: File, note?: string) => void;
 }) {
-  const due = formatDate(homework.dueDate);
-
   return (
     <div className="bg-white border border-violet-100 rounded-2xl p-4">
       <div className="flex items-start justify-between gap-3">
@@ -90,7 +80,9 @@ export function HomeworkCard({
               {homework.instructions}
             </p>
           )}
-          {due && <p className="text-xs text-gray-400 mt-1">Due {due}</p>}
+          <div className="mt-2">
+            <HomeworkDueBadge dueDate={homework.dueDate} submitted={!!homework.submission} />
+          </div>
           {homework.attachmentUrl && (
             <a
               href={homework.attachmentUrl}

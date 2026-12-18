@@ -1,6 +1,7 @@
 import type { ParentDashboardData } from "@/features/parent/types/dashboard";
 
 import type { HomeData, HomeSession } from "./homeTypes";
+import { parentClassHref } from "@/features/parent/utils/classHref";
 
 const DEMO_FALLBACK_MINUTES = 45;
 
@@ -27,7 +28,7 @@ export function toHomeData(d: ParentDashboardData): HomeData {
         start: new Date(s.startsAt),
         end: new Date(s.endsAt),
         hasLink: d.meetEnabled,
-        href: `/parent/my-classes/${s.enrollmentId}`,
+        href: parentClassHref(s.enrollmentId, s.isGroup),
       }),
     ),
     ...d.demos.map((demo): HomeSession => {

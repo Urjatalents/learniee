@@ -21,6 +21,9 @@ import ErrorBanner from "@/features/shared/components/ErrorBanner";
 interface Props {
   enrollmentId: string;
   initialTab: ClassTab;
+  /** Where "Back" goes: the list the class was opened from. */
+  backHref?: string;
+  backLabel?: string;
 }
 
 const TABS: { id: ClassTab; label: string; icon: typeof CalendarClock }[] = [
@@ -40,16 +43,21 @@ const TABS: { id: ClassTab; label: string; icon: typeof CalendarClock }[] = [
  * data. Resources (Sep 24, 2026) stays open even once the enrollment
  * has `ended`, unlike Homework — resources are permanent once shared.
  */
-export default function ClassDetail({ enrollmentId, initialTab }: Props) {
+export default function ClassDetail({
+  enrollmentId,
+  initialTab,
+  backHref = "/parent/my-classes",
+  backLabel = "Back to My Classes",
+}: Props) {
   const { detail, loading, error, reload } = useClassDetail(enrollmentId);
   const [tab, setTab] = useState<ClassTab>(initialTab);
 
   const backLink = (
     <Link
-      href="/parent/my-classes"
+      href={backHref}
       className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-4"
     >
-      <ArrowLeft size={14} /> Back to My Classes
+      <ArrowLeft size={14} /> {backLabel}
     </Link>
   );
 

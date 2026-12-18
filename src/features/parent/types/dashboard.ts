@@ -18,7 +18,7 @@ export interface DashboardKid {
 export type DashboardClassStatus = "enrolled" | "pending" | "completed";
 
 export interface DashboardClass {
-  /** Enrollment id (links to `/parent/my-classes/[id]`). */
+  /** Enrollment id (links to `/parent/my-classes/[id]`, or `/parent/group-classes/[id]` for a group). */
   id: string;
   studentId: string;
   title: string;
@@ -48,6 +48,8 @@ export interface DashboardSession {
   teacherName: string;
   startsAt: string;
   endsAt: string;
+  /** Group class: its page opens under Group classes. */
+  isGroup: boolean;
 }
 
 export interface DashboardDemo {
