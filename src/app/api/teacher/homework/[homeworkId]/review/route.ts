@@ -7,11 +7,10 @@ import {
 } from "@/features/shared/server/homework.service";
 
 /**
- * PATCH { feedback? }
+ * PATCH { feedback?, grade? }
  *
  * Marks the submission on this homework REVIEWED, optionally with a
- * short feedback note. No numeric grading — see model doc-comment
- * in schema.prisma.
+ * short feedback note and a short free-text grade ("8/10", "A").
  */
 export async function PATCH(
   req: Request,
@@ -28,7 +27,8 @@ export async function PATCH(
     const input = await req.json().catch(() => ({}));
 
     const submission = await reviewSubmission(teacher.teacherId, homeworkId, {
-      feedback: input.feedback,
+      feedback: typeof input.feedback === "string" ? input.feedback : undefined,
+      grade: typeof input.grade === "string" ? input.grade : undefined,
     });
 
     return NextResponse.json({ success: true, submission });

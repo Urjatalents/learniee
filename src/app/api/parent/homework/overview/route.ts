@@ -46,6 +46,7 @@ export async function GET(req: Request) {
               note: hw.submission.note,
               status: hw.submission.status,
               feedback: hw.submission.feedback,
+              grade: hw.submission.grade,
               submittedAt: hw.submission.submittedAt.toISOString(),
               reviewedAt: hw.submission.reviewedAt ? hw.submission.reviewedAt.toISOString() : null,
             }

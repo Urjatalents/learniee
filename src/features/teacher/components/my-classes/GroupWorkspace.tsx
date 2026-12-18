@@ -42,12 +42,12 @@ export default function GroupWorkspace({ courseId, onBack }: { courseId: string;
 
   const [now] = useState(() => new Date());
   const [tab, setTab] = useState<Tab>("classes");
-  const [viewing, setViewing] = useState("");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
 
-  const activeEnrollmentId = viewing || students[0]?.enrollmentId || "";
+  // Any student's enrollment lists the group's assignments (each assignment has one copy per student).
+  const activeEnrollmentId = students[0]?.enrollmentId ?? "";
 
   async function handleSend() {
     const body = draft.trim();
@@ -165,29 +165,11 @@ export default function GroupWorkspace({ courseId, onBack }: { courseId: string;
               ) : (
                 <div className="space-y-4">
                   <p className="text-sm text-pd-ink3">
-                    Assign once and every student in this group gets it — no need to do it kid by kid.
-                    Each student submits their own work; pick a student below to review it.
+                    Assign once and every student in this group gets it. Open an assignment to see who
+                    has submitted and who is still to submit, change the last date and review each
+                    student&apos;s work.
                   </p>
-                  <label className="block text-xs font-semibold text-pd-ink3" htmlFor="group-hw-student">
-                    Show homework and submissions of
-                  </label>
-                  <select
-                    id="group-hw-student"
-                    value={activeEnrollmentId}
-                    onChange={(e) => setViewing(e.target.value)}
-                    className={PD_INPUT}
-                  >
-                    {students.map((s) => (
-                      <option key={s.enrollmentId} value={s.enrollmentId}>
-                        {s.studentName}
-                      </option>
-                    ))}
-                  </select>
-                  <TeacherHomeworkPanel
-                    key={activeEnrollmentId}
-                    enrollmentId={activeEnrollmentId}
-                    groupSize={students.length}
-                  />
+                  <TeacherHomeworkPanel enrollmentId={activeEnrollmentId} groupSize={students.length} />
                 </div>
               ))}
 

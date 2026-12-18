@@ -11,6 +11,7 @@ export interface HomeworkSubmission {
   note: string | null;
   status: "SUBMITTED" | "REVIEWED";
   feedback: string | null;
+  grade: string | null;
   submittedAt: string;
   reviewedAt: string | null;
 }
@@ -24,6 +25,8 @@ export interface Homework {
   dueDate: string | null;
   createdAt: string;
   submission: HomeworkSubmission | null;
+  /** Handed in / reviewed across the whole group (or just this student). */
+  progress: { total: number; submitted: number; reviewed: number };
 }
 
 /** Teacher-side homework list + actions for one enrollment. */
@@ -99,13 +102,13 @@ export function useTeacherHomework(enrollmentId: string) {
     return true;
   }
 
-  async function review(homeworkId: string, feedback?: string) {
+  async function review(homeworkId: string, feedback?: string, grade?: string) {
     setError("");
 
     const res = await fetch(`/api/teacher/homework/${homeworkId}/review`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ feedback }),
+      body: JSON.stringify({ feedback, grade }),
     });
 
     const data = await res.json();

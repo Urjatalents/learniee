@@ -55,7 +55,7 @@ export const TEACHER_NAV_CONFIG: RoleNavConfig = {
       id: "homework",
       label: "Homework",
       href: "/teacher/my-classes?tab=homework",
-      matches: ["/teacher/hw-tests"],
+      matches: ["/teacher/hw-tests", "/teacher/homework"],
       icon: BookOpen,
     },
     resources: {

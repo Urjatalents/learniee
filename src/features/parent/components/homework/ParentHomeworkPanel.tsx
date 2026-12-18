@@ -32,10 +32,19 @@ function SubmitForm({
         </p>
       )}
 
-      {submission?.status === "REVIEWED" && submission.feedback && (
-        <p className="text-xs text-green-700 bg-green-50 border border-green-100 rounded-lg px-2 py-1.5">
-          Teacher feedback: {submission.feedback}
-        </p>
+      {submission?.status === "REVIEWED" && (submission.feedback || submission.grade) && (
+        <div className="text-xs text-green-700 bg-green-50 border border-green-100 rounded-lg px-2 py-1.5 space-y-0.5">
+          {submission.grade && (
+            <p>
+              <span className="font-bold">Grade:</span> {submission.grade}
+            </p>
+          )}
+          {submission.feedback && (
+            <p>
+              <span className="font-bold">Teacher feedback:</span> {submission.feedback}
+            </p>
+          )}
+        </div>
       )}
 
       <p className="text-xs font-bold text-gray-700">

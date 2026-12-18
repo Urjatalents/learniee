@@ -83,6 +83,16 @@ async function requireActiveEnrollment(
   return enrollment;
 }
 
+/** How many students have handed in / been reviewed for one assignment. */
+export interface HomeworkProgress {
+  total: number;
+  submitted: number;
+  reviewed: number;
+}
+
+/** Longest grade the Teacher can type ("8/10", "A+", "Excellent"). */
+const MAX_GRADE_LENGTH = 20;
+
 /** Every homework assignment for an enrollment, newest first. Used by both roles once ownership is checked. */
 export function listHomeworkForEnrollment(enrollmentId: string) {
   return prisma.homework.findMany({
@@ -92,12 +102,50 @@ export function listHomeworkForEnrollment(enrollmentId: string) {
   });
 }
 
+/**
+ * The Teacher's homework list for one enrollment. Each row also carries
+ * `progress`: for a group class that is the whole group (rows sharing a
+ * `groupShareId`), otherwise just this student.
+ */
 export async function listHomeworkForTeacherEnrollment(
   enrollmentId: string,
   teacherId: string,
 ) {
   await requireActiveEnrollment(enrollmentId, { role: "TEACHER", teacherId });
-  return listHomeworkForEnrollment(enrollmentId);
+
+  const rows = await listHomeworkForEnrollment(enrollmentId);
+  const shareIds = [...new Set(rows.flatMap((row) => (row.groupShareId ? [row.groupShareId] : [])))];
+
+  const siblings = shareIds.length
+    ? await prisma.homework.findMany({
+        where: { teacherId, groupShareId: { in: shareIds } },
+        select: { groupShareId: true, submission: { select: { status: true } } },
+      })
+    : [];
+
+  const byShare = new Map<string, HomeworkProgress>();
+
+  for (const sibling of siblings) {
+    if (!sibling.groupShareId) continue;
+
+    const progress = byShare.get(sibling.groupShareId) ?? { total: 0, submitted: 0, reviewed: 0 };
+
+    progress.total += 1;
+    if (sibling.submission) progress.submitted += 1;
+    if (sibling.submission?.status === HomeworkSubmissionStatus.REVIEWED) progress.reviewed += 1;
+
+    byShare.set(sibling.groupShareId, progress);
+  }
+
+  return rows.map((row) => ({
+    ...row,
+    progress:
+      (row.groupShareId ? byShare.get(row.groupShareId) : undefined) ?? {
+        total: 1,
+        submitted: row.submission ? 1 : 0,
+        reviewed: row.submission?.status === HomeworkSubmissionStatus.REVIEWED ? 1 : 0,
+      },
+  }));
 }
 
 export async function listHomeworkForParentEnrollment(
@@ -281,6 +329,34 @@ export async function updateHomework(
   });
 }
 
+/**
+ * One assignment as the Teacher manages it: the assignment itself plus every
+ * student's copy (a group class has one row per student, an individual class
+ * just one) with their submission, so "submitted" and "still to submit" come
+ * from the same list. Returns the rows sorted by student name.
+ */
+export async function getHomeworkAssignmentForTeacher(teacherId: string, homeworkId: string) {
+  const anchor = await requireOwnedHomework(homeworkId, teacherId);
+
+  const rows = await prisma.homework.findMany({
+    where: anchor.groupShareId
+      ? { groupShareId: anchor.groupShareId, teacherId }
+      : { id: anchor.id, teacherId },
+    include: {
+      submission: true,
+      student: { select: { firstName: true, lastName: true, visibleName: true } },
+      enrollment: {
+        select: {
+          status: true,
+          course: { select: { id: true, courseTitle: true, subject: true, type: true } },
+        },
+      },
+    },
+  });
+
+  return { anchor, rows };
+}
+
 /** Teacher deletes their own homework (submission cascades with it). */
 export async function deleteHomework(teacherId: string, homeworkId: string) {
   const homework = await requireOwnedHomework(homeworkId, teacherId);
@@ -350,6 +426,7 @@ export async function submitHomework(
       note: input.note?.trim() || null,
       status: HomeworkSubmissionStatus.SUBMITTED,
       feedback: null,
+      grade: null,
       reviewedAt: null,
       submittedAt: new Date(),
     },
@@ -362,15 +439,22 @@ export async function submitHomework(
 
 export interface ReviewSubmissionInput {
   feedback?: string;
+  /** Optional short grade, free text ("8/10", "A"). */
+  grade?: string;
 }
 
-/** Teacher marks a submission reviewed, optionally leaving short feedback text. */
+/** Teacher marks a submission reviewed, optionally with short feedback and a grade. */
 export async function reviewSubmission(
   teacherId: string,
   homeworkId: string,
   input: ReviewSubmissionInput,
 ) {
   const homework = await requireOwnedHomework(homeworkId, teacherId);
+  const grade = input.grade?.trim() || null;
+
+  if (grade && grade.length > MAX_GRADE_LENGTH) {
+    throw new HomeworkError(`Grade can be at most ${MAX_GRADE_LENGTH} characters.`);
+  }
 
   const submission = await prisma.homeworkSubmission.findUnique({
     where: { homeworkId: homework.id },
@@ -385,6 +469,7 @@ export async function reviewSubmission(
     data: {
       status: HomeworkSubmissionStatus.REVIEWED,
       feedback: input.feedback?.trim() || null,
+      grade,
       reviewedAt: new Date(),
     },
   });

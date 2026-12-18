@@ -11,6 +11,13 @@ function formatDue(value: string) {
   });
 }
 
+/** The moment the last date for submission is over: the end of that calendar day. */
+export function dueDayEnd(dueDate: string): number {
+  const due = new Date(dueDate);
+
+  return new Date(due.getFullYear(), due.getMonth(), due.getDate() + 1).getTime();
+}
+
 /**
  * The last date for submitting a homework, always shown the same way for
  * Teacher and Parent. Turns amber in the last 2 days and red once passed
@@ -33,9 +40,7 @@ export default function HomeworkDueBadge({
     );
   }
 
-  const due = new Date(dueDate);
-  const endOfDueDay = new Date(due.getFullYear(), due.getMonth(), due.getDate() + 1).getTime();
-  const msLeft = endOfDueDay - Date.now();
+  const msLeft = dueDayEnd(dueDate) - Date.now();
 
   let tone = "bg-violet-50 text-violet-700 border-violet-100";
   let note = "";

@@ -43,6 +43,7 @@ export async function GET(req: Request) {
               status: hw.submission.status,
               note: hw.submission.note,
               feedback: hw.submission.feedback,
+              grade: hw.submission.grade,
               submittedAt: hw.submission.submittedAt.toISOString(),
               reviewedAt: hw.submission.reviewedAt ? hw.submission.reviewedAt.toISOString() : null,
               fileUrl: await createPresignedDownloadUrl(hw.submission.fileKey),

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Paperclip, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 
 import { uploadFileToS3 } from "@/lib/uploadFileToS3";
 import { useTeacherHomework, type Homework } from "@/features/teacher/hooks/useHomework";
@@ -18,109 +19,50 @@ function todayInputValue() {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-function SubmissionPanel({
-  homework,
-  onReview,
-}: {
-  homework: Homework;
-  onReview: (feedback?: string) => void;
-}) {
-  const [feedback, setFeedback] = useState(homework.submission?.feedback ?? "");
-  const submission = homework.submission;
+/** One assignment as a compact row; everything else happens on its own page. */
+function AssignmentRow({ homework, groupSize }: { homework: Homework; groupSize?: number }) {
+  const { progress, submission } = homework;
+  const isGroup = Boolean(groupSize) || progress.total > 1;
+  const toReview = progress.submitted - progress.reviewed;
 
-  if (!submission) {
-    return <p className="text-xs text-gray-400 mt-3">No submission yet.</p>;
-  }
-
-  return (
-    <div className="mt-3 bg-gray-50 border border-gray-100 rounded-xl p-3">
-      <div className="flex items-center justify-between gap-2">
-        <span
-          className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-            submission.status === "REVIEWED"
-              ? "bg-green-100 text-green-700"
-              : "bg-amber-100 text-amber-700"
-          }`}
-        >
-          {submission.status === "REVIEWED" ? "Reviewed" : "Submitted"}
-        </span>
-        <a
-          href={submission.fileUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="text-xs font-bold text-purple-700 hover:underline"
-        >
-          View submission
-        </a>
-      </div>
-
-      {submission.note && <p className="text-xs text-gray-600 mt-2">Note: {submission.note}</p>}
-
-      <div className="flex gap-2 mt-3">
-        <input
-          type="text"
-          value={feedback}
-          onChange={(e) => setFeedback(e.target.value)}
-          placeholder="Feedback (optional)"
-          className="flex-1 text-xs border border-gray-200 rounded-lg px-2 py-1.5"
-        />
-        <button
-          type="button"
-          onClick={() => onReview(feedback)}
-          className="text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 px-3 py-1.5 rounded-lg"
-        >
-          {submission.status === "REVIEWED" ? "Update feedback" : "Mark reviewed"}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function HomeworkCard({
-  homework,
-  onDelete,
-  onReview,
-}: {
-  homework: Homework;
-  onDelete: () => void;
-  onReview: (feedback?: string) => void;
-}) {
   return (
     <div className="bg-white border border-purple-100 rounded-xl p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-bold text-gray-800">{homework.title}</p>
-          {homework.instructions && (
-            <p className="text-sm text-gray-500 mt-1 whitespace-pre-wrap">
-              {homework.instructions}
-            </p>
-          )}
-          <div className="mt-2">
-            <HomeworkDueBadge dueDate={homework.dueDate} submitted={!!homework.submission} />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-[240px]">
+          <p className="font-bold text-gray-800 truncate">{homework.title}</p>
+
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <HomeworkDueBadge dueDate={homework.dueDate} submitted={progress.submitted >= progress.total} />
+
+            {isGroup ? (
+              <span className="text-xs font-semibold text-gray-600">
+                {progress.submitted} of {progress.total} submitted
+                {toReview > 0 ? ` · ${toReview} to review` : ""}
+              </span>
+            ) : (
+              <span
+                className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                  !submission
+                    ? "bg-gray-100 text-gray-600"
+                    : submission.status === "REVIEWED"
+                      ? "bg-green-100 text-green-700"
+                      : "bg-amber-100 text-amber-700"
+                }`}
+              >
+                {!submission ? "Not submitted" : submission.status === "REVIEWED" ? "Reviewed" : "To review"}
+              </span>
+            )}
           </div>
-          {homework.attachmentUrl && (
-            <a
-              href={homework.attachmentUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-purple-600 hover:underline mt-2"
-            >
-              <Paperclip size={12} /> Attachment
-            </a>
-          )}
         </div>
 
-        <button
-          type="button"
-          onClick={onDelete}
-          className="text-gray-300 hover:text-red-500 flex-shrink-0"
-          aria-label="Delete homework"
+        <Link
+          href={`/teacher/homework/${homework.id}`}
+          className="inline-flex items-center gap-1 text-sm font-bold text-white bg-purple-600 hover:bg-purple-700 px-3.5 py-2 rounded-lg"
         >
-          <Trash2 size={16} />
-        </button>
+          Manage
+          <ChevronRight size={15} />
+        </Link>
       </div>
-
-      <SubmissionPanel homework={homework} onReview={onReview} />
     </div>
   );
 }
@@ -236,7 +178,7 @@ export default function TeacherHomeworkPanel({
   /** Group class: shows "assign to all students" wording (the server already fans it out). */
   groupSize?: number;
 }) {
-  const { homeworks, loading, error, create, remove, review } = useTeacherHomework(enrollmentId);
+  const { homeworks, loading, error, create } = useTeacherHomework(enrollmentId);
 
   return (
     <div className="space-y-4">
@@ -250,13 +192,11 @@ export default function TeacherHomeworkPanel({
         <p className="text-gray-400 text-sm">Nothing assigned yet.</p>
       ) : (
         <div className="space-y-3">
+          <p className="text-xs text-gray-500">
+            Open an assignment to see who has submitted, who is still to submit, change the last date and review work.
+          </p>
           {homeworks.map((hw) => (
-            <HomeworkCard
-              key={hw.id}
-              homework={hw}
-              onDelete={() => remove(hw.id)}
-              onReview={(feedback) => review(hw.id, feedback)}
-            />
+            <AssignmentRow key={hw.id} homework={hw} groupSize={groupSize} />
           ))}
         </div>
       )}

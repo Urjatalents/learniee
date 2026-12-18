@@ -24,6 +24,7 @@ export interface HomeworkOverviewItem {
     status: "SUBMITTED" | "REVIEWED";
     note: string | null;
     feedback: string | null;
+    grade: string | null;
     submittedAt: string;
     reviewedAt: string | null;
     fileUrl: string;

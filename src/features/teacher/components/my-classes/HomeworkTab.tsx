@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { ClipboardList, Plus } from "lucide-react";
 
 import ErrorBanner from "@/features/shared/components/ErrorBanner";
@@ -21,7 +22,6 @@ import {
   type HomeworkOverviewItem,
 } from "@/features/teacher/hooks/useHomeworkOverview";
 import AssignHomeworkDialog from "./AssignHomeworkDialog";
-import ReviewHomeworkDialog from "./ReviewHomeworkDialog";
 import { ActionBar, dShort, useNotice } from "./TeacherUi";
 
 function statusOf(h: HomeworkOverviewItem, now: number) {
@@ -44,12 +44,11 @@ const EMPTY_TEXT: Record<HomeworkTabKey, string> = {
  * card, so it lands under that course instead of in a separate list.
  */
 export default function HomeworkTab() {
-  const { homeworks, loading, error, assign, review } = useHomeworkOverview();
+  const { homeworks, loading, error, assign } = useHomeworkOverview();
   const { enrollments } = useTeacherEnrollments();
   const [tab, setTab] = useState<HomeworkTabKey>("pending");
   const [assigning, setAssigning] = useState(false);
   const [assignCourseId, setAssignCourseId] = useState<string | undefined>(undefined);
-  const [reviewing, setReviewing] = useState<HomeworkOverviewItem | null>(null);
   const notice = useNotice();
   const now = Date.now();
 
@@ -78,7 +77,7 @@ export default function HomeworkTab() {
   return (
     <div>
       <ActionBar
-        text="Assign work, then review submissions. No numeric grade."
+        text="Assign work, then open any homework to see submissions, who is still to submit, the last date and optional grading."
         action={
           <button type="button" className={PD_BTN_PRI_SM} onClick={() => openAssign()}>
             <Plus size={14} />
@@ -119,16 +118,21 @@ export default function HomeworkTab() {
                     </small>
                   )}
                 </span>
-                {h.submission?.status === "REVIEWED" && h.submission.feedback && (
-                  <small className="mt-0.5 block text-xs text-pd-ink2">Feedback: {h.submission.feedback}</small>
+                {h.submission?.status === "REVIEWED" && (h.submission.grade || h.submission.feedback) && (
+                  <small className="mt-0.5 block text-xs text-pd-ink2">
+                    {h.submission.grade ? `Grade: ${h.submission.grade}` : ""}
+                    {h.submission.grade && h.submission.feedback ? " · " : ""}
+                    {h.submission.feedback ? `Feedback: ${h.submission.feedback}` : ""}
+                  </small>
                 )}
               </div>
               {statusOf(h, now)}
-              {h.submission?.status === "SUBMITTED" && (
-                <button type="button" className={PD_BTN_SEC_SM} onClick={() => setReviewing(h)}>
-                  Review
-                </button>
-              )}
+              <Link
+                href={`/teacher/homework/${h.id}`}
+                className={h.submission?.status === "SUBMITTED" ? PD_BTN_PRI_SM : PD_BTN_SEC_SM}
+              >
+                {h.submission?.status === "SUBMITTED" ? "Review" : "Manage"}
+              </Link>
             </div>
           )}
         />
@@ -145,18 +149,6 @@ export default function HomeworkTab() {
               setTab("pending");
               notice.show(result.message ?? "Homework assigned");
             }
-            return result;
-          }}
-        />
-      )}
-
-      {reviewing && (
-        <ReviewHomeworkDialog
-          homework={reviewing}
-          onClose={() => setReviewing(null)}
-          onReview={async (id, feedback) => {
-            const result = await review(id, feedback);
-            if (result.ok) notice.show("Marked as reviewed");
             return result;
           }}
         />

@@ -1044,9 +1044,9 @@ model Homework {
 
 /// The Parent's (on the Student's behalf) submitted work for one
 /// Homework row. `status` starts SUBMITTED and only ever moves to
-/// REVIEWED (Teacher-set, alongside optional `feedback`) — there's no
-/// numeric grading here by design, matching the "simpler than Google
-/// Classroom" brief.
+/// REVIEWED (Teacher-set, alongside optional `feedback` and an optional
+/// short free-text `grade` such as "8/10" or "A", added Dec 2026). The
+/// grade is never required and nothing computes with it.
 model HomeworkSubmission {
   id          String                   @id @default(uuid())
   homeworkId  String                   @unique
@@ -1054,6 +1054,8 @@ model HomeworkSubmission {
   note        String?
   status      HomeworkSubmissionStatus @default(SUBMITTED)
   feedback    String?
+  /// Optional teacher grade, short free text ("8/10", "A"). Cleared on resubmit.
+  grade       String?
   submittedAt DateTime                 @default(now())
   reviewedAt  DateTime?
   createdAt   DateTime                 @default(now())

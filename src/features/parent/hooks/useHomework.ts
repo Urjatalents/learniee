@@ -13,6 +13,7 @@ export interface HomeworkSubmission {
   note: string | null;
   status: "SUBMITTED" | "REVIEWED";
   feedback: string | null;
+  grade: string | null;
   submittedAt: string;
   reviewedAt: string | null;
 }
