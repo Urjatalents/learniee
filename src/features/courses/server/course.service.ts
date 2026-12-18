@@ -1,6 +1,7 @@
 import { EnrollmentStatus } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { LIVE_ENROLLMENT_STATUSES } from "@/features/admin/server/ratingBoard.service";
 import { sessionLengthForCourse } from "@/features/shared/utils/sessionLength";
 import {
   isGroupType,
@@ -287,11 +288,25 @@ export async function getTeacherCoursesWithActiveCounts(teacherId: string) {
     _count: { _all: true },
   });
 
+  // Same statuses the delete rule uses, so the Delete button greys out exactly
+  // when the server would refuse.
+  const live = await prisma.enrollment.groupBy({
+    by: ["courseId"],
+    where: {
+      teacherId,
+      status: { in: LIVE_ENROLLMENT_STATUSES },
+      courseId: { in: courses.map((c) => c.id) },
+    },
+    _count: { _all: true },
+  });
+
   const counts = new Map(grouped.map((g) => [g.courseId, g._count._all]));
+  const liveCounts = new Map(live.map((g) => [g.courseId, g._count._all]));
 
   return courses.map((course) => ({
     ...course,
     activeStudents: counts.get(course.id) ?? 0,
+    liveEnrollments: liveCounts.get(course.id) ?? 0,
   }));
 }
 

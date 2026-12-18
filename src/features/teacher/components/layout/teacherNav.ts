@@ -153,8 +153,8 @@ export const TEACHER_NAV_CONFIG: RoleNavConfig = {
   },
   groups: [
     { ids: ["home"] },
-    { label: "Courses", ids: ["courses", "vacancies", "groups"] },
-    { label: "My classes", ids: ["classes", "students", "homework", "resources", "certificates", "chat"] },
+    { label: "Courses", ids: ["courses", "vacancies"] },
+    { label: "My classes", ids: ["classes", "groups", "students", "homework", "resources", "certificates", "chat"] },
     { label: "Requests", ids: ["enrollmentRequests", "demoRequests"] },
     { label: "Schedule", ids: ["calendar", "availability", "leaveReschedule"] },
     { label: "Earnings", ids: ["earnings", "bank", "calculator"] },

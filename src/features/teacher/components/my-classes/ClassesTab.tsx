@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Users } from "lucide-react";
 
 import ErrorBanner from "@/features/shared/components/ErrorBanner";
 import { PD_BTN_PRI, PD_BTN_PRI_SM, PD_BTN_SEC_SM, PdEmpty } from "@/features/parent/components/courses/pdUi";
@@ -23,6 +23,9 @@ const GROUP_STATUS: Record<GroupStatus, { label: string; className: string }> = 
   CLOSING: { label: "Closing", className: "bg-amber-100 text-amber-700" },
   CLOSED: { label: "Closed", className: "bg-red-100 text-red-600" },
 };
+
+const ICON_BTN =
+  "grid size-9 place-items-center rounded-full bg-pd-b50 text-pd-brand-d transition-colors hover:bg-pd-b100";
 
 function ClassRow({
   c,
@@ -109,14 +112,33 @@ function ClassRow({
       </div>
 
       <div className="relative z-[2] flex min-w-0 flex-wrap items-center justify-end gap-2 max-[760px]:absolute max-[760px]:right-2.5 max-[760px]:top-2.5">
-        {onManageGroup && c.isGroup && (
-          <button type="button" className={PD_BTN_SEC_SM} onClick={() => onManageGroup(c.courseId)}>
-            Homework &amp; announcements
-          </button>
+        {c.isGroup ? (
+          <>
+            {onManageGroup && (
+              <button
+                type="button"
+                title="Homework, resources & announcements"
+                aria-label="Homework, resources and announcements"
+                className={ICON_BTN}
+                onClick={() => onManageGroup(c.courseId)}
+              >
+                <BookOpen size={16} />
+              </button>
+            )}
+            <Link
+              href={`/teacher/my-classes?tab=students&course=${c.courseId}`}
+              title="Students"
+              aria-label="Students"
+              className={ICON_BTN}
+            >
+              <Users size={16} />
+            </Link>
+          </>
+        ) : (
+          <Link href={`/teacher/my-classes?tab=students&course=${c.courseId}`} className={PD_BTN_SEC_SM}>
+            Students
+          </Link>
         )}
-        <Link href={`/teacher/my-classes?tab=students&course=${c.courseId}`} className={PD_BTN_SEC_SM}>
-          Students
-        </Link>
       </div>
     </article>
   );

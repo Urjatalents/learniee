@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { ChatSenderRole, ClassSessionStatus, type EnrollmentStatus } from "@prisma/client";
+import { ChatSenderRole, ClassSessionStatus, Prisma, type EnrollmentStatus } from "@prisma/client";
 
 import { ChatError } from "@/features/chat/server/chat.service";
 import { screenChatMessage } from "@/features/chat/utils/chatScreening";
@@ -96,6 +96,8 @@ export interface GroupStudentRow {
   enrollmentId: string;
   chatRoomId: string | null;
   studentName: string;
+  /** Parent messages in this student's chat the Teacher has not opened yet. */
+  unreadCount: number;
 }
 
 /** One upcoming class of a group: ONE row however many students are in it. */
@@ -155,6 +157,27 @@ async function listUpcomingGroupClasses(
   return [...slots.values()].slice(0, MAX_UPCOMING_SLOTS);
 }
 
+/**
+ * Parent messages newer than the Teacher's read marker, per room (one query
+ * for the whole group). Scoped to rooms owned by `teacherId`.
+ */
+async function unreadParentMessagesByRoom(teacherId: string, roomIds: string[]) {
+  if (roomIds.length === 0) return new Map<string, number>();
+
+  const rows = await prisma.$queryRaw<{ chatRoomId: string; count: number }[]>(Prisma.sql`
+    SELECT m."chatRoomId" AS "chatRoomId", COUNT(*)::int AS "count"
+    FROM "ChatMessage" m
+    JOIN "ChatRoom" r ON r."id" = m."chatRoomId"
+    WHERE r."teacherId" = ${teacherId}
+      AND r."id" IN (${Prisma.join(roomIds)})
+      AND m."senderRole" = ${ChatSenderRole.PARENT}::"ChatSenderRole"
+      AND (r."teacherLastReadAt" IS NULL OR m."createdAt" > r."teacherLastReadAt")
+    GROUP BY m."chatRoomId"
+  `);
+
+  return new Map(rows.map((row) => [row.chatRoomId, Number(row.count)]));
+}
+
 /** Students, announcements, upcoming classes, status and title for the Teacher's group page. */
 export async function getTeacherGroupOverview(teacherId: string, courseId: string) {
   const course = await requireOwnGroupCourse(teacherId, courseId);
@@ -169,9 +192,13 @@ export async function getTeacherGroupOverview(teacherId: string, courseId: strin
     },
   });
 
+  const roomIds = enrollments.flatMap((row) => (row.chatRoom ? [row.chatRoom.id] : []));
+  const unreadByRoom = await unreadParentMessagesByRoom(teacherId, roomIds);
+
   const students: GroupStudentRow[] = enrollments.map((row) => ({
     enrollmentId: row.id,
     chatRoomId: row.chatRoom?.id ?? null,
+    unreadCount: row.chatRoom ? (unreadByRoom.get(row.chatRoom.id) ?? 0) : 0,
     studentName:
       row.student.visibleName?.trim() ||
       `${row.student.firstName} ${row.student.lastName}`.trim(),

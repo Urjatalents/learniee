@@ -9,6 +9,8 @@ import { uploadFileToS3 } from "@/lib/uploadFileToS3";
 export interface ResourceOverviewItem {
   id: string;
   enrollmentId: string;
+  /** Set when the resource was shared with a whole group class (one copy per student). */
+  groupShareId: string | null;
   title: string;
   description: string | null;
   type: "FILE" | "LINK";

@@ -26,6 +26,7 @@ export async function GET(req: Request) {
       rows.map(async (r) => ({
         id: r.id,
         enrollmentId: r.enrollmentId,
+        groupShareId: r.groupShareId,
         title: r.title,
         description: r.description,
         type: r.type,

@@ -69,6 +69,8 @@ export interface Course {
 
   /** ACTIVE enrollments in this course (added by GET /api/teacher/course). */
   activeStudents?: number;
+  /** Enrollments still in progress; deleting the course is refused while this is above 0. */
+  liveEnrollments?: number;
 }
 
 export function useTeacherCourses() {

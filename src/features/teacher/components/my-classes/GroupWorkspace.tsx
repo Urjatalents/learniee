@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, CalendarClock, Megaphone, MessageCircle, UsersRound } from "lucide-react";
+import { ArrowLeft, BookOpen, CalendarClock, FolderOpen, Megaphone, MessageCircle, UsersRound } from "lucide-react";
 
 import {
   PD_BTN_PRI,
@@ -19,17 +19,33 @@ import PdErrorState from "@/features/shared/components/PdErrorState";
 import TeacherHomeworkPanel from "@/features/teacher/components/homework/TeacherHomeworkPanel";
 import { useGroupClass } from "@/features/teacher/hooks/useGroupClass";
 import GroupContinueBanner from "./GroupContinueBanner";
+import GroupResourcesPanel from "./GroupResourcesPanel";
 import GroupStatusCard from "./GroupStatusCard";
 import { TD_CARD } from "./TeacherUi";
 
-type Tab = "classes" | "homework" | "announcements" | "students";
+type Tab = "classes" | "homework" | "resources" | "announcements" | "students";
 
 const TABS: { id: Tab; label: string; icon: typeof BookOpen }[] = [
   { id: "classes", label: "Classes", icon: CalendarClock },
   { id: "homework", label: "Homework", icon: BookOpen },
+  { id: "resources", label: "Resources", icon: FolderOpen },
   { id: "announcements", label: "Announcements", icon: Megaphone },
   { id: "students", label: "Students & chat", icon: UsersRound },
 ];
+
+/** Small count bubble for unread chat messages. */
+function UnreadBadge({ count }: { count: number }) {
+  if (count <= 0) return null;
+
+  return (
+    <span
+      aria-label={`${count} unread message${count === 1 ? "" : "s"}`}
+      className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-pd-brand px-1.5 text-[11px] font-semibold leading-none text-white"
+    >
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
 
 /**
  * My classes > Group classes > one group: the coming classes with their
@@ -48,6 +64,7 @@ export default function GroupWorkspace({ courseId, onBack }: { courseId: string;
 
   // Any student's enrollment lists the group's assignments (each assignment has one copy per student).
   const activeEnrollmentId = students[0]?.enrollmentId ?? "";
+  const unreadTotal = students.reduce((sum, s) => sum + s.unreadCount, 0);
 
   async function handleSend() {
     const body = draft.trim();
@@ -100,6 +117,7 @@ export default function GroupWorkspace({ courseId, onBack }: { courseId: string;
               >
                 <Icon size={14} />
                 {label}
+                {id === "students" && <UnreadBadge count={unreadTotal} />}
               </button>
             ))}
           </div>
@@ -173,6 +191,14 @@ export default function GroupWorkspace({ courseId, onBack }: { courseId: string;
                 </div>
               ))}
 
+            {tab === "resources" && (
+              <GroupResourcesPanel
+                courseId={courseId}
+                anyEnrollmentId={activeEnrollmentId}
+                studentCount={students.length}
+              />
+            )}
+
             {tab === "announcements" && (
               <div className="space-y-4">
                 <p className="text-sm text-pd-ink3">
@@ -220,7 +246,10 @@ export default function GroupWorkspace({ courseId, onBack }: { courseId: string;
                 <ul className="divide-y divide-pd-line">
                   {students.map((s) => (
                     <li key={s.enrollmentId} className="flex items-center justify-between gap-3 py-2.5">
-                      <span className="text-sm font-semibold text-pd-ink">{s.studentName}</span>
+                      <span className="flex items-center gap-2 text-sm font-semibold text-pd-ink">
+                        {s.studentName}
+                        <UnreadBadge count={s.unreadCount} />
+                      </span>
                       {s.chatRoomId && (
                         <Link
                           href={`/teacher/chat/${s.chatRoomId}`}

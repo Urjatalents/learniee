@@ -8,6 +8,8 @@ export interface GroupStudent {
   enrollmentId: string;
   chatRoomId: string | null;
   studentName: string;
+  /** Unread parent messages in this student's private chat. */
+  unreadCount: number;
 }
 
 export interface GroupClassSlot {

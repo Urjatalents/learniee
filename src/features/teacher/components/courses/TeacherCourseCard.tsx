@@ -37,6 +37,8 @@ export default function TeacherCourseCard({
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [blockedNote, setBlockedNote] = useState(false);
+  const deleteBlocked = (course.liveEnrollments ?? 0) > 0;
 
   async function handleDelete() {
     if (!onDelete) return;
@@ -150,6 +152,24 @@ export default function TeacherCourseCard({
                   {deleting ? "Deleting…" : "Yes, delete"}
                 </button>
               </div>
+            ) : deleteBlocked ? (
+              <>
+                {blockedNote && (
+                  <p role="status" className="text-right text-xs font-semibold text-pd-ink2">
+                    This course cannot be deleted now as an enrollment is ongoing. Please contact admin.
+                  </p>
+                )}
+                <button
+                  type="button"
+                  aria-disabled="true"
+                  onClick={() => setBlockedNote(true)}
+                  aria-label={`Delete ${course.courseTitle || "course"} (not available, enrollment ongoing)`}
+                  className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-gray-400 opacity-70"
+                >
+                  <Trash2 size={14} />
+                  Delete
+                </button>
+              </>
             ) : (
               <button
                 type="button"
