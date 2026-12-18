@@ -66,7 +66,11 @@ export async function getAdminQueueCounts(): Promise<AdminQueueCounts> {
     prisma.teacherStrike.count({
       where: { waivedAt: null, createdAt: { gte: strikeSince } },
     }),
-    prisma.leaveRequest.count({ where: { status: LeaveRequestStatus.PENDING } }),
+    // Teacher leave and parent (student) leave share one badge.
+    Promise.all([
+      prisma.leaveRequest.count({ where: { status: LeaveRequestStatus.PENDING } }),
+      prisma.parentLeave.count({ where: { status: LeaveRequestStatus.PENDING } }),
+    ]).then(([teacherLeave, parentLeave]) => teacherLeave + parentLeave),
     prisma.classRequest.count({ where: { status: ClassRequestStatus.PENDING_REVIEW } }),
     prisma.chatMessageReport.count({ where: { status: ChatReportStatus.OPEN } }),
     prisma.chatSafetyFlag.count({ where: { status: ChatReportStatus.OPEN } }),

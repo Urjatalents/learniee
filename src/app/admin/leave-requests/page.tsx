@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import LeaveRequestCard from "@/features/admin/components/LeaveRequestCard";
+import ParentLeavePanel from "@/features/admin/components/ParentLeavePanel";
 import {
   AdminEmptyState,
   AdminErrorNote,
@@ -18,8 +19,40 @@ import { usePdToast } from "@/features/parent/components/courses/usePdToast";
 import { displayName } from "@/features/shared/utils/displayName";
 
 type View = "pending" | "all";
+type Audience = "teachers" | "parents";
 
 export default function AdminLeaveRequestsPage() {
+  const [audience, setAudience] = useState<Audience>("teachers");
+
+  // Notification links open the Parents tab ("?tab=parents").
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("tab") === "parents") setAudience("parents");
+  }, []);
+
+  return (
+    <AdminStack>
+      <AdminHead
+        crumbs={[{ label: "Overview", href: "/admin" }, { label: "Classes and safety" }]}
+        title="Leave requests"
+        description="Approve or reject teacher and student leave. Approving moves the affected classes to new slots."
+      />
+
+      <AdminPillTabs
+        label="Who the leave is for"
+        value={audience}
+        onChange={setAudience}
+        tabs={[
+          { value: "teachers", label: "Teachers" },
+          { value: "parents", label: "Students (parents)" },
+        ]}
+      />
+
+      {audience === "teachers" ? <TeacherLeavePanel /> : <ParentLeavePanel />}
+    </AdminStack>
+  );
+}
+
+function TeacherLeavePanel() {
   // Data: GET /api/admin/leave-requests (every request, with the "if approved"
   // impact on pending ones), decisions: PATCH /api/admin/leave-requests/[requestId]
   // (verified Admin auth, live refresh). Approving moves or excuses the
@@ -67,13 +100,7 @@ export default function AdminLeaveRequestsPage() {
   });
 
   return (
-    <AdminStack>
-      <AdminHead
-        crumbs={[{ label: "Overview", href: "/admin" }, { label: "Classes and safety" }]}
-        title="Leave requests"
-        description="Approve or reject teacher leave. Approving moves their classes to new slots."
-      />
-
+    <>
       <AdminPillTabs
         label="Leave status"
         value={view}
@@ -119,6 +146,6 @@ export default function AdminLeaveRequestsPage() {
       )}
 
       {toastNode}
-    </AdminStack>
+    </>
   );
 }

@@ -100,6 +100,7 @@ export async function loadSlotContext(
     : await tx.parentLeave.findMany({
         where: {
           studentId: input.studentId,
+          status: LeaveRequestStatus.APPROVED,
           endDate: { gte: calendarDateToDate(addDays(input.from, -1)) },
           startDate: { lte: calendarDateToDate(addDays(input.to, 1)) },
         },

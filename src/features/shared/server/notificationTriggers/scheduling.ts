@@ -252,6 +252,46 @@ export function notifyLeaveRequestResponded(teacherId: string, approved: boolean
 }
 
 /**
+ * Patch 12: a parent asked for leave for a child — tell every Admin. Reuses
+ * LEAVE_REQUEST_SUBMITTED (no new enum value needed).
+ */
+export function notifyParentLeaveSubmitted(input: { studentName: string; emergency: boolean }) {
+  return safe("parent leave submitted", async () => {
+    await notifyAllAdmins({
+      type: T.LEAVE_REQUEST_SUBMITTED,
+      title: input.emergency ? "Emergency student leave request" : "New student leave request",
+      message: input.emergency
+        ? `A parent requested leave for ${input.studentName} starting in under 24 hours. Please review it soon.`
+        : `A parent requested leave for ${input.studentName}. Please review it.`,
+      link: "/admin/leave-requests?tab=parents",
+    });
+  });
+}
+
+/** Patch 12: Admin decided a parent's leave request — tell the parent. */
+export function notifyParentLeaveResponded(input: {
+  parentId: string;
+  studentName: string;
+  approved: boolean;
+  adminNote?: string | null;
+}) {
+  return safe("parent leave responded", async () => {
+    const note = input.adminNote?.trim();
+
+    await createNotification({
+      recipientId: input.parentId,
+      recipientRole: R.PARENT,
+      type: input.approved ? T.LEAVE_REQUEST_APPROVED : T.LEAVE_REQUEST_REJECTED,
+      title: input.approved ? "Leave approved" : "Leave request rejected",
+      message: input.approved
+        ? `Leave for ${input.studentName} was approved. Their classes in those dates are being moved.`
+        : `Leave for ${input.studentName} was not approved, so their classes stay as scheduled.${note ? ` Note from Admin: ${note}` : ""}`,
+      link: "/parent/reschedule?tab=leave",
+    });
+  });
+}
+
+/**
  * The side that proposed a reschedule withdrew it before it was answered —
  * tell the other side so a request they were about to answer does not
  * silently vanish. Reuses RESCHEDULE_REJECTED (no new enum value needed).

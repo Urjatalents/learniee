@@ -22,7 +22,7 @@ export const OTHER_QUEUES: OverviewQueue[] = [
   { countKey: "enrollments", note: "Enrollments the teacher has already approved" },
   { countKey: "classReviews", note: "Reported classes and ones that need an outcome" },
   { countKey: "complaints", note: "Parent and teacher issues awaiting a response" },
-  { countKey: "leave", note: "Teacher leave to approve or reject" },
+  { countKey: "leave", note: "Teacher and student leave to approve or reject" },
   { countKey: "classRequests", note: "Custom classes parents asked for" },
   { countKey: "bankAccounts", note: "Teacher payout bank details to approve" },
   { countKey: "strikes", note: "Recent missed or late-cancelled classes, waive if needed" },

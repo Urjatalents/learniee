@@ -17,7 +17,7 @@ export default function ParentLeaveReschedulePage() {
     <Suspense fallback={null}>
       <PdHubTabs
         title={TITLE}
-        subtitle="Tell us when your child can't attend. Their classes are moved for you."
+        subtitle="Tell us when your child can't attend. Leave needs Admin approval; classes move once it's approved."
         defaultTab="reschedule"
         tabs={[
           {

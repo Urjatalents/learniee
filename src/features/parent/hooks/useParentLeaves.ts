@@ -10,6 +10,8 @@ export interface ParentLeaveItem {
   startDate: string;
   endDate: string;
   reason: string;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+  adminNote: string | null;
   student: { firstName: string; visibleName: string | null };
 }
 
@@ -18,6 +20,7 @@ export function useParentLeaves() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -43,13 +46,13 @@ export function useParentLeaves() {
 
   useAutoRefresh(() => load(), { paths: ["/api/parent/leaves"] });
 
-  /** Returns what changed, or null when the leave was refused. */
+  /** Resolves true when the request was sent to Admin. */
   async function submit(input: {
     studentId: string;
     startDate: string;
     endDate: string;
     reason: string;
-  }): Promise<{ moved: number; held: number } | null> {
+  }): Promise<boolean> {
     setError("");
     setSubmitting(true);
 
@@ -61,19 +64,46 @@ export function useParentLeaves() {
       });
       const data = await res.json();
 
-      if (!res.ok) throw new Error(data.error || "Failed to save leave.");
+      if (!res.ok) throw new Error(data.error || "Failed to send leave request.");
 
       await load();
 
-      return { moved: data.moved, held: data.held };
+      return true;
     } catch (err) {
       console.error(err);
-      setError(err instanceof Error ? err.message : "Failed to save leave.");
-      return null;
+      setError(err instanceof Error ? err.message : "Failed to send leave request.");
+      return false;
     } finally {
       setSubmitting(false);
     }
   }
 
-  return { leaves, loading, error, submitting, submit };
+  /** Withdraws a still-pending request. Resolves true when it was withdrawn. */
+  async function cancel(leaveId: string): Promise<boolean> {
+    setError("");
+    setBusyId(leaveId);
+
+    try {
+      const res = await fetch(`/api/parent/leaves/${leaveId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel" }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.error || "Failed to withdraw leave request.");
+
+      await load();
+
+      return true;
+    } catch (err) {
+      console.error(err);
+      setError(err instanceof Error ? err.message : "Failed to withdraw leave request.");
+      return false;
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return { leaves, loading, error, submitting, busyId, submit, cancel };
 }

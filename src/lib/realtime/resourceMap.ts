@@ -167,7 +167,7 @@ export const RESOURCE_MAP: Record<string, ResourceRule> = {
   },
   ParentLeave: {
     scope: "owner",
-    paths: ["/api/parent/leaves", "/api/parent/calendar"],
+    paths: ["/api/parent/leaves", "/api/parent/calendar", "/api/admin/parent-leaves"],
   },
   TeacherStrike: { scope: "owner", paths: ["/api/admin/teacher-strikes", "/api/teacher/profile"] },
   ParentStrike: { scope: "owner", paths: ["/api/admin/parent-strikes"] },

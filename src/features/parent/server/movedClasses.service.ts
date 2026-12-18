@@ -16,7 +16,7 @@ import {
   type CalendarDate,
 } from "@/lib/platformTime";
 import { prisma } from "@/lib/prisma";
-import { ClassSessionStatus } from "@prisma/client";
+import { ClassSessionStatus, LeaveRequestStatus } from "@prisma/client";
 
 import type { MovedClassesData } from "@/features/parent/types/movedClasses";
 
@@ -82,7 +82,11 @@ export async function getMovedClasses(
       select: { scheduledDate: true },
     }),
     prisma.parentLeave.findMany({
-      where: { studentId: held[0].studentId, endDate: { gte: calendarDateToDate(today) } },
+      where: {
+        studentId: held[0].studentId,
+        status: LeaveRequestStatus.APPROVED,
+        endDate: { gte: calendarDateToDate(today) },
+      },
       select: { startDate: true, endDate: true },
     }),
   ]);

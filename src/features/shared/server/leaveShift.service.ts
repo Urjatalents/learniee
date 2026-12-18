@@ -689,6 +689,56 @@ export async function shiftForParentLeaveInTx(
   return outcomes;
 }
 
+/** Thrown on purpose to roll back a parent-leave preview. */
+class ParentPreviewRollback extends Error {
+  constructor(readonly outcomes: ShiftOutcome[]) {
+    super("parent leave preview rollback");
+  }
+}
+
+export interface ParentLeaveImpact {
+  moving: number;
+  holding: number;
+  excused: number;
+  /** Classes that have no free slot inside their 45-day window. */
+  blocked: ShiftOutcome[];
+}
+
+/**
+ * Patch 12: what a parent leave would do, without doing it. Runs the real
+ * shift inside a transaction that is always rolled back.
+ */
+export async function previewParentLeaveImpact(
+  leave: Omit<ParentLeaveRange, "id">,
+  now: Date = new Date(),
+): Promise<ParentLeaveImpact> {
+  let outcomes: ShiftOutcome[];
+
+  try {
+    await prisma.$transaction(
+      async (tx) => {
+        throw new ParentPreviewRollback(
+          await shiftForParentLeaveInTx(tx, { ...leave, id: "preview" }, now),
+        );
+      },
+      { timeout: 30_000 },
+    );
+    outcomes = [];
+  } catch (err) {
+    if (!(err instanceof ParentPreviewRollback)) throw err;
+    outcomes = err.outcomes;
+  }
+
+  const blocked = outcomes.filter((o) => o.kind === "EXCUSED");
+
+  return {
+    moving: outcomes.filter((o) => o.kind === "MOVED").length,
+    holding: outcomes.filter((o) => o.kind === "HELD").length,
+    excused: blocked.length,
+    blocked,
+  };
+}
+
 /**
  * Patch 11: everything that follows a committed parent-leave shift — close the
  * reschedule requests it makes moot, tell the parent and teachers, flag Admin
@@ -772,7 +822,7 @@ export async function reapplyParentLeaves(now: Date = new Date()): Promise<numbe
   const today = todayInPlatformTz(now);
 
   const leaves = await prisma.parentLeave.findMany({
-    where: { endDate: { gte: calendarDateToDate(today) } },
+    where: { status: LeaveRequestStatus.APPROVED, endDate: { gte: calendarDateToDate(today) } },
     select: { id: true, studentId: true, startDate: true, endDate: true },
     orderBy: { startDate: "asc" },
     take: 200,

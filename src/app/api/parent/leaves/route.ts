@@ -7,7 +7,7 @@ import {
   ParentLeaveError,
 } from "@/features/shared/server/parentLeave.service";
 
-/** GET — every leave this parent has saved, newest first. */
+/** GET — every leave request this parent has raised, newest first. */
 export async function GET(req: Request) {
   try {
     const parent = await requireParentId(req);
@@ -28,7 +28,8 @@ export async function GET(req: Request) {
 /**
  * POST { studentId, startDate, endDate, reason }
  *
- * Saves a leave for one child and moves their classes straight away.
+ * Raises a leave request for one child — PENDING until Admin approves or
+ * rejects it. Classes move only once it is approved.
  */
 export async function POST(req: Request) {
   try {
@@ -50,11 +51,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, ...result }, { status: 201 });
   } catch (error) {
     if (error instanceof ParentLeaveError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: error.status },
+      );
     }
 
     console.error("Parent leaves POST error:", error);
 
-    return NextResponse.json({ error: "Failed to save leave." }, { status: 500 });
+    return NextResponse.json({ error: "Failed to submit leave request." }, { status: 500 });
   }
 }

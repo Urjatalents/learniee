@@ -274,6 +274,7 @@ export async function assertNotOnParentLeave(studentId: string, proposedDate: Da
   const leaves = await prisma.parentLeave.findMany({
     where: {
       studentId,
+      status: LeaveRequestStatus.APPROVED,
       startDate: { lte: calendarDateToDate(addDays(day, 1)) },
       endDate: { gte: calendarDateToDate(addDays(day, -1)) },
     },
