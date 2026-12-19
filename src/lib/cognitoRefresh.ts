@@ -71,6 +71,9 @@ export async function refreshSessionTokens(
         AuthParameters: { REFRESH_TOKEN: refreshToken, SECRET_HASH: secretHash },
       }),
       cache: "no-store",
+      // Never let a slow Cognito hang every page: give up after 5 s. The abort
+      // is caught below and answered as "error" (cookies kept, next request retries).
+      signal: AbortSignal.timeout(5000),
     });
 
     if (res.status === 400 || res.status === 401) return { status: "invalid" };

@@ -40,6 +40,10 @@ hit() {
   rmdir "$lock" 2>/dev/null || true
 }
 
+# A crash or restart mid-job leaves its lock folder behind, and that job would
+# be skipped forever. Nothing can be running yet, so clear any old locks.
+rm -rf /tmp/cron-lock-* 2>/dev/null || true
+
 log "started; target $APP_URL"
 
 while true; do

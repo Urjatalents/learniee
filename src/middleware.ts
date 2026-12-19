@@ -36,6 +36,7 @@ const API_PREFIXES_TO_SKIP = [
   "/api/auth/forgot-password",
   "/api/auth/reset-password",
   "/api/auth/logout",
+  "/api/health",
   "/api/webhooks/",
   "/api/cron/",
 ];

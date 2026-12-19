@@ -1,13 +1,56 @@
+# Log files per container: 3 x 10 MB at most, so they can never fill the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Public NEXT_PUBLIC_* values for the build. Compose reads them from .env
+# (the .env file itself is not copied into the image, see .dockerignore).
+x-build: &build
+  context: .
+  args:
+    NEXT_PUBLIC_REALTIME: ${NEXT_PUBLIC_REALTIME:-}
+    NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}
+    NEXT_PUBLIC_COMPANY_LEGAL_NAME: ${NEXT_PUBLIC_COMPANY_LEGAL_NAME:-}
+    NEXT_PUBLIC_COMPANY_ADDRESS: ${NEXT_PUBLIC_COMPANY_ADDRESS:-}
+    NEXT_PUBLIC_COMPANY_GSTIN: ${NEXT_PUBLIC_COMPANY_GSTIN:-}
+    NEXT_PUBLIC_COMPANY_TAGLINE: ${NEXT_PUBLIC_COMPANY_TAGLINE:-}
+    NEXT_PUBLIC_COMPANY_SUPPORT_EMAIL: ${NEXT_PUBLIC_COMPANY_SUPPORT_EMAIL:-}
+    NEXT_PUBLIC_COMPANY_PHONE: ${NEXT_PUBLIC_COMPANY_PHONE:-}
+    NEXT_PUBLIC_COMPANY_WEBSITE: ${NEXT_PUBLIC_COMPANY_WEBSITE:-}
+    NEXT_PUBLIC_COMPLAINT_PHONE_ACCOUNTS: ${NEXT_PUBLIC_COMPLAINT_PHONE_ACCOUNTS:-}
+    NEXT_PUBLIC_COMPLAINT_PHONE_HR: ${NEXT_PUBLIC_COMPLAINT_PHONE_HR:-}
+    NEXT_PUBLIC_COMPLAINT_PHONE_IT: ${NEXT_PUBLIC_COMPLAINT_PHONE_IT:-}
+
+# Docker marks a copy "healthy" only when /api/health answers 200 (app + database).
+x-app-healthcheck: &app-healthcheck
+  test:
+    - CMD
+    - node
+    - -e
+    - "fetch('http://'+require('os').hostname()+':3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  interval: 15s
+  timeout: 5s
+  retries: 3
+  start_period: 40s
+
 services:
   app:
-    build: .
+    build: *build
+    # Fixed name, shared by app and app2 (do not rely on the folder name).
+    image: learniee-app
     restart: unless-stopped
     env_file: .env
+    healthcheck: *app-healthcheck
+    logging: *logging
   app2:
-    image: app-app
+    image: learniee-app
     restart: unless-stopped
     env_file: .env
     depends_on: [app]
+    healthcheck: *app-healthcheck
+    logging: *logging
   scheduler:
     build: ./scheduler
     restart: unless-stopped
@@ -15,11 +58,15 @@ services:
       APP_URL: http://app:3000
       CRON_SECRET: ${CRON_SECRET:?Set CRON_SECRET in .env (same value the app uses)}
     depends_on: [app]
+    logging: *logging
   migrate:
-    build: { context: ., target: builder }
+    build:
+      <<: *build
+      target: builder
     profiles: ["tools"]
     env_file: .env
     command: npx prisma migrate deploy
+    logging: *logging
   caddy:
     image: caddy:2
     restart: unless-stopped
@@ -27,4 +74,5 @@ services:
     volumes: [./Caddyfile:/etc/caddy/Caddyfile, caddy_data:/data]
     environment:
       SITE_HOST: ${SITE_HOST}
+    logging: *logging
 volumes: { caddy_data: {} }
