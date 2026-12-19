@@ -57,3 +57,11 @@ diagnostics/
 # e2e (Playwright)
 /e2e/test-results
 /e2e/playwright-report
+
+# clutter removed from git (local copies stay)
+/.agents/
+/.claude/
+/.windsurf/
+/test-logs/
+/integration-run.log
+/vercel.json

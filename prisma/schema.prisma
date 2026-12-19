@@ -418,6 +418,7 @@ model GroupWaitlistEntry {
   @@unique([courseId, studentId])
   @@index([courseId, status, joinedAt])
   @@index([parentId])
+  @@index([studentId])
   @@index([status, offerExpiresAt])
 }
 
@@ -567,6 +568,9 @@ model DemoBooking {
 
   @@unique([teacherId, subject, studentId])
   @@index([parentId])
+  @@index([courseId])
+  @@index([demoCouponId])
+  @@index([studentId])
   @@index([status, scheduledAt])
   @@index([meetOrganizerEmail, meetOrganizerAssignedAt])
 }
@@ -1487,6 +1491,7 @@ model RescheduleRequest {
   @@index([classSessionId])
   @@index([teacherId])
   @@index([parentId])
+  @@index([enrollmentId])
   @@index([status])
 }
 
@@ -1648,6 +1653,7 @@ model Certificate {
   course     Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@index([studentId])
+  @@index([parentId])
   @@index([teacherId])
   @@index([courseId])
 }
@@ -2500,6 +2506,7 @@ model ClassRequest {
   responses         ClassRequestResponse[]
 
   @@index([parentId])
+  @@index([studentId])
   @@index([status, createdAt])
 }
 
