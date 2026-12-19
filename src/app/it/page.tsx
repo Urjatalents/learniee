@@ -31,7 +31,7 @@ export default async function ItDashboardPage() {
         },
         {
           title: "System Health",
-          description: "Infra/deploy status (Vercel, RDS, S3) — coming soon.",
+          description: "Infra/deploy status (servers, RDS, S3) — coming soon.",
         },
         {
           title: "Support Tickets",

@@ -1,12 +1,10 @@
-import StaffNavbar from "@/features/shared/components/layout/StaffNavbar";
+import StaffShell from "@/features/shared/components/layout/StaffShell";
 
+/**
+ * Shared HR chrome (top bar + sidebar / bottom bar). Every page under `/hr`
+ * renders inside it, so pages supply content only. Route protection stays in
+ * `middleware.ts` and each page's own `requireHr()`.
+ */
 export default function HrLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-dvh bg-violet-50/40">
-      <StaffNavbar label="HR" homePath="/hr" />
-      <main className="min-h-dvh pt-16 bg-gradient-to-b from-violet-50 via-white to-white">
-        {children}
-      </main>
-    </div>
-  );
+  return <StaffShell role="hr">{children}</StaffShell>;
 }

@@ -1,12 +1,10 @@
-import StaffNavbar from "@/features/shared/components/layout/StaffNavbar";
+import StaffShell from "@/features/shared/components/layout/StaffShell";
 
+/**
+ * Shared IT chrome (top bar + sidebar / bottom bar). Every page under `/it`
+ * renders inside it, so pages supply content only. Route protection stays in
+ * `middleware.ts` and each page's own `requireIt()`.
+ */
 export default function ItLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-dvh bg-violet-50/40">
-      <StaffNavbar label="IT" homePath="/it" />
-      <main className="min-h-dvh pt-16 bg-gradient-to-b from-violet-50 via-white to-white">
-        {children}
-      </main>
-    </div>
-  );
+  return <StaffShell role="it">{children}</StaffShell>;
 }

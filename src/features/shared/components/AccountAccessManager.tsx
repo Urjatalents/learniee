@@ -3,23 +3,17 @@
 import { useState } from "react";
 
 import { Modal } from "@/components/ui/modal";
+import { ADMIN_CONTROL, ADMIN_FOCUS, adminBtn, adminTag } from "@/features/admin/components/ui/adminStyles";
 import {
-  AdminAvatar,
-  AdminError,
-  AdminLoading,
-  AdminPage,
-  AdminPageHeader,
-  AdminPill,
-  AdminSearch,
-  AdminTableCard,
-  adminButtonClass,
-  adminInputClass,
-  adminLabelClass,
-  adminRowClass,
-  adminTableClass,
-  adminTdClass,
-  adminThClass,
-} from "@/features/admin/components/ui/primitives";
+  AdminDataTable,
+  AdminErrorNote,
+  AdminField,
+  AdminHead,
+  AdminLoadingState,
+  AdminPerson,
+  AdminSearchBox,
+  AdminStack,
+} from "@/features/admin/components/ui/design";
 import {
   useAccountAccess,
   type ManagedAccount,
@@ -38,21 +32,16 @@ interface AccountAccessManagerProps {
   heading: string;
   subheading: string;
   apiBasePath: string;
-  /** True inside the Admin shell (adds the breadcrumb, drops page padding). */
-  embedded?: boolean;
 }
 
 /**
- * Shared "password manager" screen for Admin (/admin/account-access,
- * every role) and IT (/it/account-access, Teacher/Parent only) — the
- * two pages differ only in apiBasePath; the server enforces the
- * actual scope either way. See accountAccess.service.ts.
+ * "Password manager" screen for IT (/it/account-access, Teacher/Parent
+ * only), rendered inside `StaffShell`. The server enforces the actual scope. See accountAccess.service.ts.
  */
 export default function AccountAccessManager({
   heading,
   subheading,
   apiBasePath,
-  embedded = false,
 }: AccountAccessManagerProps) {
   const {
     accounts,
@@ -69,79 +58,56 @@ export default function AccountAccessManager({
     submit,
   } = useAccountAccess(apiBasePath);
 
-  const content = (
-    <AdminPage>
-      <AdminPageHeader
-        crumbs={embedded ? [{ label: "Overview", href: "/admin" }, { label: "People" }] : undefined}
-        title={heading}
-        description={subheading}
-      />
+  return (
+    <AdminStack>
+      <AdminHead title={heading} description={subheading} />
 
-      <div>
-        <AdminSearch
-          value={search}
-          onChange={setSearch}
-          placeholder="Search by name, email or role"
-        />
-      </div>
+      <AdminSearchBox value={search} onChange={setSearch} placeholder="Search by name, email or role" />
 
-      <AdminError>{loadError}</AdminError>
+      <AdminErrorNote>{loadError}</AdminErrorNote>
 
       {loading ? (
-        <AdminLoading message="Loading accounts…" />
+        <AdminLoadingState message="Loading accounts…" />
+      ) : accounts.length === 0 ? (
+        <AdminLoadingState message="No accounts match." />
       ) : (
-        <AdminTableCard>
-          <table className={adminTableClass}>
-            <thead>
-              <tr>
-                <th className={adminThClass}>Name</th>
-                <th className={adminThClass}>Role</th>
-                <th className={adminThClass}>Phone</th>
-                <th className={`${adminThClass} text-right`}>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {accounts.map((a) => {
+        <AdminDataTable
+          rows={accounts}
+          rowKey={(a) => `${a.role}-${a.id}`}
+          columns={[
+            {
+              label: "Name",
+              block: true,
+              render: (a) => (
+                <AdminPerson name={`${a.firstName} ${a.lastName}`.trim() || a.email} meta={a.email} />
+              ),
+            },
+            {
+              label: "Role",
+              render: (a) => <span className={adminTag("violet")}>{ROLE_LABELS[a.role]}</span>,
+            },
+            { label: "Phone", render: (a) => a.phone || "—" },
+            {
+              label: "Action",
+              right: true,
+              block: true,
+              render: (a) => {
                 const name = `${a.firstName} ${a.lastName}`.trim();
 
                 return (
-                  <tr key={`${a.role}-${a.id}`} className={adminRowClass}>
-                    <td className={adminTdClass}>
-                      <div className="flex min-w-0 items-center gap-3">
-                        <AdminAvatar name={name || a.email} />
-                        <div className="min-w-0">
-                          <p className="truncate font-extrabold">{name || "—"}</p>
-                          <p className="truncate text-sm text-admin-muted">{a.email}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className={adminTdClass}>
-                      <AdminPill>{ROLE_LABELS[a.role]}</AdminPill>
-                    </td>
-                    <td className={adminTdClass}>{a.phone || "—"}</td>
-                    <td className={`${adminTdClass} text-right`}>
-                      <button
-                        type="button"
-                        onClick={() => openTarget(a)}
-                        aria-label={`Manage access for ${name || a.email}`}
-                        className={adminButtonClass("primary")}
-                      >
-                        Manage access
-                      </button>
-                    </td>
-                  </tr>
+                  <button
+                    type="button"
+                    onClick={() => openTarget(a)}
+                    aria-label={`Manage access for ${name || a.email}`}
+                    className={adminBtn("pri", "sm")}
+                  >
+                    Manage access
+                  </button>
                 );
-              })}
-              {accounts.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="px-5 py-10 text-center text-admin-muted">
-                    No accounts match.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </AdminTableCard>
+              },
+            },
+          ]}
+        />
       )}
 
       {target && (
@@ -154,12 +120,8 @@ export default function AccountAccessManager({
           onSubmit={submit}
         />
       )}
-    </AdminPage>
+    </AdminStack>
   );
-
-  if (embedded) return content;
-
-  return <div className="mx-auto min-h-dvh max-w-5xl bg-admin-surface p-8 text-admin-ink">{content}</div>;
 }
 
 function AccountAccessModal({
@@ -209,72 +171,69 @@ function AccountAccessModal({
       variant="right"
       label="Manage access"
       onClose={onClose}
-      backdropClassName="bg-admin-ink/40"
-      panelClassName="max-w-md bg-white text-admin-ink shadow-xl"
+      backdropClassName="bg-[rgba(28,24,51,0.5)]"
+      panelClassName="max-w-md bg-white text-pd-ink shadow-xl"
     >
-      <div className="sticky top-0 flex items-center justify-between border-b border-admin-line bg-white px-6 py-4">
-        <h2 className="font-heading text-xl font-bold">
+      <div className="sticky top-0 flex items-center justify-between border-b border-pd-line bg-white px-6 py-4">
+        <h2 className="font-heading text-xl font-semibold">
           Manage access: {account.firstName} {account.lastName}
         </h2>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="flex size-11 items-center justify-center rounded-xl text-2xl leading-none text-admin-muted hover:bg-admin-hover"
+          className={`grid size-11 place-items-center rounded-[10px] text-2xl leading-none text-pd-ink2 hover:bg-pd-b50 hover:text-pd-brand ${ADMIN_FOCUS}`}
         >
           ×
         </button>
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6 p-6">
-        <AdminError>{formError}</AdminError>
+        <AdminErrorNote>{formError}</AdminErrorNote>
         {successMessage && (
           <div
             role="status"
-            className="rounded-[14px] border border-green-200 bg-green-50 px-4 py-3 text-[15px] font-semibold text-green-800"
+            className="rounded-xl border border-pd-green/30 bg-pd-green-bg px-4 py-3 text-[14px] font-semibold text-pd-green"
           >
             {successMessage}
           </div>
         )}
 
         <section className="flex flex-col gap-3">
-          <label className="flex min-h-11 items-center gap-2.5 text-[15px] font-extrabold">
+          <label className="flex min-h-11 items-center gap-2.5 text-[14px] font-semibold">
             <input
               type="checkbox"
               checked={resetPassword}
               onChange={(e) => setResetPassword(e.target.checked)}
-              className="size-5 accent-brand"
+              className="size-5 accent-pd-brand"
             />
             Reset password
           </label>
 
           {resetPassword && (
             <div className="flex flex-col gap-3 pl-1">
-              <div>
-                <label htmlFor="aa-password" className={adminLabelClass}>
-                  New password
-                </label>
+              <AdminField id="aa-password" label="New password">
                 <input
                   id="aa-password"
                   type="text"
                   placeholder="At least 8 characters"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className={adminInputClass}
+                  className={ADMIN_CONTROL}
                 />
                 {newPassword.length > 0 && newPassword.length < 8 && (
-                  <p className="mt-1 text-sm font-bold text-red-700">Must be at least 8 characters.</p>
+                  <p className="text-[13px] font-semibold text-pd-red">Must be at least 8 characters.</p>
                 )}
-              </div>
+              </AdminField>
 
-              <div className="flex flex-col gap-1 text-[15px]">
+              <div className="flex flex-col gap-1 text-[14px]">
                 <label className="flex min-h-11 items-center gap-2.5">
                   <input
                     type="radio"
                     name="passwordMode"
                     checked={passwordMode === "temporary"}
                     onChange={() => setPasswordMode("temporary")}
-                    className="accent-brand"
+                    className="accent-pd-brand"
                   />
                   Temporary, must be reset on next login
                 </label>
@@ -284,7 +243,7 @@ function AccountAccessModal({
                     name="passwordMode"
                     checked={passwordMode === "permanent"}
                     onChange={() => setPasswordMode("permanent")}
-                    className="accent-brand"
+                    className="accent-pd-brand"
                   />
                   Permanent
                 </label>
@@ -294,43 +253,31 @@ function AccountAccessModal({
         </section>
 
         <section className="flex flex-col gap-3">
-          <h3 className="text-base font-extrabold">Contact details</h3>
-          <div>
-            <label htmlFor="aa-email" className={adminLabelClass}>
-              New email{" "}
-              <span className="font-semibold text-admin-muted">
-                (leave blank to keep {account.email})
-              </span>
-            </label>
+          <h3 className="font-heading text-[17px] font-semibold">Contact details</h3>
+          <AdminField id="aa-email" label="New email" hint={`Leave blank to keep ${account.email}`}>
             <input
               id="aa-email"
               type="email"
               value={newEmail}
               onChange={(e) => setNewEmail(e.target.value)}
-              className={adminInputClass}
+              className={ADMIN_CONTROL}
             />
-          </div>
+          </AdminField>
           {account.role !== "admin" && (
-            <div>
-              <label htmlFor="aa-phone" className={adminLabelClass}>
-                New phone{" "}
-                <span className="font-semibold text-admin-muted">
-                  (leave blank to keep {account.phone || "unset"})
-                </span>
-              </label>
+            <AdminField id="aa-phone" label="New phone" hint={`Leave blank to keep ${account.phone || "unset"}`}>
               <input
                 id="aa-phone"
                 type="tel"
                 placeholder="+91XXXXXXXXXX"
                 value={newPhone}
                 onChange={(e) => setNewPhone(e.target.value)}
-                className={adminInputClass}
+                className={ADMIN_CONTROL}
               />
-            </div>
+            </AdminField>
           )}
         </section>
 
-        <button type="submit" disabled={saving} className={adminButtonClass("primary", "w-full")}>
+        <button type="submit" disabled={saving} className={`${adminBtn("pri")} w-full`}>
           {saving ? "Saving…" : "Save changes"}
         </button>
       </form>

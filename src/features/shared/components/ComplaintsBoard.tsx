@@ -3,33 +3,34 @@
 import { useState } from "react";
 
 import { useAdminComplaints } from "@/features/admin/hooks/useComplaints";
+import { ADMIN_CARD, ADMIN_CONTROL, adminBtn, adminTag, type AdminTagColor } from "@/features/admin/components/ui/adminStyles";
 import {
-  AdminDialog,
-  AdminEmpty,
-  AdminError,
-  AdminLoading,
-  AdminPage,
-  AdminPageHeader,
-  AdminPanel,
-  AdminPill,
-  AdminTabs,
-  adminButtonClass,
-  adminLabelClass,
-  adminTextareaClass,
-  formatAdminDate,
-  type PillTone,
-} from "@/features/admin/components/ui/primitives";
+  AdminEmptyState,
+  AdminErrorNote,
+  AdminField,
+  AdminHead,
+  AdminLoadingState,
+  AdminPillTabs,
+  AdminStack,
+} from "@/features/admin/components/ui/design";
+import PdDialog from "@/features/shared/components/PdDialog";
 import {
   COMPLAINT_DEPARTMENT_LABELS,
   COMPLAINT_DEPARTMENTS,
   type ComplaintDepartmentValue,
 } from "@/features/shared/utils/complaintDepartment";
 
-const STATUS_TONE: Record<string, PillTone> = {
-  OPEN: "warn",
-  IN_PROGRESS: "brand",
-  RESOLVED: "good",
-  CLOSED: "neutral",
+function formatDate(value: string | Date | null | undefined) {
+  if (!value) return "—";
+
+  return new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+const STATUS_TONE: Record<string, AdminTagColor> = {
+  OPEN: "amber",
+  IN_PROGRESS: "violet",
+  RESOLVED: "green",
+  CLOSED: "gray",
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -51,26 +52,19 @@ interface ComplaintsBoardProps {
   /** Set for department staff: hides the department filter (their API is already scoped). */
   lockedDepartment?: ComplaintDepartmentValue;
   heading?: string;
-  /**
-   * True when rendered inside the Admin shell (which supplies the page
-   * padding and breadcrumb). Staff dashboards (Accounts / HR / IT) leave
-   * it off and get their own padded column.
-   */
-  embedded?: boolean;
 }
 
 type View = "open" | "all";
 
 /**
- * Shared complaints list + actions, used by Admin (all departments) and by
- * Accounts / HR / IT (their own department only). Scoping is enforced by
+ * Shared complaints list + actions for the department staff dashboards
+ * (HR / IT), rendered inside `StaffShell`. Scoping is enforced by
  * the API; `lockedDepartment` only tweaks the UI.
  */
 export default function ComplaintsBoard({
   apiBase,
   lockedDepartment,
   heading = "Complaints",
-  embedded = false,
 }: ComplaintsBoardProps) {
   const { complaints, loading, error, markInProgress, resolve, close } =
     useAdminComplaints(apiBase);
@@ -107,20 +101,15 @@ export default function ComplaintsBoard({
   const openCount = complaints.filter((c) => c.status === "OPEN").length;
   const isResolve = pendingAction?.action === "RESOLVE";
 
-  const content = (
-    <AdminPage>
-      <AdminPageHeader
-        crumbs={
-          embedded
-            ? [{ label: "Overview", href: "/admin" }, { label: "Classes and safety" }]
-            : undefined
-        }
+  return (
+    <AdminStack>
+      <AdminHead
         title={heading}
         description={`${openCount} open complaint${openCount === 1 ? "" : "s"} waiting on you.`}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <AdminTabs
+        <AdminPillTabs
           label="Complaint history"
           value={view}
           onChange={setView}
@@ -134,7 +123,7 @@ export default function ComplaintsBoard({
           <select
             value={departmentFilter}
             onChange={(e) => setDepartmentFilter(e.target.value as ComplaintDepartmentValue | "ALL")}
-            className="h-11 rounded-xl border border-admin-line bg-white px-3.5 text-[15px] font-bold text-admin-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+            className={`${ADMIN_CONTROL} !h-11 !w-auto font-semibold`}
             aria-label="Filter by department"
           >
             <option value="ALL">All departments</option>
@@ -147,116 +136,104 @@ export default function ComplaintsBoard({
         )}
       </div>
 
-      <AdminError>{error}</AdminError>
+      <AdminErrorNote>{error}</AdminErrorNote>
 
       {loading ? (
-        <AdminLoading message="Loading complaints…" />
+        <AdminLoadingState message="Loading complaints…" />
       ) : visible.length === 0 ? (
-        <AdminEmpty
+        <AdminEmptyState
           message={view === "all" ? "No complaints yet." : "Nothing waiting on your response."}
         />
       ) : (
         <div className="flex flex-col gap-4">
           {visible.map((c) => (
-            <AdminPanel key={c.id} padded>
-              <article className="flex flex-wrap items-start justify-between gap-4">
-                <div className="flex min-w-0 flex-1 basis-80 flex-col gap-1">
-                  <span className="text-[13px] font-extrabold uppercase tracking-[0.06em] text-admin-muted">
-                    {c.raiserRole}
-                    {!lockedDepartment && c.department && (
-                      <span className="ml-2 text-brand-dark">
-                        → {COMPLAINT_DEPARTMENT_LABELS[c.department]}
-                      </span>
+            <article
+              key={c.id}
+              className={`${ADMIN_CARD} flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6`}
+            >
+              <div className="flex min-w-0 flex-1 basis-80 flex-col gap-1">
+                <span className="text-xs font-bold uppercase tracking-[0.06em] text-pd-ink3">
+                  {c.raiserRole}
+                  {!lockedDepartment && c.department && (
+                    <span className="ml-2 text-pd-brand-d">→ {COMPLAINT_DEPARTMENT_LABELS[c.department]}</span>
+                  )}
+                </span>
+                <span className="font-heading text-[19px] font-semibold">{c.raiserName || "Unknown"}</span>
+                {c.raiserEmail && <span className="text-[13px] text-pd-ink3">{c.raiserEmail}</span>}
+                <span className="mt-2 text-[15px] font-semibold">{c.subject}</span>
+                <span className="whitespace-pre-line text-pd-ink2">{c.description}</span>
+                <span className="text-[13px] text-pd-ink3">Raised {formatDate(c.createdAt)}</span>
+                {c.adminNote && <span className="text-[13px] text-pd-ink3">Your note: {c.adminNote}</span>}
+              </div>
+
+              <div className="flex flex-col items-end gap-3">
+                <span className={adminTag(STATUS_TONE[c.status] ?? "gray")}>
+                  {STATUS_LABEL[c.status] ?? c.status}
+                </span>
+
+                {(c.status === "OPEN" || c.status === "IN_PROGRESS") && (
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {c.status === "OPEN" && (
+                      <button type="button" onClick={() => markInProgress(c.id)} className={adminBtn("out", "sm")}>
+                        Mark in progress
+                      </button>
                     )}
-                  </span>
-                  <span className="text-lg font-extrabold">{c.raiserName || "Unknown"}</span>
-                  {c.raiserEmail && <span className="text-sm text-admin-muted">{c.raiserEmail}</span>}
-                  <span className="mt-2 text-base font-extrabold">{c.subject}</span>
-                  <span className="whitespace-pre-line text-[15px] text-admin-muted">{c.description}</span>
-                  <span className="text-sm text-admin-muted">Raised {formatAdminDate(c.createdAt)}</span>
-                  {c.adminNote && (
-                    <span className="text-sm text-admin-muted">Your note: {c.adminNote}</span>
-                  )}
-                </div>
-
-                <div className="flex flex-col items-end gap-3">
-                  <AdminPill tone={STATUS_TONE[c.status] ?? "neutral"}>
-                    {STATUS_LABEL[c.status] ?? c.status}
-                  </AdminPill>
-
-                  {(c.status === "OPEN" || c.status === "IN_PROGRESS") && (
-                    <div className="flex flex-wrap justify-end gap-2">
-                      {c.status === "OPEN" && (
-                        <button
-                          type="button"
-                          onClick={() => markInProgress(c.id)}
-                          className={adminButtonClass("secondary")}
-                        >
-                          Mark in progress
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPendingAction({ complaintId: c.id, action: "RESOLVE", subject: c.subject })
-                        }
-                        className={adminButtonClass("primary")}
-                      >
-                        Resolve
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPendingAction({ complaintId: c.id, action: "CLOSE", subject: c.subject })
-                        }
-                        className={adminButtonClass("secondary")}
-                      >
-                        Close
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </article>
-            </AdminPanel>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPendingAction({ complaintId: c.id, action: "RESOLVE", subject: c.subject })
+                      }
+                      className={adminBtn("pri", "sm")}
+                    >
+                      Resolve
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPendingAction({ complaintId: c.id, action: "CLOSE", subject: c.subject })
+                      }
+                      className={adminBtn("out", "sm")}
+                    >
+                      Close
+                    </button>
+                  </div>
+                )}
+              </div>
+            </article>
           ))}
         </div>
       )}
 
       {pendingAction && (
-        <AdminDialog
+        <PdDialog
           title={`${isResolve ? "Resolve" : "Close"} complaint`}
-          subtitle={`“${pendingAction.subject}”`}
           onClose={closeModal}
           footer={
             <>
-              <button type="button" onClick={closeModal} className={adminButtonClass("secondary")}>
+              <button type="button" onClick={closeModal} className={adminBtn("sec")}>
                 Cancel
               </button>
-              <button type="button" onClick={confirmAction} className={adminButtonClass("primary")}>
+              <button type="button" onClick={confirmAction} className={adminBtn("pri")}>
                 {isResolve ? "Resolve" : "Close"}
               </button>
             </>
           }
         >
-          <label htmlFor="complaint-note" className={adminLabelClass}>
-            Note for the raiser <span className="font-semibold text-admin-muted">(optional)</span>
-          </label>
-          <textarea
-            id="complaint-note"
-            autoFocus
-            value={noteDraft}
-            onChange={(e) => setNoteDraft(e.target.value)}
-            placeholder="Let them know what happened"
-            rows={3}
-            maxLength={500}
-            className={adminTextareaClass}
-          />
-        </AdminDialog>
+          <p className="text-pd-ink3">“{pendingAction.subject}”</p>
+          <AdminField id="complaint-note" label="Note for the raiser" optional>
+            <textarea
+              id="complaint-note"
+              autoFocus
+              value={noteDraft}
+              onChange={(e) => setNoteDraft(e.target.value)}
+              placeholder="Let them know what happened"
+              rows={3}
+              maxLength={500}
+              className={`${ADMIN_CONTROL} !h-auto py-3`}
+            />
+          </AdminField>
+        </PdDialog>
       )}
-    </AdminPage>
+    </AdminStack>
   );
-
-  if (embedded) return content;
-
-  return <div className="mx-auto min-h-dvh max-w-5xl bg-admin-surface p-8 text-admin-ink">{content}</div>;
 }
