@@ -14,6 +14,7 @@ export interface AdminBankAccount {
   ifscCode: string;
   bankName: string | null;
   branchName: string | null;
+  upiPhone: string | null;
   status: "PENDING" | "APPROVED" | "REJECTED";
   rejectionReason: string | null;
   reviewedAt: string | null;

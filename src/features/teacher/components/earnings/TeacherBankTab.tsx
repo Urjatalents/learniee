@@ -98,6 +98,7 @@ export default function TeacherBankTab() {
               <Item label="Bank" value={bankAccount.bankName} />
               <Item label="Account number" value={maskAccountNumber(bankAccount.accountNumber)} />
               <Item label="IFSC" value={bankAccount.ifscCode} />
+              <Item label="UPI phone (GPay / Paytm)" value={bankAccount.upiPhone} />
             </dl>
 
             <div className="flex flex-wrap items-center gap-3 border-t border-pd-line px-5 py-4">
@@ -133,6 +134,7 @@ function BankForm({
     ifscCode: string;
     bankName?: string;
     branchName?: string;
+    upiPhone?: string;
   }) => Promise<void>;
   onCancel?: () => void;
 }) {
@@ -142,6 +144,7 @@ function BankForm({
   const [ifsc, setIfsc] = useState(bankAccount?.ifscCode ?? "");
   const [bank, setBank] = useState(bankAccount?.bankName ?? "");
   const [branch, setBranch] = useState(bankAccount?.branchName ?? "");
+  const [upi, setUpi] = useState(bankAccount?.upiPhone ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   async function handleSubmit(e: FormEvent) {
@@ -154,6 +157,7 @@ function BankForm({
       ifscCode: ifsc,
       bankName: bank,
       branchName: branch,
+      upiPhone: upi,
     };
     const found = validateBankAccount(fields);
     const next: Record<string, string> = {};
@@ -163,6 +167,7 @@ function BankForm({
     if (found.ifscCode) next.ifsc = found.ifscCode;
     if (found.bankName) next.bank = found.bankName;
     if (found.branchName) next.branch = found.branchName;
+    if (found.upiPhone) next.upi = found.upiPhone;
 
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -175,6 +180,7 @@ function BankForm({
       ifscCode: clean.ifscCode,
       bankName: clean.bankName || undefined,
       branchName: clean.branchName || undefined,
+      upiPhone: clean.upiPhone || undefined,
     });
   }
 
@@ -255,6 +261,26 @@ function BankForm({
           />
         </PdField>
       </div>
+
+      <PdField
+        id="bk-upi"
+        label="UPI phone number (optional)"
+        hint="Used only if a bank transfer fails, so we can pay you directly by UPI."
+        error={errors.upi}
+      >
+        <input
+          id="bk-upi"
+          type="tel"
+          inputMode="numeric"
+          maxLength={10}
+          autoComplete="tel-national"
+          className={PD_INPUT}
+          value={upi}
+          onChange={(e) => setUpi(e.target.value.replace(/\D/g, "").slice(0, 10))}
+          placeholder="Mobile number linked to GPay / Paytm / PhonePe"
+          aria-invalid={Boolean(errors.upi)}
+        />
+      </PdField>
 
       {serverError && (
         <p role="alert" className="text-xs font-bold text-pd-red">

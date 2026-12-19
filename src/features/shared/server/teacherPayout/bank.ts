@@ -17,6 +17,7 @@ export interface UpsertBankAccountInput {
   ifscCode: string;
   bankName?: string;
   branchName?: string;
+  upiPhone?: string;
 }
 export async function getBankAccountForTeacher(teacherId: string) {
   return prisma.bankAccount.findUnique({ where: { teacherId } });
@@ -36,6 +37,7 @@ export async function upsertBankAccountForTeacher(
   const { accountHolderName, accountNumber, ifscCode } = clean;
   const bankName = clean.bankName || null;
   const branchName = clean.branchName || null;
+  const upiPhone = clean.upiPhone || null;
 
   // Every save — first-time or an edit to already-APPROVED details —
   // resets status to PENDING and clears any prior review. This is
@@ -52,6 +54,7 @@ export async function upsertBankAccountForTeacher(
       ifscCode,
       bankName,
       branchName,
+      upiPhone,
       status: BankAccountStatus.PENDING,
     },
     update: {
@@ -60,6 +63,7 @@ export async function upsertBankAccountForTeacher(
       ifscCode,
       bankName,
       branchName,
+      upiPhone,
       status: BankAccountStatus.PENDING,
       reviewedByStaffSub: null,
       reviewedAt: null,
@@ -85,6 +89,7 @@ export interface AdminBankAccountRow {
   ifscCode: string;
   bankName: string | null;
   branchName: string | null;
+  upiPhone: string | null;
   status: BankAccountStatus;
   rejectionReason: string | null;
   reviewedAt: Date | null;
@@ -112,6 +117,7 @@ export async function listBankAccountsForAdmin(): Promise<AdminBankAccountRow[]>
     ifscCode: row.ifscCode,
     bankName: row.bankName,
     branchName: row.branchName,
+    upiPhone: row.upiPhone,
     status: row.status,
     rejectionReason: row.rejectionReason,
     reviewedAt: row.reviewedAt,

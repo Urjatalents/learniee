@@ -39,6 +39,7 @@ export async function PUT(req: Request) {
       ifscCode: body.ifscCode,
       bankName: body.bankName,
       branchName: body.branchName,
+      upiPhone: body.upiPhone,
     });
 
     return NextResponse.json({ success: true, bankAccount });

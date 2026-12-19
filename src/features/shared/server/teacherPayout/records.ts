@@ -56,6 +56,8 @@ export interface PayoutQueueTeacherGroup {
   hasBankAccount: boolean;
   /** NONE / PENDING / APPROVED / REJECTED — lets the UI explain *why* a teacher isn't payable. */
   bankAccountStatus: BankAccountStatus | "NONE";
+  /** UPI-linked mobile for a manual transfer fallback (null if none added). */
+  upiPhone: string | null;
   cycleCount: number;
   totalAmount: number;
   entryIds: string[];
@@ -81,7 +83,7 @@ export async function listPaymentQueueGroupedByTeacher(): Promise<PayoutQueueTea
               lastName: true,
               visibleName: true,
               email: true,
-              bankAccount: { select: { id: true, status: true } },
+              bankAccount: { select: { id: true, status: true, upiPhone: true } },
             },
           },
         },
@@ -108,6 +110,7 @@ export async function listPaymentQueueGroupedByTeacher(): Promise<PayoutQueueTea
         email: teacher.email,
         hasBankAccount: teacher.bankAccount?.status === BankAccountStatus.APPROVED,
         bankAccountStatus: teacher.bankAccount?.status ?? "NONE",
+        upiPhone: teacher.bankAccount?.upiPhone ?? null,
         cycleCount: 1,
         totalAmount: amount,
         entryIds: [entry.id],

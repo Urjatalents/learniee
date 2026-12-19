@@ -784,6 +784,10 @@ model BankAccount {
   ifscCode           String
   bankName           String?
   branchName         String?
+  /// Optional UPI-linked mobile number (GPay / Paytm / PhonePe etc.), 10 digits.
+  /// Manual-transfer fallback for Accounts while RazorpayX is off or a payout fails.
+  /// Approved by Admin together with the bank details (any edit resets to PENDING).
+  upiPhone           String?
   /// Bank Account Approval (Sep 10, 2026). Every create AND every
   /// edit resets this to PENDING — mass-pay only ever treats an
   /// APPROVED row as payable (see `listPaymentQueueGroupedByTeacher`

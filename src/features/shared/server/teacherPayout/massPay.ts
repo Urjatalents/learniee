@@ -191,6 +191,7 @@ export async function massPayTeachers(
               accountNumber: bankAccount.accountNumber,
               ifscCode: bankAccount.ifscCode,
               bankName: bankAccount.bankName,
+              upiPhone: bankAccount.upiPhone,
             } as Prisma.InputJsonValue,
             razorpayPayoutId: stub?.razorpayPayoutId ?? null,
             processedAt: live ? null : new Date(),

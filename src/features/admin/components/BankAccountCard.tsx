@@ -141,6 +141,7 @@ export default function BankAccountCard({
           { label: "Account number", value: maskAccountNumber(account.accountNumber) },
           { label: "IFSC", value: account.ifscCode },
           { label: "Bank", value: bank },
+          { label: "UPI phone (GPay / Paytm)", value: account.upiPhone || "-" },
           ...(account.reviewedAt
             ? [{ label: "Reviewed", value: formatDate(account.reviewedAt) }]
             : []),

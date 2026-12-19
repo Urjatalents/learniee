@@ -13,6 +13,7 @@ export interface BankAccount {
   ifscCode: string;
   bankName: string | null;
   branchName: string | null;
+  upiPhone: string | null;
   // Bank Account Approval (Sep 10, 2026) — every save (first-time or
   // an edit) resets this to PENDING until Admin reviews it again.
   status: BankAccountApprovalStatus;
@@ -26,6 +27,7 @@ export interface BankAccountInput {
   ifscCode: string;
   bankName?: string;
   branchName?: string;
+  upiPhone?: string;
 }
 
 /**

@@ -182,6 +182,9 @@ export default function PaymentQueuePanel() {
                   </td>
                   <td className={tdClass}>
                     <StatusPill tone={bank.tone}>{bank.label}</StatusPill>
+                    {g.upiPhone && g.hasBankAccount && (
+                      <div className="mt-1 text-[13px] text-pd-ink3">UPI: {g.upiPhone}</div>
+                    )}
                   </td>
                   <td className={`${tdClass} ${numClass}`}>{g.cycleCount}</td>
                   <td className={`${tdClass} ${numClass} font-extrabold`}>{currency.format(g.totalAmount)}</td>

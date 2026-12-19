@@ -12,6 +12,9 @@ export const HOLDER_NAME_PATTERN = /^[A-Za-z][A-Za-z .'-]*$/;
 /** Bank / branch names: letters, digits, spaces and common punctuation. */
 export const BANK_TEXT_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 .,'&()\/-]*$/;
 
+/** Indian mobile number linked to GPay / Paytm / PhonePe: 10 digits starting 6–9. */
+export const UPI_PHONE_PATTERN = /^[6-9]\d{9}$/;
+
 export const HOLDER_NAME_MAX = 100;
 export const BANK_TEXT_MAX = 100;
 
@@ -22,11 +25,25 @@ export interface BankAccountFields {
   ifscCode: string;
   bankName?: string;
   branchName?: string;
+  /** Optional — mobile number linked to GPay / Paytm / PhonePe. */
+  upiPhone?: string;
 }
 
 export type BankAccountErrors = Partial<
-  Record<"accountHolderName" | "accountNumber" | "confirmAccountNumber" | "ifscCode" | "bankName" | "branchName", string>
+  Record<
+    "accountHolderName" | "accountNumber" | "confirmAccountNumber" | "ifscCode" | "bankName" | "branchName" | "upiPhone",
+    string
+  >
 >;
+
+/** Digits only; drops a +91 / 91 / 0 prefix when the rest is 10 digits. */
+export function normalizeUpiPhone(value: string | undefined): string {
+  if (typeof value !== "string") return "";
+  let digits = value.replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+  else if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
+  return digits;
+}
 
 /** Trims, collapses spaces and upper-cases the IFSC — the stored form. */
 export function normalizeBankAccount(input: BankAccountFields) {
@@ -39,6 +56,7 @@ export function normalizeBankAccount(input: BankAccountFields) {
     ifscCode: clean(input.ifscCode).replace(/\s+/g, "").toUpperCase(),
     bankName: clean(input.bankName),
     branchName: clean(input.branchName),
+    upiPhone: normalizeUpiPhone(input.upiPhone),
   };
 }
 
@@ -77,6 +95,10 @@ export function validateBankAccount(input: BankAccountFields): BankAccountErrors
     } else if (!BANK_TEXT_PATTERN.test(value)) {
       errors[field] = "Use letters, numbers and basic punctuation only.";
     }
+  }
+
+  if (v.upiPhone && !UPI_PHONE_PATTERN.test(v.upiPhone)) {
+    errors.upiPhone = "Enter a valid 10-digit mobile number (starts with 6–9).";
   }
 
   return errors;

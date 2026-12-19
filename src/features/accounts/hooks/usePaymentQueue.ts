@@ -12,6 +12,8 @@ export interface PayoutQueueTeacherGroup {
   hasBankAccount: boolean;
   /** "NONE" | "PENDING" | "APPROVED" | "REJECTED" — see Bank Account Approval, Sep 10, 2026. */
   bankAccountStatus: "NONE" | "PENDING" | "APPROVED" | "REJECTED";
+  /** UPI-linked mobile for a manual transfer fallback. */
+  upiPhone: string | null;
   cycleCount: number;
   totalAmount: number;
   entryIds: string[];
