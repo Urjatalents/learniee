@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   ALLOWED_UPLOAD_MIME_TYPES,
+  MAX_UPLOAD_BYTES,
   UPLOAD_FOLDERS,
   type UploadFolder,
   buildS3Key,
@@ -37,7 +38,7 @@ function isUploadFolder(value: unknown): value is UploadFolder {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { folder, fileName, contentType } = body ?? {};
+    const { folder, fileName, contentType, size } = body ?? {};
 
     if (!isUploadFolder(folder)) {
       return NextResponse.json({ error: "Invalid or missing folder" }, { status: 400 });
@@ -54,6 +55,18 @@ export async function POST(req: NextRequest) {
             "Unsupported file type. Allowed types are images, PDF, video, Word/Excel/PowerPoint, plain text, zip and audio files.",
         },
         { status: 400 },
+      );
+    }
+
+    if (typeof size !== "number" || !Number.isInteger(size) || size <= 0) {
+      return NextResponse.json({ error: "File size is required." }, { status: 400 });
+    }
+
+    const maxBytes = MAX_UPLOAD_BYTES[folder];
+    if (size > maxBytes) {
+      return NextResponse.json(
+        { error: `File is too large. The maximum for this upload is ${Math.round(maxBytes / (1024 * 1024))} MB.` },
+        { status: 413 },
       );
     }
 
@@ -74,7 +87,7 @@ export async function POST(req: NextRequest) {
     }
 
     const key = buildS3Key(folder, owner.ownerId, fileName);
-    const uploadUrl = await createPresignedUploadUrl(key, contentType);
+    const uploadUrl = await createPresignedUploadUrl(key, contentType, size);
 
     return NextResponse.json({ uploadUrl, key });
   } catch (error) {

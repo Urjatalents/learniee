@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { cognitoErrorResponse, startForgotPassword } from "@/lib/cognitoServer";
+import { authRateLimit } from "@/lib/rateLimitDb";
 
 /** POST { email } - Cognito emails a password-reset code. */
 export async function POST(req: Request) {
@@ -10,6 +11,9 @@ export async function POST(req: Request) {
   if (!email) {
     return NextResponse.json({ error: "Please enter your email address." }, { status: 400 });
   }
+
+  const limited = await authRateLimit(req, "forgot-password", email, { perIp: 10 });
+  if (limited) return limited;
 
   try {
     await startForgotPassword(email);

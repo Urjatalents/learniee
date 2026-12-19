@@ -9,6 +9,7 @@ import {
 import { findEmailByPhone } from "@/features/auth/server/accountPhone.service";
 import { cognitoErrorResponse, loginWithPassword } from "@/lib/cognitoServer";
 import { looksLikePhone, normalizePhone } from "@/lib/phone";
+import { authRateLimit } from "@/lib/rateLimitDb";
 
 /**
  * POST { identifier, password }   (`email` still accepted as the old name)
@@ -41,6 +42,9 @@ export async function POST(req: Request) {
   if (!password) {
     return NextResponse.json({ error: "Password is required." }, { status: 400 });
   }
+
+  const limited = await authRateLimit(req, "login", identifier, { perIp: 30 });
+  if (limited) return limited;
 
   try {
     let email = identifier;

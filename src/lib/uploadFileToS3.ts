@@ -48,6 +48,7 @@ export async function uploadFileToS3({
       folder,
       fileName: file.name,
       contentType: file.type,
+      size: file.size,
 
       // Existing teacher onboarding continues
       // to send teacherId.

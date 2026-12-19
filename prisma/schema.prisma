@@ -2854,3 +2854,14 @@ model AccountPhone {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 }
+
+/// Shared rate-limit counters (Dec 2026). One row per limiter key (e.g.
+/// "login:email:a@b.com"); `count` calls so far inside the window that ends at
+/// `resetAt`. Written only by src/lib/rateLimitDb.ts. No realtime trigger.
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}

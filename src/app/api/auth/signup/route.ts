@@ -9,6 +9,7 @@ import { adminDeleteCognitoUser } from "@/lib/cognitoAdmin";
 import { cognitoErrorResponse, signUpUser } from "@/lib/cognitoServer";
 import { checkVerifiedToken } from "@/lib/otp";
 import { isIndianPhone, normalizePhone, SIGNUP_PHONE_OTP_PURPOSE } from "@/lib/phone";
+import { authRateLimit } from "@/lib/rateLimitDb";
 
 /**
  * POST { email, password, firstName, lastName, phone, role, phoneVerifiedToken? }
@@ -74,6 +75,9 @@ export async function POST(req: Request) {
       { status: 400 },
     );
   }
+
+  const limited = await authRateLimit(req, "signup", email, { perIp: 10 });
+  if (limited) return limited;
 
   try {
     // Email AND phone are checked together; both problems are reported at once.

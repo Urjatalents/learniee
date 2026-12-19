@@ -75,6 +75,23 @@ export const ALLOWED_UPLOAD_MIME_TYPES = [
   "application/epub+zip",
 ] as const;
 
+const MB = 1024 * 1024;
+
+/**
+ * Largest file (bytes) the presign endpoint will sign for each folder.
+ * S3 itself refuses a PUT whose size differs from the signed size, so a
+ * browser cannot upload more than this even if it ignores the check.
+ */
+export const MAX_UPLOAD_BYTES: Record<UploadFolder, number> = {
+  "child-photos": 5 * MB,
+  "blog-images": 5 * MB,
+  homework: 25 * MB,
+  "teacher-documents": 100 * MB,
+  "course-media": 100 * MB,
+  resources: 100 * MB,
+  "community-files": 100 * MB,
+};
+
 /**
  * Builds a namespaced, unguessable object key. We never trust the
  * client-supplied file name for the key itself (only for the
@@ -95,15 +112,22 @@ export function buildS3Key(folder: UploadFolder, ownerId: string, originalFileNa
 export async function createPresignedUploadUrl(
   key: string,
   contentType: string,
+  contentLength: number,
   expiresInSeconds = 300
 ) {
+  // ContentLength is part of the signature: S3 answers 403 if the bytes
+  // sent are not exactly this many, so the size cap cannot be bypassed.
   const command = new PutObjectCommand({
     Bucket: S3_BUCKET,
     Key: key,
     ContentType: contentType,
+    ContentLength: contentLength,
   });
 
-  return getSignedUrl(s3Client, command, { expiresIn: expiresInSeconds });
+  return getSignedUrl(s3Client, command, {
+    expiresIn: expiresInSeconds,
+    signableHeaders: new Set(["content-length"]),
+  });
 }
 
 /**
