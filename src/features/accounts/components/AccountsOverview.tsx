@@ -12,7 +12,7 @@ import {
 } from "@/features/accounts/components/ui/accountsUi";
 import { EXPORT_HREF, currency } from "@/features/accounts/utils/format";
 import { useAdminComplaints } from "@/features/admin/hooks/useComplaints";
-import { AdminPanel, adminButtonClass } from "@/features/admin/components/ui/primitives";
+import { AccountsPanel, accountsButtonClass } from "@/features/accounts/components/ui/accountsUi";
 
 interface AccountsOverviewProps {
   summary: {
@@ -49,12 +49,12 @@ export default function AccountsOverview({ summary, ongoingCycleRows }: Accounts
         ]}
       />
 
-      <AdminPanel className="overflow-hidden">
+      <AccountsPanel className="overflow-hidden">
         <AccountsPanelHeader
           title="Needs your action"
           actions={
             <>
-              <Link href="/accounts/complaints" className={adminButtonClass("secondary")}>
+              <Link href="/accounts/complaints" className={accountsButtonClass("secondary")}>
                 Complaints
               </Link>
               <ExportLink href={EXPORT_HREF} />
@@ -68,7 +68,7 @@ export default function AccountsOverview({ summary, ongoingCycleRows }: Accounts
               label: "Verify payouts",
               value: ledger ? ledger.pendingVerificationCount : "—",
               action: (
-                <Link href="/accounts/verify" className={adminButtonClass("secondary")}>
+                <Link href="/accounts/verify" className={accountsButtonClass("secondary")}>
                   Review
                 </Link>
               ),
@@ -77,7 +77,7 @@ export default function AccountsOverview({ summary, ongoingCycleRows }: Accounts
               label: "Payment queue",
               value: ledger ? ledger.queuedForPaymentCount : "—",
               action: (
-                <Link href="/accounts/payment-queue" className={adminButtonClass("secondary")}>
+                <Link href="/accounts/payment-queue" className={accountsButtonClass("secondary")}>
                   Open queue
                 </Link>
               ),
@@ -86,27 +86,27 @@ export default function AccountsOverview({ summary, ongoingCycleRows }: Accounts
               label: "Open complaints",
               value: openComplaints,
               action: (
-                <Link href="/accounts/complaints" className={adminButtonClass("secondary")}>
+                <Link href="/accounts/complaints" className={accountsButtonClass("secondary")}>
                   View
                 </Link>
               ),
             },
           ]}
         />
-      </AdminPanel>
+      </AccountsPanel>
 
-      <AdminPanel className="overflow-hidden">
+      <AccountsPanel className="overflow-hidden">
         <AccountsPanelHeader
           title="Ongoing cycles"
           description="Parent paid upfront; payout is decided when the cycle completes."
           actions={
-            <Link href="/accounts/cycles" className={adminButtonClass("secondary")}>
+            <Link href="/accounts/cycles" className={accountsButtonClass("secondary")}>
               See all
             </Link>
           }
         />
         <OngoingCyclesTable rows={ongoingCycleRows} variant="compact" />
-      </AdminPanel>
+      </AccountsPanel>
     </>
   );
 }

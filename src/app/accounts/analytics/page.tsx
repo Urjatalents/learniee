@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 
 import { requireAdminOrAccounts } from "@/lib/verifyAdmin";
 import AccountsAnalyticsPanel from "@/features/accounts/components/AccountsAnalyticsPanel";
-import { AdminPage, AdminPageHeader } from "@/features/admin/components/ui/primitives";
+import { AccountsPage, AccountsPageHeader } from "@/features/accounts/components/ui/accountsUi";
 
 export default async function AccountsAnalyticsPage() {
   const auth = await requireAdminOrAccounts();
@@ -11,13 +11,13 @@ export default async function AccountsAnalyticsPage() {
   }
 
   return (
-    <AdminPage>
-      <AdminPageHeader
+    <AccountsPage>
+      <AccountsPageHeader
         crumbs={[{ label: "Accounts", href: "/accounts" }, { label: "Analytics" }]}
         title="Analytics"
         description="Revenue, expense and payout status for the period you choose."
       />
       <AccountsAnalyticsPanel />
-    </AdminPage>
+    </AccountsPage>
   );
 }

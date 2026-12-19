@@ -4,12 +4,12 @@ import { useState } from "react";
 
 import { usePaymentQueue, type PayoutQueueTeacherGroup } from "@/features/accounts/hooks/usePaymentQueue";
 import {
-  AdminDialog,
-  AdminError,
-  AdminPanel,
-  adminButtonClass,
+  AccountsDialog,
+  AccountsError,
+  AccountsPanel,
+  accountsButtonClass,
   type PillTone,
-} from "@/features/admin/components/ui/primitives";
+} from "@/features/accounts/components/ui/accountsUi";
 import {
   AccountsKpiStrip,
   AccountsPanelHeader,
@@ -95,7 +95,7 @@ export default function PaymentQueuePanel() {
         ]}
       />
 
-      <AdminError>{error}</AdminError>
+      <AccountsError>{error}</AccountsError>
 
       {lastResult && (
         <div
@@ -116,7 +116,7 @@ export default function PaymentQueuePanel() {
         </div>
       )}
 
-      <AdminPanel className="overflow-hidden">
+      <AccountsPanel className="overflow-hidden">
         <AccountsPanelHeader
           title="Queued for payment"
           description="Pay sends the transfer through RazorpayX. Cycles show as Processing until the bank confirms, and return here if a transfer fails."
@@ -127,7 +127,7 @@ export default function PaymentQueuePanel() {
                 type="button"
                 disabled={selected.size === 0 || paying}
                 onClick={() => setConfirmIds(Array.from(selected))}
-                className={adminButtonClass("primary")}
+                className={accountsButtonClass("primary")}
               >
                 {paying ? "Paying…" : `Pay selected${selected.size ? ` (${selected.size})` : ""}`}
               </button>
@@ -191,7 +191,7 @@ export default function PaymentQueuePanel() {
                         type="button"
                         disabled={!g.hasBankAccount || paying}
                         onClick={() => setConfirmIds([g.teacherId])}
-                        className={adminButtonClass("primary")}
+                        className={accountsButtonClass("primary")}
                       >
                         Pay
                       </button>
@@ -214,10 +214,10 @@ export default function PaymentQueuePanel() {
             </tfoot>
           )}
         </AccountsTable>
-      </AdminPanel>
+      </AccountsPanel>
 
       {confirmIds && (
-        <AdminDialog
+        <AccountsDialog
           title="Send payment"
           subtitle={
             confirmGroups.length === 1
@@ -227,20 +227,20 @@ export default function PaymentQueuePanel() {
           onClose={() => setConfirmIds(null)}
           footer={
             <>
-              <button type="button" onClick={() => setConfirmIds(null)} className={adminButtonClass("secondary")}>
+              <button type="button" onClick={() => setConfirmIds(null)} className={accountsButtonClass("secondary")}>
                 Cancel
               </button>
-              <button type="button" onClick={handleConfirmedPay} className={adminButtonClass("primary")}>
+              <button type="button" onClick={handleConfirmedPay} className={accountsButtonClass("primary")}>
                 Pay {currency.format(confirmTotal)}
               </button>
             </>
           }
         >
-          <p className="text-[15px] text-admin-muted">
+          <p className="text-[15px] text-pd-ink3">
             This sends {currency.format(confirmTotal)} through RazorpayX to the bank account on file. It can&apos;t
             be undone from here.
           </p>
-        </AdminDialog>
+        </AccountsDialog>
       )}
     </div>
   );

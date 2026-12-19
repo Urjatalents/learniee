@@ -59,6 +59,33 @@ export const ACCOUNTS_NAV: AccountsNavGroup[] = [
   },
 ];
 
+/** Group label for a path (null for Overview or an unknown page). */
+export function accountsGroupOf(pathname: string): string | null {
+  const group = ACCOUNTS_NAV.find(
+    (candidate) => candidate.label && candidate.items.some((item) => isAccountsNavActive(item, pathname)),
+  );
+
+  return group ? group.label : null;
+}
+
+const ALL_ITEMS = ACCOUNTS_NAV.flatMap((group) => group.items);
+
+function itemFor(href: string): AccountsNavItem {
+  const item = ALL_ITEMS.find((candidate) => candidate.href === href);
+
+  if (!item) throw new Error(`Missing Accounts nav item: ${href}`);
+
+  return item;
+}
+
+/** The four shortcuts on the phone bottom bar; everything else is under "More". */
+export const ACCOUNTS_BOTTOM_NAV: Array<{ label: string; item: AccountsNavItem }> = [
+  { label: "Overview", item: itemFor("/accounts") },
+  { label: "Verify", item: itemFor("/accounts/verify") },
+  { label: "Queue", item: itemFor("/accounts/payment-queue") },
+  { label: "Revenue", item: itemFor("/accounts/revenue") },
+];
+
 /** "/accounts" only matches exactly; every other item matches its sub-paths too. */
 export function isAccountsNavActive(item: AccountsNavItem, pathname: string): boolean {
   if (item.href === "/accounts") return pathname === "/accounts";

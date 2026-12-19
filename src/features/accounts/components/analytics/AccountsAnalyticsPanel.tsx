@@ -2,7 +2,7 @@
 
 import { useAccountsAnalytics } from "@/features/accounts/hooks/useAccountsAnalytics";
 import { AccountsKpiStrip } from "@/features/accounts/components/ui/accountsUi";
-import { AdminEmpty, AdminError, AdminLoading } from "@/features/admin/components/ui/primitives";
+import { AccountsEmpty, AccountsError, AccountsLoading } from "@/features/accounts/components/ui/accountsUi";
 import { currency } from "@/features/accounts/utils/format";
 import { CustomBreakdownDonut } from "./breakdown";
 import {
@@ -40,15 +40,15 @@ export default function AccountsAnalyticsPanel() {
           customTo={customTo}
           onCustomToChange={setCustomTo}
         />
-        <span className="text-[15px] text-admin-muted">Showing: {rangeLabel}</span>
+        <span className="text-[15px] text-pd-ink3">Showing: {rangeLabel}</span>
       </div>
 
       {loading ? (
-        <AdminLoading message="Loading analytics…" />
+        <AccountsLoading message="Loading analytics…" />
       ) : !analytics ? (
         <>
-          <AdminError>{error}</AdminError>
-          <AdminEmpty message="Unable to load analytics." />
+          <AccountsError>{error}</AccountsError>
+          <AccountsEmpty message="Unable to load analytics." />
         </>
       ) : (
         <>

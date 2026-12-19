@@ -5,11 +5,11 @@ import { useMemo, useState } from "react";
 import { useWallets } from "@/features/accounts/hooks/useWallets";
 import { usePagination } from "@/features/accounts/hooks/usePagination";
 import {
-  AdminError,
-  AdminPanel,
-  adminButtonClass,
-  adminInputClass,
-} from "@/features/admin/components/ui/primitives";
+  AccountsError,
+  AccountsPanel,
+  accountsButtonClass,
+  accountsInputClass,
+} from "@/features/accounts/components/ui/accountsUi";
 import {
   AccountsFilterBar,
   AccountsFilterField,
@@ -83,9 +83,9 @@ export default function WalletPanel() {
         ]}
       />
 
-      <AdminError>{error}</AdminError>
+      <AccountsError>{error}</AccountsError>
 
-      <AdminPanel className="overflow-hidden">
+      <AccountsPanel className="overflow-hidden">
         <AccountsFilterBar>
           <AccountsFilterField label="Search" htmlFor="wallet-search">
             <input
@@ -118,13 +118,13 @@ export default function WalletPanel() {
             {paging.pageItems.map((w) => (
               <tr key={w.parentId} className={rowClass}>
                 <td className={`${tdClass} font-bold`}>{w.parentName}</td>
-                <td className={`${tdClass} text-admin-muted`}>{w.email}</td>
+                <td className={`${tdClass} text-pd-ink3`}>{w.email}</td>
                 <td className={`${tdClass} ${numClass} font-extrabold`}>{currencyExact.format(w.balance)}</td>
                 <td className={tdClass}>
                   {creditingRowId === w.parentId ? (
                     <div className="flex flex-wrap items-center justify-end gap-2">
                       <input
-                        className={`${adminInputClass} sm:w-28`}
+                        className={`${accountsInputClass} sm:w-28`}
                         placeholder="Amount"
                         aria-label="Credit amount in rupees"
                         inputMode="decimal"
@@ -133,7 +133,7 @@ export default function WalletPanel() {
                         autoFocus
                       />
                       <input
-                        className={`${adminInputClass} sm:w-44`}
+                        className={`${accountsInputClass} sm:w-44`}
                         placeholder="Reason"
                         aria-label="Reason for the credit"
                         value={reason}
@@ -143,11 +143,11 @@ export default function WalletPanel() {
                         type="button"
                         disabled={crediting === w.parentId}
                         onClick={() => handleCredit(w.parentId)}
-                        className={adminButtonClass("primary")}
+                        className={accountsButtonClass("primary")}
                       >
                         Confirm
                       </button>
-                      <button type="button" onClick={cancelCrediting} className={adminButtonClass("secondary")}>
+                      <button type="button" onClick={cancelCrediting} className={accountsButtonClass("secondary")}>
                         Cancel
                       </button>
                     </div>
@@ -156,7 +156,7 @@ export default function WalletPanel() {
                       <button
                         type="button"
                         onClick={() => startCrediting(w.parentId)}
-                        className={adminButtonClass("secondary")}
+                        className={accountsButtonClass("secondary")}
                       >
                         Credit
                       </button>
@@ -177,9 +177,9 @@ export default function WalletPanel() {
           onPage={paging.setPage}
           noun="parents"
         />
-      </AdminPanel>
+      </AccountsPanel>
 
-      <p className="text-sm text-admin-muted">
+      <p className="text-sm text-pd-ink3">
         Wallet credits are closed-loop: no cash-out. Use Credit to issue a refund or adjustment; it lands in the
         parent&apos;s wallet, not their original payment method.
       </p>

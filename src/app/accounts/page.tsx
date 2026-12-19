@@ -8,7 +8,7 @@ import {
   getAccountsSummary,
 } from "@/features/accounts/server/export.service";
 import AccountsOverview from "@/features/accounts/components/AccountsOverview";
-import { AdminPage, AdminPageHeader } from "@/features/admin/components/ui/primitives";
+import { AccountsPage, AccountsPageHeader } from "@/features/accounts/components/ui/accountsUi";
 
 export default async function AccountsDashboardPage() {
   const auth = await requireAdminOrAccounts();
@@ -24,13 +24,13 @@ export default async function AccountsDashboardPage() {
   const summary = await getAccountsSummary(ledgerRows, demoRows);
 
   return (
-    <AdminPage>
-      <AdminPageHeader
+    <AccountsPage>
+      <AccountsPageHeader
         crumbs={[{ label: "Accounts" }, { label: "Overview" }]}
         title="Accounts dashboard"
         description="Tuition ledger and demo revenue, with an Excel export."
       />
       <AccountsOverview summary={summary} ongoingCycleRows={ongoingCycleRows} />
-    </AdminPage>
+    </AccountsPage>
   );
 }

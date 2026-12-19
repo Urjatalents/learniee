@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 import { useInvoices } from "@/features/accounts/hooks/useInvoices";
 import { usePagination } from "@/features/accounts/hooks/usePagination";
-import { AdminError, AdminPanel } from "@/features/admin/components/ui/primitives";
+import { AccountsError, AccountsPanel } from "@/features/accounts/components/ui/accountsUi";
 import {
   AccountsFilterBar,
   AccountsFilterField,
@@ -63,9 +63,9 @@ export default function InvoicesPanel() {
 
   return (
     <div className="flex flex-col gap-6">
-      <AdminError>{error}</AdminError>
+      <AccountsError>{error}</AccountsError>
 
-      <AdminPanel className="overflow-hidden">
+      <AccountsPanel className="overflow-hidden">
         <AccountsFilterBar>
           <AccountsFilterField label="Search" htmlFor="invoice-search">
             <input
@@ -136,7 +136,7 @@ export default function InvoicesPanel() {
                 <td className={tdClass}>
                   <StatusPill tone="brand">{typeLabel(inv.type)}</StatusPill>
                 </td>
-                <td className={`${tdClass} max-w-xs whitespace-normal text-admin-muted`}>{inv.description}</td>
+                <td className={`${tdClass} max-w-xs whitespace-normal text-pd-ink3`}>{inv.description}</td>
                 <td className={`${tdClass} ${numClass} font-extrabold`}>{currencyExact.format(inv.amount)}</td>
               </tr>
             ))}
@@ -153,7 +153,7 @@ export default function InvoicesPanel() {
           noun="invoices"
           extra={<> · {currencyExact.format(totalAmount)} total</>}
         />
-      </AdminPanel>
+      </AccountsPanel>
     </div>
   );
 }

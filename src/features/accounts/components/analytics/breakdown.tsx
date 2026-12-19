@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import PieChart, { type PieChartSlice } from "@/features/accounts/components/PieChart";
 import { useAccountsAnalytics } from "@/features/accounts/hooks/useAccountsAnalytics";
-import { AdminError, AdminPanel } from "@/features/admin/components/ui/primitives";
+import { AccountsError, AccountsPanel } from "@/features/accounts/components/ui/accountsUi";
 import { DEFAULT_SELECTED_METRICS, METRIC_DEFS, METRIC_ORDER, type MetricKey } from "./constants";
 import { PeriodSelect, usePeriodRange } from "./period";
 
@@ -42,13 +42,13 @@ export function CustomBreakdownDonut() {
     : [];
 
   return (
-    <AdminPanel className="overflow-hidden">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-admin-line px-5 py-4">
+    <AccountsPanel className="overflow-hidden">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-pd-line px-5 py-4">
         <div className="min-w-0">
-          <h2 className="font-heading text-[19px] font-bold leading-tight text-admin-ink">
+          <h2 className="font-heading text-[19px] font-bold leading-tight text-pd-ink">
             Build Your Own Breakdown
           </h2>
-          <p className="mt-0.5 text-[14px] text-admin-muted">
+          <p className="mt-0.5 text-[14px] text-pd-ink3">
             Tick any figures to see them as slices of one combined total.
           </p>
         </div>
@@ -64,7 +64,7 @@ export function CustomBreakdownDonut() {
       </div>
 
       <div className="px-5 pt-4">
-        <AdminError>{error}</AdminError>
+        <AccountsError>{error}</AccountsError>
       </div>
 
       <div className="flex flex-wrap items-start gap-6 p-5">
@@ -84,7 +84,7 @@ export function CustomBreakdownDonut() {
                   className="size-5 accent-brand"
                 />
                 <span aria-hidden="true" className="size-3 shrink-0 rounded-[3px]" style={{ backgroundColor: def.color }} />
-                <label htmlFor={id} className="cursor-pointer text-[15px] font-semibold text-admin-ink">
+                <label htmlFor={id} className="cursor-pointer text-[15px] font-semibold text-pd-ink">
                   {def.label}
                 </label>
               </div>
@@ -94,13 +94,13 @@ export function CustomBreakdownDonut() {
 
         <div className="min-w-[340px] flex-1">
           {loading ? (
-            <p role="status" className="py-10 text-center text-admin-muted">
+            <p role="status" className="py-10 text-center text-pd-ink3">
               Loading…
             </p>
           ) : !analytics ? (
-            <p className="py-10 text-center text-admin-muted">Unable to load this breakdown.</p>
+            <p className="py-10 text-center text-pd-ink3">Unable to load this breakdown.</p>
           ) : slices.length === 0 ? (
-            <p className="py-10 text-center text-admin-muted">
+            <p className="py-10 text-center text-pd-ink3">
               {selected.size === 0
                 ? "Tick at least one figure to see the breakdown."
                 : "The figures you've selected are all ₹0 for this period."}
@@ -110,6 +110,6 @@ export function CustomBreakdownDonut() {
           )}
         </div>
       </div>
-    </AdminPanel>
+    </AccountsPanel>
   );
 }

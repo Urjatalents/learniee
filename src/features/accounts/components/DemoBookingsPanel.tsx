@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 import type { DemoBookingRow } from "@/features/accounts/server/export.service";
 import { usePagination } from "@/features/accounts/hooks/usePagination";
-import { AdminPanel, type PillTone } from "@/features/admin/components/ui/primitives";
+import { AccountsPanel, type PillTone } from "@/features/accounts/components/ui/accountsUi";
 import {
   AccountsFilterBar,
   AccountsFilterField,
@@ -78,7 +78,7 @@ export default function DemoBookingsPanel({ rows }: DemoBookingsPanelProps) {
         ]}
       />
 
-      <AdminPanel className="overflow-hidden">
+      <AccountsPanel className="overflow-hidden">
         <AccountsFilterBar>
           <AccountsFilterField label="Search" htmlFor="demo-search">
             <input
@@ -150,7 +150,7 @@ export default function DemoBookingsPanel({ rows }: DemoBookingsPanelProps) {
                   <TwoLine primary={d.teacherName} secondary={d.subject} />
                 </td>
                 <td className={`${tdClass} ${numClass} font-extrabold`}>{currency.format(d.amount)}</td>
-                <td className={`${tdClass} font-mono text-[13px] text-admin-muted`}>{d.razorpayPaymentId || "—"}</td>
+                <td className={`${tdClass} font-mono text-[13px] text-pd-ink3`}>{d.razorpayPaymentId || "—"}</td>
                 <td className={tdClass}>
                   <StatusPill tone={statusTone(d.status)}>{humanizeEnum(d.status)}</StatusPill>
                 </td>
@@ -179,9 +179,9 @@ export default function DemoBookingsPanel({ rows }: DemoBookingsPanelProps) {
           onPage={paging.setPage}
           noun="bookings"
         />
-      </AdminPanel>
+      </AccountsPanel>
 
-      <p className="text-sm text-admin-muted">
+      <p className="text-sm text-pd-ink3">
         Paid demo sessions: 2 free per parent, then ₹100, plus the international surcharge where it applies.
       </p>
     </div>

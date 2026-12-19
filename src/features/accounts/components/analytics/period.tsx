@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 
 import { daysInMonth, toDateKey, todayInPlatformTz, type CalendarDate } from "@/lib/platformTime";
-import { cx, adminInputClass } from "@/features/admin/components/ui/primitives";
+import { cx, accountsInputClass } from "@/features/accounts/components/ui/accountsUi";
 import { PRESETS, type PresetId } from "./constants";
 
 function presetRange(preset: PresetId): { from?: string; to?: string } {
@@ -79,16 +79,16 @@ function CustomRange({ customFrom, onCustomFromChange, customTo, onCustomToChang
         value={customFrom}
         max={customTo || undefined}
         onChange={(e) => onCustomFromChange(e.target.value)}
-        className={cx(adminInputClass, "sm:w-44")}
+        className={cx(accountsInputClass, "sm:w-44")}
       />
-      <span className="text-sm text-admin-muted">to</span>
+      <span className="text-sm text-pd-ink3">to</span>
       <input
         aria-label="To date"
         type="date"
         value={customTo}
         min={customFrom || undefined}
         onChange={(e) => onCustomToChange(e.target.value)}
-        className={cx(adminInputClass, "sm:w-44")}
+        className={cx(accountsInputClass, "sm:w-44")}
       />
     </span>
   );
@@ -112,8 +112,8 @@ export function PeriodPicker(props: PickerProps) {
             className={cx(
               "inline-flex min-h-11 items-center rounded-[14px] border px-4 text-[15px] font-bold transition-colors",
               active
-                ? "border-brand bg-brand text-white"
-                : "border-admin-line bg-white text-admin-ink hover:bg-admin-hover",
+                ? "border-pd-brand bg-pd-brand text-white"
+                : "border-pd-line bg-white text-pd-ink hover:bg-pd-b50",
             )}
           >
             {p.label}
@@ -130,14 +130,14 @@ export function PeriodSelect({ id, ...props }: PickerProps & { id: string }) {
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div>
-        <label htmlFor={id} className="mb-1 block text-[13px] font-extrabold text-admin-muted">
+        <label htmlFor={id} className="mb-1 block text-[13px] font-extrabold text-pd-ink3">
           Period
         </label>
         <select
           id={id}
           value={props.preset}
           onChange={(e) => props.onPresetChange(e.target.value as PresetId)}
-          className={cx(adminInputClass, "sm:w-[200px]")}
+          className={cx(accountsInputClass, "sm:w-[200px]")}
         >
           {PRESETS.map((p) => (
             <option key={p.id} value={p.id}>

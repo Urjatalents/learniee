@@ -74,7 +74,7 @@ const currency = new Intl.NumberFormat("en-IN", {
  * moments in the same lifecycle, and showing them in one list was
  * the exact "cluttered together" complaint this redesign is for.
  *
- * Uses the same brand tokens (`text-brand`, `bg-brand`) and card
+ * Uses the same brand tokens (`text-pd-brand`, `bg-pd-brand`) and card
  * shell (`bg-white rounded-xl border shadow-sm`) as the rest of the
  * app instead of the one-off `purple-600` this page used before.
  *
@@ -122,8 +122,8 @@ export default function AccountsDashboardShell({
       value: currency.format(summary.totalTuitionRevenue),
       icon: Landmark,
       iconBg: "bg-violet-50",
-      iconColor: "text-brand",
-      valueColor: "text-admin-ink",
+      iconColor: "text-pd-brand",
+      valueColor: "text-pd-ink",
     },
     {
       label: "Demo Revenue",
@@ -131,7 +131,7 @@ export default function AccountsDashboardShell({
       icon: Video,
       iconBg: "bg-blue-50",
       iconColor: "text-blue-600",
-      valueColor: "text-admin-ink",
+      valueColor: "text-pd-ink",
     },
     {
       label: "Enrollments",
@@ -139,7 +139,7 @@ export default function AccountsDashboardShell({
       icon: Users,
       iconBg: "bg-emerald-50",
       iconColor: "text-emerald-600",
-      valueColor: "text-admin-ink",
+      valueColor: "text-pd-ink",
     },
     {
       label: "Due Within 5 Days",
@@ -147,7 +147,7 @@ export default function AccountsDashboardShell({
       icon: AlertTriangle,
       iconBg: summary.dueSoonCount > 0 ? "bg-amber-50" : "bg-gray-50",
       iconColor: summary.dueSoonCount > 0 ? "text-amber-600" : "text-gray-400",
-      valueColor: summary.dueSoonCount > 0 ? "text-[#8a6500]" : "text-admin-ink",
+      valueColor: summary.dueSoonCount > 0 ? "text-[#9a5a06]" : "text-pd-ink",
     },
   ];
 
@@ -158,30 +158,30 @@ export default function AccountsDashboardShell({
           {embedded && (
             <nav
               aria-label="Breadcrumb"
-              className="flex items-center gap-1.5 text-sm font-bold text-admin-muted"
+              className="flex items-center gap-1.5 text-sm font-bold text-pd-ink3"
             >
-              <a href="/admin" className="text-brand-dark hover:underline">
+              <a href="/admin" className="text-pd-brand-d hover:underline">
                 Overview
               </a>
               <ChevronRight className="size-3.5" aria-hidden="true" />
               <span>Money</span>
             </nav>
           )}
-          <h1 className="font-heading text-3xl font-bold leading-tight text-admin-ink sm:text-4xl">
+          <h1 className="font-heading text-3xl font-bold leading-tight text-pd-ink sm:text-4xl">
             {heading}
           </h1>
-          <p className="text-[17px] text-admin-muted">{subheading}</p>
+          <p className="text-[17px] text-pd-ink3">{subheading}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <a
             href={complaintsHref}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-admin-line bg-white px-[18px] text-[15px] font-extrabold text-admin-ink transition-colors hover:bg-admin-hover"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-pd-line bg-white px-[18px] text-[15px] font-extrabold text-pd-ink transition-colors hover:bg-pd-b50"
           >
             Complaints
           </a>
           <a
             href="/api/accounts/export"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-[18px] text-[15px] font-extrabold text-white transition-colors hover:bg-[#6a1fd6]"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-pd-brand px-[18px] text-[15px] font-extrabold text-white transition-colors hover:bg-pd-brand-d"
           >
             <Download size={16} aria-hidden="true" />
             Download Excel (.xlsx)
@@ -193,11 +193,11 @@ export default function AccountsDashboardShell({
         {kpis.map((k) => {
           const Icon = k.icon;
           return (
-            <div key={k.label} className="flex flex-col gap-2 rounded-[18px] border border-admin-line bg-white p-5">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-admin-tint text-brand-dark">
+            <div key={k.label} className="flex flex-col gap-2 rounded-[18px] border border-pd-line bg-white p-5">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-pd-b100 text-pd-brand-d">
                 <Icon size={20} aria-hidden="true" />
               </span>
-              <span className="text-sm font-bold text-admin-muted">{k.label}</span>
+              <span className="text-sm font-bold text-pd-ink3">{k.label}</span>
               <span className={`font-heading text-2xl font-extrabold tabular-nums sm:text-3xl ${k.valueColor}`}>
                 {k.value}
               </span>
@@ -207,7 +207,7 @@ export default function AccountsDashboardShell({
       </div>
 
       <nav
-        className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-[14px] border border-admin-line bg-white p-1"
+        className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-[14px] border border-pd-line bg-white p-1"
         aria-label="Accounts dashboard sections"
       >
         {tabs.map((t) => {
@@ -219,8 +219,8 @@ export default function AccountsDashboardShell({
               onClick={() => setTab(t.id)}
               className={`flex min-h-11 shrink-0 items-center gap-2 rounded-[10px] px-[18px] text-[15px] transition-colors ${
                 active
-                  ? "bg-brand font-extrabold text-white"
-                  : "font-bold text-admin-ink hover:bg-admin-hover"
+                  ? "bg-pd-brand font-extrabold text-white"
+                  : "font-bold text-pd-ink hover:bg-pd-b50"
               }`}
               aria-current={active ? "page" : undefined}
             >
@@ -228,7 +228,7 @@ export default function AccountsDashboardShell({
               {!!t.badge && (
                 <span
                   className={`rounded-full px-2 py-0.5 text-[13px] ${
-                    active ? "bg-brand-yellow text-admin-ink" : "bg-admin-tint text-brand-dark"
+                    active ? "bg-pd-gold text-pd-ink" : "bg-pd-b100 text-pd-brand-d"
                   }`}
                 >
                   {t.badge}

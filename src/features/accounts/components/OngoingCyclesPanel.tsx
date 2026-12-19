@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import type { OngoingCycleRow } from "@/features/accounts/server/export.service";
 import { usePagination } from "@/features/accounts/hooks/usePagination";
-import { AdminPanel } from "@/features/admin/components/ui/primitives";
+import { AccountsPanel } from "@/features/accounts/components/ui/accountsUi";
 import {
   AccountsFilterBar,
   AccountsFilterField,
@@ -95,11 +95,11 @@ export function OngoingCyclesTable({
               </td>
               <td className={`${tdClass} ${numClass}`}>{r.cycleNumber}</td>
               <td className={tdClass}>{formatDate(r.cycleStartDate)}</td>
-              <td className={`${tdClass} text-admin-muted`}>{formatDate(r.lastSessionMarkedAt)}</td>
+              <td className={`${tdClass} text-pd-ink3`}>{formatDate(r.lastSessionMarkedAt)}</td>
               <td className={`${tdClass} ${numClass}`}>{currency.format(r.monthlyRate)}</td>
               <td className={`${tdClass} ${numClass} font-extrabold`}>{currency.format(r.projectedTeacherPay)}</td>
               {!compact && (
-                <td className={`${tdClass} ${numClass} font-extrabold text-brand-dark`}>
+                <td className={`${tdClass} ${numClass} font-extrabold text-pd-brand-d`}>
                   {currency.format(r.projectedProfit)}
                 </td>
               )}
@@ -165,7 +165,7 @@ export default function OngoingCyclesPanel({ rows }: OngoingCyclesPanelProps) {
         ]}
       />
 
-      <AdminPanel className="overflow-hidden">
+      <AccountsPanel className="overflow-hidden">
         <AccountsFilterBar>
           <AccountsFilterField label="Search" htmlFor="cycles-search">
             <input
@@ -201,9 +201,9 @@ export default function OngoingCyclesPanel({ rows }: OngoingCyclesPanelProps) {
               : "No cycles match these filters."
           }
         />
-      </AdminPanel>
+      </AccountsPanel>
 
-      <p className="text-sm text-admin-muted">
+      <p className="text-sm text-pd-ink3">
         Payout is a projection at today&apos;s rate. The real payout is snapshotted into a Verify Payouts row only
         once the cycle&apos;s last session is settled.
       </p>

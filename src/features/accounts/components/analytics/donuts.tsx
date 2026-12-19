@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import PieChart, { type PieChartSlice } from "@/features/accounts/components/PieChart";
 import type { AccountsAnalytics } from "@/features/accounts/hooks/useAccountsAnalytics";
-import { AdminPanel } from "@/features/admin/components/ui/primitives";
+import { AccountsPanel } from "@/features/accounts/components/ui/accountsUi";
 import {
   EXPENSE_TINTS,
   PAYOUT_STATUS_COLORS,
@@ -27,13 +27,13 @@ export function DonutPanel({
   children: ReactNode;
 }) {
   return (
-    <AdminPanel className="overflow-hidden">
-      <div className="border-b border-admin-line px-5 py-4">
-        <h2 className="font-heading text-[19px] font-bold leading-tight text-admin-ink">{title}</h2>
-        <p className="mt-0.5 text-[14px] text-admin-muted">{description}</p>
+    <AccountsPanel className="overflow-hidden">
+      <div className="border-b border-pd-line px-5 py-4">
+        <h2 className="font-heading text-[19px] font-bold leading-tight text-pd-ink">{title}</h2>
+        <p className="mt-0.5 text-[14px] text-pd-ink3">{description}</p>
       </div>
       {children}
-    </AdminPanel>
+    </AccountsPanel>
   );
 }
 

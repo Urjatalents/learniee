@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 import type { TuitionLedgerRow } from "@/features/accounts/server/export.service";
 import { usePagination } from "@/features/accounts/hooks/usePagination";
-import { AdminPanel, type PillTone } from "@/features/admin/components/ui/primitives";
+import { AccountsPanel, type PillTone } from "@/features/accounts/components/ui/accountsUi";
 import {
   AccountsFilterBar,
   AccountsFilterField,
@@ -91,7 +91,7 @@ export default function RevenueLedgerPanel({ rows }: RevenueLedgerPanelProps) {
         ]}
       />
 
-      <AdminPanel className="overflow-hidden">
+      <AccountsPanel className="overflow-hidden">
         <AccountsFilterBar>
           <AccountsFilterField label="Search" htmlFor="revenue-search">
             <input
@@ -158,14 +158,14 @@ export default function RevenueLedgerPanel({ rows }: RevenueLedgerPanelProps) {
               </TableMessageRow>
             )}
             {paging.pageItems.map((r) => (
-              <tr key={r.enrollmentId} className={`${rowClass} ${r.isDueSoon ? "bg-[#fff8e6]" : ""}`}>
+              <tr key={r.enrollmentId} className={`${rowClass} ${r.isDueSoon ? "bg-pd-amber-bg/60" : ""}`}>
                 <td className={tdClass}>
                   <TwoLine
                     primary={formatDate(r.transactionDate)}
                     secondary={
                       <>
                         Due {formatDate(r.dueDate)}
-                        {r.isDueSoon && <span className="ml-1 font-extrabold text-[#6b4a00]">· due soon</span>}
+                        {r.isDueSoon && <span className="ml-1 font-extrabold text-[#9a5a06]">· due soon</span>}
                       </>
                     }
                   />
@@ -214,9 +214,9 @@ export default function RevenueLedgerPanel({ rows }: RevenueLedgerPanelProps) {
           onPage={paging.setPage}
           noun="entries"
         />
-      </AdminPanel>
+      </AccountsPanel>
 
-      <p className="text-sm text-admin-muted">
+      <p className="text-sm text-pd-ink3">
         CCC, MCC and TCC show a dash where session data isn&apos;t available for that enrollment. Rows highlighted
         yellow are due within 5 days. The Excel export has every column, including rates, teacher pay and profits.
       </p>

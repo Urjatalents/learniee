@@ -28,7 +28,7 @@ export const EXPENSE_TINTS = ["#e11d48", "#fb7185", "#fecdd3"];
 export const PAYOUT_STATUS_COLORS: Partial<Record<LedgerPayoutStatus, string>> = {
   PENDING_VERIFICATION: "#64748b", // slate — waiting
   ON_HOLD: "#f59e0b", // amber — needs a decision
-  QUEUED_FOR_PAYMENT: "#7e2bf1", // brand violet — on its way
+  QUEUED_FOR_PAYMENT: "#5931a2", // brand violet — on its way
   PROCESSING: "#0ea5e9", // sky — transfer in flight
   PAID: "#059669", // emerald — done
   REJECTED: "#e11d48", // rose — money not going out
@@ -73,7 +73,7 @@ export const METRIC_DEFS: Record<
   },
   netProfit: { label: "Net Profit", color: "#0ea5e9", getValue: (a) => a.net.profit },
   netLoss: { label: "Net Loss", color: "#f97316", getValue: (a) => a.net.loss },
-  platformProfit: { label: "Platform Profit", color: "#7e2bf1", getValue: (a) => a.profit.platformProfit },
+  platformProfit: { label: "Platform Profit", color: "#5931a2", getValue: (a) => a.profit.platformProfit },
 };
 export const METRIC_ORDER: MetricKey[] = [
   "totalRevenue",

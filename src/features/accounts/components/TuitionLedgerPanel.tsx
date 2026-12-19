@@ -5,12 +5,12 @@ import { useMemo, useState } from "react";
 import type { LedgerEntry, LedgerSummary } from "@/features/accounts/hooks/useTuitionLedger";
 import { usePagination } from "@/features/accounts/hooks/usePagination";
 import {
-  AdminError,
-  AdminPanel,
-  adminButtonClass,
-  adminInputClass,
+  AccountsError,
+  AccountsPanel,
+  accountsButtonClass,
+  accountsInputClass,
   type PillTone,
-} from "@/features/admin/components/ui/primitives";
+} from "@/features/accounts/components/ui/accountsUi";
 import {
   AccountsFilterBar,
   AccountsFilterField,
@@ -169,9 +169,9 @@ export default function TuitionLedgerPanel({
         ]}
       />
 
-      <AdminError>{error}</AdminError>
+      <AccountsError>{error}</AccountsError>
 
-      <AdminPanel className="overflow-hidden">
+      <AccountsPanel className="overflow-hidden">
         <AccountsFilterBar>
           <AccountsFilterField label="Search" htmlFor="verify-search">
             <input
@@ -243,7 +243,7 @@ export default function TuitionLedgerPanel({
               const editing = pendingAction?.id === r.id;
 
               return (
-                <tr key={r.id} className={`${rowClass} ${r.isOverdue && actionable ? "bg-[#fff8e6]" : ""}`}>
+                <tr key={r.id} className={`${rowClass} ${r.isOverdue && actionable ? "bg-pd-amber-bg/60" : ""}`}>
                   <td className={tdClass}>{formatDate(r.transactionDate)}</td>
                   <td className={tdClass}>{r.teacherName}</td>
                   <td className={tdClass}>
@@ -255,16 +255,16 @@ export default function TuitionLedgerPanel({
                   <td className={tdClass}>
                     <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
                     {r.isOverdue && actionable && (
-                      <span className="mt-1 block text-[13px] text-[#6b4a00]">Past 24-hour window</span>
+                      <span className="mt-1 block text-[13px] text-[#9a5a06]">Past 24-hour window</span>
                     )}
                   </td>
                   <td className={tdClass}>
                     {!actionable ? (
-                      <span className="block text-right text-admin-muted">—</span>
+                      <span className="block text-right text-pd-ink3">—</span>
                     ) : editing ? (
                       <div className="flex flex-wrap items-center justify-end gap-2">
                         <input
-                          className={`${adminInputClass} sm:w-44`}
+                          className={`${accountsInputClass} sm:w-44`}
                           placeholder="Reason (optional)"
                           aria-label={pendingAction?.kind === "HOLD" ? "Reason for hold" : "Reason for rejection"}
                           value={reasonText}
@@ -277,13 +277,13 @@ export default function TuitionLedgerPanel({
                           onClick={handleConfirm}
                           className={
                             pendingAction?.kind === "REJECT"
-                              ? adminButtonClass("danger")
-                              : adminButtonClass("primary")
+                              ? accountsButtonClass("danger")
+                              : accountsButtonClass("primary")
                           }
                         >
                           Confirm {pendingAction?.kind === "HOLD" ? "hold" : "reject"}
                         </button>
-                        <button type="button" onClick={cancelPending} className={adminButtonClass("secondary")}>
+                        <button type="button" onClick={cancelPending} className={accountsButtonClass("secondary")}>
                           Cancel
                         </button>
                       </div>
@@ -293,7 +293,7 @@ export default function TuitionLedgerPanel({
                           type="button"
                           disabled={actingOn === r.id}
                           onClick={() => proceed(r.id)}
-                          className={adminButtonClass("primary")}
+                          className={accountsButtonClass("primary")}
                         >
                           Approve
                         </button>
@@ -301,7 +301,7 @@ export default function TuitionLedgerPanel({
                           type="button"
                           disabled={actingOn === r.id}
                           onClick={() => setPendingAction({ id: r.id, kind: "HOLD" })}
-                          className={adminButtonClass("secondary")}
+                          className={accountsButtonClass("secondary")}
                         >
                           Hold
                         </button>
@@ -331,9 +331,9 @@ export default function TuitionLedgerPanel({
           onPage={paging.setPage}
           noun="payouts"
         />
-      </AdminPanel>
+      </AccountsPanel>
 
-      <p className="text-sm text-admin-muted">
+      <p className="text-sm text-pd-ink3">
         Approve sends a cycle straight to the Payment Queue. Hold and Reject send it to Admin for review instead;
         neither is final until Admin decides.
       </p>

@@ -4,16 +4,16 @@ import { useMemo, useState } from "react";
 
 import { useAdminComplaints, type AdminComplaint } from "@/features/admin/hooks/useComplaints";
 import {
-  AdminEmpty,
-  AdminError,
-  AdminLoading,
-  AdminPanel,
-  AdminPill,
-  adminButtonClass,
-  adminTextareaClass,
+  AccountsEmpty,
+  AccountsError,
+  AccountsLoading,
+  AccountsPanel,
+  AccountsPill,
+  accountsButtonClass,
+  accountsTextareaClass,
   cx,
   type PillTone,
-} from "@/features/admin/components/ui/primitives";
+} from "@/features/accounts/components/ui/accountsUi";
 import {
   AccountsFilterBar,
   AccountsFilterField,
@@ -84,13 +84,13 @@ export default function AccountsComplaintsBoard({ apiBase }: { apiBase: string }
 
   return (
     <div className="flex flex-col gap-5">
-      <AdminError>{error}</AdminError>
+      <AccountsError>{error}</AccountsError>
 
       {loading ? (
-        <AdminLoading message="Loading complaints…" />
+        <AccountsLoading message="Loading complaints…" />
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-[380px_1fr]">
-          <AdminPanel className="overflow-hidden">
+          <AccountsPanel className="overflow-hidden">
             <AccountsFilterBar>
               <div className="w-full">
                 <AccountsFilterField label="Status" htmlFor="complaint-filter">
@@ -111,7 +111,7 @@ export default function AccountsComplaintsBoard({ apiBase }: { apiBase: string }
             </AccountsFilterBar>
 
             {visible.length === 0 ? (
-              <p className="px-5 py-10 text-center text-admin-muted">
+              <p className="px-5 py-10 text-center text-pd-ink3">
                 {complaints.length === 0 ? "No complaints yet." : "No complaints with this status."}
               </p>
             ) : (
@@ -120,63 +120,63 @@ export default function AccountsComplaintsBoard({ apiBase }: { apiBase: string }
                   const active = c.id === selected?.id;
 
                   return (
-                    <li key={c.id} className="border-b border-admin-line-soft last:border-b-0">
+                    <li key={c.id} className="border-b border-pd-line last:border-b-0">
                       <button
                         type="button"
                         onClick={() => select(c.id)}
                         aria-current={active ? "true" : undefined}
                         className={cx(
                           "block w-full px-5 py-4 text-left transition-colors",
-                          active ? "bg-admin-tint" : "hover:bg-admin-hover",
+                          active ? "bg-pd-b100" : "hover:bg-pd-b50",
                         )}
                       >
                         <span className="block font-extrabold">{c.subject}</span>
-                        <span className="mb-2 mt-0.5 block text-[14px] text-admin-muted">
+                        <span className="mb-2 mt-0.5 block text-[14px] text-pd-ink3">
                           {c.raiserName || "Unknown"} · {formatDate(c.createdAt)}
                         </span>
-                        <AdminPill tone={STATUS_TONE[c.status]}>{STATUS_LABEL[c.status]}</AdminPill>
+                        <AccountsPill tone={STATUS_TONE[c.status]}>{STATUS_LABEL[c.status]}</AccountsPill>
                       </button>
                     </li>
                   );
                 })}
               </ul>
             )}
-          </AdminPanel>
+          </AccountsPanel>
 
           {selected ? (
-            <AdminPanel className="overflow-hidden">
+            <AccountsPanel className="overflow-hidden">
               <AccountsPanelHeader
                 title={selected.subject}
-                actions={<AdminPill tone={STATUS_TONE[selected.status]}>{STATUS_LABEL[selected.status]}</AdminPill>}
+                actions={<AccountsPill tone={STATUS_TONE[selected.status]}>{STATUS_LABEL[selected.status]}</AccountsPill>}
               />
 
               <dl className="grid gap-4 p-5 [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))]">
                 <div>
-                  <dt className="text-[13px] font-extrabold text-admin-muted">From</dt>
+                  <dt className="text-[13px] font-extrabold text-pd-ink3">From</dt>
                   <dd className="mt-0.5 font-bold">
                     {selected.raiserName || "Unknown"}
                     {selected.raiserEmail && (
-                      <span className="block text-[14px] font-normal text-admin-muted">{selected.raiserEmail}</span>
+                      <span className="block text-[14px] font-normal text-pd-ink3">{selected.raiserEmail}</span>
                     )}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[13px] font-extrabold text-admin-muted">Received</dt>
+                  <dt className="text-[13px] font-extrabold text-pd-ink3">Received</dt>
                   <dd className="mt-0.5 font-bold">{formatDate(selected.createdAt)}</dd>
                 </div>
                 <div>
-                  <dt className="text-[13px] font-extrabold text-admin-muted">Department</dt>
+                  <dt className="text-[13px] font-extrabold text-pd-ink3">Department</dt>
                   <dd className="mt-0.5 font-bold">
                     {selected.department ? COMPLAINT_DEPARTMENT_LABELS[selected.department] : "Accounts"}
                   </dd>
                 </div>
               </dl>
 
-              <div className="border-b border-admin-line px-5 pb-5">
-                <p className="text-[13px] font-extrabold text-admin-muted">Message</p>
+              <div className="border-b border-pd-line px-5 pb-5">
+                <p className="text-[13px] font-extrabold text-pd-ink3">Message</p>
                 <p className="mt-1 whitespace-pre-line text-[15px]">{selected.description}</p>
                 {selected.adminNote && (
-                  <p className="mt-3 text-[14px] text-admin-muted">Note sent to the raiser: {selected.adminNote}</p>
+                  <p className="mt-3 text-[14px] text-pd-ink3">Note sent to the raiser: {selected.adminNote}</p>
                 )}
               </div>
 
@@ -198,7 +198,7 @@ export default function AccountsComplaintsBoard({ apiBase }: { apiBase: string }
 
                   {(nextStatus === "RESOLVED" || nextStatus === "CLOSED") && (
                     <div className="min-w-[240px] flex-1">
-                      <label htmlFor="complaint-note" className="mb-1 block text-[13px] font-extrabold text-admin-muted">
+                      <label htmlFor="complaint-note" className="mb-1 block text-[13px] font-extrabold text-pd-ink3">
                         Note for the raiser (optional)
                       </label>
                       <textarea
@@ -208,7 +208,7 @@ export default function AccountsComplaintsBoard({ apiBase }: { apiBase: string }
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
                         placeholder="Let them know what happened"
-                        className={adminTextareaClass}
+                        className={accountsTextareaClass}
                       />
                     </div>
                   )}
@@ -217,19 +217,19 @@ export default function AccountsComplaintsBoard({ apiBase }: { apiBase: string }
                     type="button"
                     onClick={save}
                     disabled={!nextStatus}
-                    className={adminButtonClass("primary")}
+                    className={accountsButtonClass("primary")}
                   >
                     Save
                   </button>
                 </div>
               ) : (
-                <p className="px-5 py-4 text-[14px] text-admin-muted">
+                <p className="px-5 py-4 text-[14px] text-pd-ink3">
                   This complaint is {STATUS_LABEL[selected.status].toLowerCase()} and can&apos;t be changed.
                 </p>
               )}
-            </AdminPanel>
+            </AccountsPanel>
           ) : (
-            <AdminEmpty message="Select a complaint to see its details." />
+            <AccountsEmpty message="Select a complaint to see its details." />
           )}
         </div>
       )}

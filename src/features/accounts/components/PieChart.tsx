@@ -60,8 +60,8 @@ export default function PieChart({ slices, emptyLabel = "No data yet", size = 16
           ))
         ) : (
           <>
-            <circle cx="60" cy="60" r={radius} fill="none" stroke="#e9e3f6" strokeWidth="22" />
-            <text x="60" y="64" textAnchor="middle" fontSize="9" fill="#5f5675">
+            <circle cx="60" cy="60" r={radius} fill="none" stroke="#e5dcf3" strokeWidth="22" />
+            <text x="60" y="64" textAnchor="middle" fontSize="9" fill="#67637c">
               {emptyLabel}
             </text>
           </>
@@ -78,7 +78,7 @@ export default function PieChart({ slices, emptyLabel = "No data yet", size = 16
               <span className="min-w-0 flex-1">{s.label}</span>
               <span className="whitespace-nowrap font-extrabold tabular-nums">
                 {currency.format(s.value)}
-                <span className="ml-1 font-semibold text-admin-muted">({pct}%)</span>
+                <span className="ml-1 font-semibold text-pd-ink3">({pct}%)</span>
               </span>
             </li>
           );
