@@ -182,7 +182,7 @@ export default function EnrollmentDetailsView({
           <div className="mb-3 flex items-center gap-3">
             {details.student.photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- short-lived presigned URL
-              <img src={details.student.photoUrl} alt="" className="size-12 rounded-full object-cover" />
+              <img loading="lazy" decoding="async" src={details.student.photoUrl} alt="" className="size-12 rounded-full object-cover" />
             ) : (
               <span className="grid size-12 place-items-center rounded-full bg-pd-b100 font-heading text-lg font-semibold text-pd-brand-d">
                 {childName.charAt(0).toUpperCase()}

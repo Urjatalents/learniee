@@ -98,7 +98,7 @@ function UploadBox({ label, hint, accept, file, type, onChange }: UploadBoxProps
         {file && previewUrl ? (
           <div className="p-3">
             {type === "image" ? (
-              <img
+              <img loading="lazy" decoding="async"
                 src={previewUrl}
                 alt="Course thumbnail preview"
                 className="w-full aspect-video rounded-lg object-cover bg-gray-50"

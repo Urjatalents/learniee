@@ -14,7 +14,7 @@ function FilePreview({
   if (file.mimeType.startsWith("image/")) {
     return (
       <div className="border rounded-lg p-3 bg-gray-50">
-        <img
+        <img loading="lazy" decoding="async"
           src={file.viewUrl}
           alt={file.originalFileName}
           className="max-w-full h-48 object-contain rounded"

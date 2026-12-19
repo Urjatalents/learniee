@@ -41,7 +41,7 @@ export default function CourseMediaPreview({
       )}
 
       {thumbnailUrl && (
-        <img
+        <img loading="lazy" decoding="async"
           src={thumbnailUrl}
           alt={courseTitle || "Course thumbnail"}
           className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-200 ${

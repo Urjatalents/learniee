@@ -176,7 +176,7 @@ export default function TeacherMediaPlaceholder({
 
           {profilePhotoPreview ? (
             <div className="space-y-3">
-              <img
+              <img loading="lazy" decoding="async"
                 src={profilePhotoPreview}
                 alt="Profile photo preview"
                 className="w-40 h-40 object-cover rounded-md mx-auto"

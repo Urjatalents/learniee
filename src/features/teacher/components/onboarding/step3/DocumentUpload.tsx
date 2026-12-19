@@ -108,7 +108,7 @@ export default function DocumentUpload({
 
           {isImage && previewUrl && (
             <div className="bg-gray-100 p-4">
-              <img
+              <img loading="lazy" decoding="async"
                 src={previewUrl}
                 alt={file.name}
                 className="max-h-72 w-full object-contain rounded-lg"

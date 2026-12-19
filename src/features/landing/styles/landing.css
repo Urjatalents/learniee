@@ -510,3 +510,6 @@
 .lh .course .thumb.has-photo{height:auto;aspect-ratio:3/2}
 /* Course photos: wider, shorter crop with a thin divider */
 .lh .course .thumb.has-photo{aspect-ratio:16/9;border-bottom:2px solid var(--ink)}
+
+/* Skip rendering work for below-the-fold sections until they near the viewport. */
+.lh section:not(.hero){content-visibility:auto;contain-intrinsic-size:auto 700px}

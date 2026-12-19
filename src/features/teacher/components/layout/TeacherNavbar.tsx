@@ -109,7 +109,7 @@ export default function TeacherNavbar({ onLogout }: TeacherNavbarProps) {
             <span className="grid size-9 place-items-center overflow-hidden rounded-full bg-pd-b100 font-bold text-pd-brand-d">
               {teacher?.photoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={teacher.photoUrl} alt="" className="size-full object-cover" />
+                <img loading="lazy" decoding="async" src={teacher.photoUrl} alt="" className="size-full object-cover" />
               ) : (
                 teacherInitial
               )}

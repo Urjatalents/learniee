@@ -232,7 +232,7 @@ export default function ProfileView() {
         >
           {profile.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={profile.photoUrl} alt="" className="size-full object-cover" />
+            <img loading="lazy" decoding="async" src={profile.photoUrl} alt="" className="size-full object-cover" />
           ) : (
             getInitial(profile.firstName)
           )}

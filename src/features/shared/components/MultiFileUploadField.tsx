@@ -157,7 +157,7 @@ export default function MultiFileUploadField({
                 className="flex items-center gap-3 border rounded-lg p-2.5 bg-white"
               >
                 {file.type.startsWith("image/") ? (
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={url}
                     alt=""
                     className="size-12 rounded-md border object-cover bg-gray-50 shrink-0"

@@ -48,7 +48,7 @@ export default function CourseMediaPanel({
         />
       ) : thumbnailUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <img loading="lazy" decoding="async"
           src={thumbnailUrl}
           alt={courseTitle}
           className="absolute inset-0 w-full h-full object-cover"
