@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 
 import { verifyCommunityPayment } from "@/features/community/server/communityPayment.service";
 import { runParentCommunityRoute } from "@/features/community/server/parentRoute";
+import { communityVerifySchema } from "@/lib/schemas/payment";
+import { parseJsonBody } from "@/lib/validation";
 
 /**
  * POST — step 2 of paying to join a paid community. Re-verifies the checkout
@@ -17,15 +19,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ communi
     "Payment succeeded but we couldn't add you to the community. Contact support with your payment ID.",
     async (parentId) => {
       const { communityId } = await params;
-      const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
-
-      const razorpayOrderId = typeof body.razorpayOrderId === "string" ? body.razorpayOrderId : "";
-      const razorpayPaymentId = typeof body.razorpayPaymentId === "string" ? body.razorpayPaymentId : "";
-      const razorpaySignature = typeof body.razorpaySignature === "string" ? body.razorpaySignature : "";
-
-      if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
-        return NextResponse.json({ error: "Missing Razorpay payment details." }, { status: 400 });
-      }
+      const parsed = await parseJsonBody(req, communityVerifySchema);
+      if ("error" in parsed) return parsed.error;
+      const { razorpayOrderId, razorpayPaymentId, razorpaySignature } = parsed.data;
 
       const payment = await verifyCommunityPayment(communityId, parentId, {
         razorpayOrderId,

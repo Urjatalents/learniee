@@ -7,6 +7,8 @@ import {
   type VerifyEnrollmentPaymentInput,
 } from "@/features/parent/server/enrollment.service";
 import { logActivity } from "@/features/shared/server/activityLog.service";
+import { enrollmentVerifySchema } from "@/lib/schemas/payment";
+import { parseJsonBody } from "@/lib/validation";
 
 /**
  * POST
@@ -25,32 +27,13 @@ export async function POST(req: Request) {
       return parent.error;
     }
 
-    const input: VerifyEnrollmentPaymentInput = await req.json();
+    const parsed = await parseJsonBody(req, enrollmentVerifySchema);
 
-    if (
-      !input.razorpayOrderId ||
-      !input.razorpayPaymentId ||
-      !input.razorpaySignature
-    ) {
-      return NextResponse.json(
-        { error: "Missing Razorpay payment details." },
-        { status: 400 },
-      );
+    if ("error" in parsed) {
+      return parsed.error;
     }
 
-    if (!input.studentId || !input.teacherId || !input.courseId) {
-      return NextResponse.json(
-        { error: "studentId, teacherId, and courseId are required." },
-        { status: 400 },
-      );
-    }
-
-    if (!input.scheduleDays?.length || !input.scheduleTime) {
-      return NextResponse.json(
-        { error: "Pick which days and what time classes should happen." },
-        { status: 400 },
-      );
-    }
+    const input = parsed.data as VerifyEnrollmentPaymentInput;
 
     const enrollment = await verifyEnrollmentPayment(parent.parentId, input);
 

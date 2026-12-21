@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { requireParentId } from "@/features/parent/server/auth";
 import { listInvoicesForParent } from "@/features/shared/server/invoice.service";
+import { parsePageParams } from "@/lib/pagination";
 
 /**
  * GET
@@ -21,9 +22,13 @@ export async function GET(req: Request) {
       return parent.error;
     }
 
-    const invoices = await listInvoicesForParent(parent.parentId);
+    // ?limit=50[&cursor=ID] pages the list; without it every invoice is returned.
+    const { items: invoices, nextCursor } = await listInvoicesForParent(
+      parent.parentId,
+      parsePageParams(req),
+    );
 
-    return NextResponse.json({ success: true, invoices });
+    return NextResponse.json({ success: true, invoices, nextCursor });
   } catch (error) {
     console.error("Parent invoices GET error:", error);
 

@@ -7,8 +7,8 @@ import {
 } from "@/features/auth/server/signupAvailability.service";
 import { normalizePhone } from "@/lib/phone";
 import { allowRequest, clientIp } from "@/lib/rateLimit";
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { checkAvailabilitySchema } from "@/lib/schemas/auth";
+import { parseJsonBody } from "@/lib/validation";
 
 /**
  * POST { email, phone } - is this email AND phone free for a new account?
@@ -17,13 +17,11 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * `{ error, fieldErrors: { email?, phone? } }` naming everything that is taken.
  */
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => null);
-  const email = typeof body?.email === "string" ? body.email.trim() : "";
-  const phone = typeof body?.phone === "string" ? normalizePhone(body.phone) : null;
+  const parsed = await parseJsonBody(req, checkAvailabilitySchema);
+  if ("error" in parsed) return parsed.error;
+  const { email } = parsed.data;
+  const phone = normalizePhone(parsed.data.phone);
 
-  if (!EMAIL_REGEX.test(email)) {
-    return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
-  }
   if (!phone) {
     return NextResponse.json({ error: "Enter a valid phone number." }, { status: 400 });
   }

@@ -1,6 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { jwtDecode } from "jwt-decode";
-
 import {
   ACCESS_TOKEN_COOKIE,
   ID_TOKEN_COOKIE,
@@ -9,6 +7,7 @@ import {
   setSessionCookies,
 } from "@/lib/authCookies";
 import { isTokenExpired, refreshSessionTokens } from "@/lib/cognitoRefresh";
+import { idTokenVerifier } from "@/lib/cognitoVerifier";
 
 const roleRoutes: Record<string, string> = {
   "/admin": "admin",
@@ -41,11 +40,6 @@ const API_PREFIXES_TO_SKIP = [
   "/api/cron/",
 ];
 
-interface MiddlewareTokenPayload {
-  exp?: number;
-  [key: string]: unknown;
-}
-
 type Renewed = { idToken: string; accessToken: string };
 
 /** Replaces / adds cookies in a raw `Cookie:` header value. */
@@ -58,7 +52,7 @@ function withCookieValues(header: string, values: Record<string, string>): strin
   return [...kept, ...Object.entries(values).map(([name, value]) => `${name}=${value}`)].join("; ");
 }
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isApi = pathname.startsWith("/api/");
 
@@ -129,22 +123,17 @@ export async function middleware(req: NextRequest) {
   }
 
   try {
-    const decoded = jwtDecode<MiddlewareTokenPayload>(token);
-
-    // This still only decodes the JWT - it does not verify the Cognito
-    // signature (see 06-OPEN-DECISIONS.md #21). What it does catch: an
-    // EXPIRED token that could not be renewed above goes to /session-expired
-    // instead of keeping route access forever.
-    if (typeof decoded.exp !== "number" || decoded.exp * 1000 <= Date.now()) {
-      return finish(NextResponse.redirect(new URL("/session-expired", req.url)));
-    }
+    // Signature-verified against Cognito's public keys (signature, expiry,
+    // audience, issuer, token use). An expired token that could not be renewed
+    // above, a forged token or an unreadable cookie all land here and go to
+    // /session-expired. 06-OPEN-DECISIONS.md #21.
+    const payload = await idTokenVerifier.verify(token);
 
     // Logged in, but with a different role than this area needs.
-    if (decoded["custom:role"] !== roleRoutes[matchedPrefix!]) {
+    if (payload["custom:role"] !== roleRoutes[matchedPrefix!]) {
       return finish(NextResponse.redirect(new URL("/access-denied", req.url)));
     }
   } catch {
-    // Unreadable token cookie: treat as an expired/invalid session.
     return finish(NextResponse.redirect(new URL("/session-expired", req.url)));
   }
 

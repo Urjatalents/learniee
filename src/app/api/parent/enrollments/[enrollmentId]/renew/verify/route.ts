@@ -6,6 +6,8 @@ import {
   RenewalError,
   type VerifyRenewalPaymentInput,
 } from "@/features/parent/server/renewal.service";
+import { renewalVerifySchema } from "@/lib/schemas/payment";
+import { parseJsonBody } from "@/lib/validation";
 
 /**
  * POST
@@ -29,14 +31,13 @@ export async function POST(
     }
 
     const { enrollmentId } = await params;
-    const input: VerifyRenewalPaymentInput = await req.json();
+    const parsed = await parseJsonBody(req, renewalVerifySchema);
 
-    if (!input.razorpayOrderId || !input.razorpayPaymentId || !input.razorpaySignature) {
-      return NextResponse.json(
-        { error: "Missing Razorpay payment details." },
-        { status: 400 },
-      );
+    if ("error" in parsed) {
+      return parsed.error;
     }
+
+    const input: VerifyRenewalPaymentInput = parsed.data;
 
     const { cycle } = await verifyRenewalPayment(enrollmentId, parent.parentId, input);
 

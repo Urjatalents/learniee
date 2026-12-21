@@ -9,7 +9,7 @@ import { logClientActivity } from "@/features/shared/utils/logClientActivity";
 /**
  * `?next=` support, used by the public class pages ("log in, then request this
  * class"). Same-site /parent/... paths only, so it can't be turned into an open
- * redirect; middleware still enforces the role on whatever page it lands on.
+ * redirect; the proxy still enforces the role on whatever page it lands on.
  */
 function readSafeParentNext(): string | null {
   if (typeof window === "undefined") return null;

@@ -8,6 +8,8 @@ import {
   setSessionCookies,
 } from "@/lib/authCookies";
 import { cognitoErrorResponse, completeNewPassword } from "@/lib/cognitoServer";
+import { newPasswordSchema } from "@/lib/schemas/auth";
+import { parseJsonBody } from "@/lib/validation";
 
 /**
  * POST { newPassword }
@@ -15,22 +17,10 @@ import { cognitoErrorResponse, completeNewPassword } from "@/lib/cognitoServer";
  * Second step of the first staff login (temporary password -> real password).
  * The challenge itself comes from the httpOnly cookie `/api/auth/login` set.
  */
-const PASSWORD_RULES =
-  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
-
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => null);
-  const newPassword = typeof body?.newPassword === "string" ? body.newPassword : "";
-
-  if (!PASSWORD_RULES.test(newPassword)) {
-    return NextResponse.json(
-      {
-        error:
-          "Password must be at least 8 characters with an uppercase letter, a lowercase letter and a number.",
-      },
-      { status: 400 },
-    );
-  }
+  const parsed = await parseJsonBody(req, newPasswordSchema);
+  if ("error" in parsed) return parsed.error;
+  const { newPassword } = parsed.data;
 
   let challenge: { username?: string; session?: string } | null = null;
 

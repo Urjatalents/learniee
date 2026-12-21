@@ -9,6 +9,8 @@ import { isPhoneHeld } from "@/features/auth/server/signupAvailability.service";
 import { getCognitoUserInfo } from "@/lib/cognitoAdmin";
 import { cognitoErrorResponse, confirmSignUpUser } from "@/lib/cognitoServer";
 import { isIndianPhone, PHONE_E164 } from "@/lib/phone";
+import { confirmSchema } from "@/lib/schemas/auth";
+import { parseJsonBody } from "@/lib/validation";
 
 /**
  * POST { email, code } - confirms the email with the code Cognito sent at
@@ -17,13 +19,9 @@ import { isIndianPhone, PHONE_E164 } from "@/lib/phone";
  * already proven by the SMS OTP at sign-up, so they are linked as verified.
  */
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => null);
-  const email = typeof body?.email === "string" ? body.email.trim() : "";
-  const code = typeof body?.code === "string" ? body.code.trim() : "";
-
-  if (!email || !code) {
-    return NextResponse.json({ error: "Email and code are required." }, { status: 400 });
-  }
+  const parsed = await parseJsonBody(req, confirmSchema);
+  if ("error" in parsed) return parsed.error;
+  const { email, code } = parsed.data;
 
   try {
     const info = await getCognitoUserInfo(email);

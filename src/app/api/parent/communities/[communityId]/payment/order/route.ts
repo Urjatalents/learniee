@@ -4,6 +4,8 @@ import { createCommunityPaymentOrder } from "@/features/community/server/communi
 import { runParentCommunityRoute } from "@/features/community/server/parentRoute";
 import { getRazorpayKeyId } from "@/lib/razorpay";
 import { parsePaymentMethod } from "@/lib/transactionCharges";
+import { communityOrderSchema } from "@/lib/schemas/payment";
+import { parseOptionalJsonBody } from "@/lib/validation";
 
 /**
  * POST — step 1 of paying to join a paid community. Creates a Razorpay Order
@@ -20,10 +22,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ communi
     "Failed to start your payment.",
     async (parentId) => {
       const { communityId } = await params;
-      const body: unknown = await req.json().catch(() => ({}));
-      const method = parsePaymentMethod(
-        body && typeof body === "object" ? (body as Record<string, unknown>).paymentMethod : undefined,
-      );
+      const parsed = await parseOptionalJsonBody(req, communityOrderSchema);
+      if ("error" in parsed) return parsed.error;
+      const method = parsePaymentMethod(parsed.data.paymentMethod as string | undefined);
 
       const { order, totalPayable, communityTitle } = await createCommunityPaymentOrder(communityId, parentId, method);
 

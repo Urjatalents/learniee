@@ -7,7 +7,7 @@ import Cookies from "js-cookie";
  * Who is looking at a public page, read from the readable `viewerRole` hint
  * cookie the login route sets next to the (httpOnly) session cookies.
  * UI-only: it decides which link to show. It is NOT a security check —
- * /parent/* is still gated by middleware and the APIs.
+ * /parent/* is still gated by the proxy and the APIs.
  *
  * `null` = not known yet (server render / first paint) — treat as anonymous.
  */

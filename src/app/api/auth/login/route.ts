@@ -10,6 +10,8 @@ import { findEmailByPhone } from "@/features/auth/server/accountPhone.service";
 import { cognitoErrorResponse, loginWithPassword } from "@/lib/cognitoServer";
 import { looksLikePhone, normalizePhone } from "@/lib/phone";
 import { authRateLimit } from "@/lib/rateLimitDb";
+import { loginSchema } from "@/lib/schemas/auth";
+import { parseJsonBody } from "@/lib/validation";
 
 /**
  * POST { identifier, password }   (`email` still accepted as the old name)
@@ -26,22 +28,9 @@ import { authRateLimit } from "@/lib/rateLimitDb";
  * cookie and finished by `/api/auth/new-password`).
  */
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => null);
-  const identifier =
-    typeof body?.identifier === "string"
-      ? body.identifier.trim()
-      : typeof body?.email === "string"
-        ? body.email.trim()
-        : "";
-  const password = typeof body?.password === "string" ? body.password : "";
-
-  if (!identifier) {
-    return NextResponse.json({ error: "Email or phone number is required." }, { status: 400 });
-  }
-
-  if (!password) {
-    return NextResponse.json({ error: "Password is required." }, { status: 400 });
-  }
+  const parsed = await parseJsonBody(req, loginSchema);
+  if ("error" in parsed) return parsed.error;
+  const { identifier, password } = parsed.data;
 
   const limited = await authRateLimit(req, "login", identifier, { perIp: 30 });
   if (limited) return limited;

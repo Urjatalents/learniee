@@ -6,6 +6,8 @@ import {
   createRenewalOrder,
   RenewalError,
 } from "@/features/parent/server/renewal.service";
+import { renewalOrderSchema } from "@/lib/schemas/payment";
+import { parseOptionalJsonBody } from "@/lib/validation";
 
 /**
  * POST
@@ -29,15 +31,21 @@ export async function POST(
     }
 
     const { enrollmentId } = await params;
-    const body = await req.json().catch(() => ({}));
+    const parsed = await parseOptionalJsonBody(req, renewalOrderSchema);
+
+    if ("error" in parsed) {
+      return parsed.error;
+    }
+
+    const body = parsed.data;
 
     const { order, keyId, pricing } = await createRenewalOrder(enrollmentId, parent.parentId, {
       scheduleDays: body.scheduleDays,
       scheduleTime: body.scheduleTime,
       customDates: body.customDates,
     }, {
-      useWallet: body.useWallet === true,
-      paymentMethod: parsePaymentMethod(body.paymentMethod),
+      useWallet: body.useWallet,
+      paymentMethod: parsePaymentMethod(body.paymentMethod as string | undefined),
     });
 
     return NextResponse.json({

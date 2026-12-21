@@ -7,6 +7,8 @@ import {
   type VerifyDemoCouponPurchaseInput,
 } from "@/features/parent/server/demoCoupon.service";
 import { logActivity } from "@/features/shared/server/activityLog.service";
+import { demoCouponVerifySchema } from "@/lib/schemas/payment";
+import { parseJsonBody } from "@/lib/validation";
 
 /**
  * POST
@@ -26,32 +28,15 @@ export async function POST(req: Request) {
       return parent.error;
     }
 
-    const input: VerifyDemoCouponPurchaseInput = await req.json();
+    const parsed = await parseJsonBody(req, demoCouponVerifySchema);
 
-    if (
-      !input.razorpayOrderId ||
-      !input.razorpayPaymentId ||
-      !input.razorpaySignature
-    ) {
-      return NextResponse.json(
-        { error: "Missing Razorpay payment details." },
-        { status: 400 },
-      );
+    if ("error" in parsed) {
+      return parsed.error;
     }
 
-    const quantity = Number(input.quantity);
+    const input: VerifyDemoCouponPurchaseInput = parsed.data;
 
-    if (!Number.isInteger(quantity) || quantity <= 0) {
-      return NextResponse.json(
-        { error: "A valid coupon quantity is required." },
-        { status: 400 },
-      );
-    }
-
-    const purchase = await verifyDemoCouponPurchase(parent.parentId, {
-      ...input,
-      quantity,
-    });
+    const purchase = await verifyDemoCouponPurchase(parent.parentId, input);
 
     await logActivity({
       action: "PAYMENT_DEMO_COUPON_PURCHASE",

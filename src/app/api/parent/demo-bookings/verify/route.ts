@@ -7,6 +7,8 @@ import {
   type VerifyDemoBookingPaymentInput,
 } from "@/features/parent/server/demoCoupon.service";
 import { logActivity } from "@/features/shared/server/activityLog.service";
+import { demoBookingVerifySchema } from "@/lib/schemas/payment";
+import { parseJsonBody } from "@/lib/validation";
 
 /**
  * POST
@@ -23,32 +25,13 @@ export async function POST(req: Request) {
       return parent.error;
     }
 
-    const input: VerifyDemoBookingPaymentInput = await req.json();
+    const parsed = await parseJsonBody(req, demoBookingVerifySchema);
 
-    if (
-      !input.razorpayOrderId ||
-      !input.razorpayPaymentId ||
-      !input.razorpaySignature
-    ) {
-      return NextResponse.json(
-        { error: "Missing Razorpay payment details." },
-        { status: 400 },
-      );
+    if ("error" in parsed) {
+      return parsed.error;
     }
 
-    if (!input.studentId || !input.teacherId || !input.courseId) {
-      return NextResponse.json(
-        { error: "studentId, teacherId, and courseId are required." },
-        { status: 400 },
-      );
-    }
-
-    if (!input.scheduledAt) {
-      return NextResponse.json(
-        { error: "Pick a date and time for the demo before booking." },
-        { status: 400 },
-      );
-    }
+    const input = parsed.data as VerifyDemoBookingPaymentInput;
 
     const result = await verifyDemoBookingPayment(parent.parentId, input);
 

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
   output: 'standalone',
@@ -54,4 +55,13 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Sentry error tracking. Source-map upload only happens when SENTRY_AUTH_TOKEN
+// (+ SENTRY_ORG / SENTRY_PROJECT) are set at build time; without them the build
+// works exactly as before. Runtime reporting needs SENTRY_DSN (server) and
+// NEXT_PUBLIC_SENTRY_DSN (browser, baked at build) - with neither set, Sentry
+// stays off.
+export default withSentryConfig(nextConfig, {
+  silent: true,
+  telemetry: false,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+});

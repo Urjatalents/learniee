@@ -8,6 +8,8 @@ import {
   DemoBookingError,
   type CreateDemoBookingInput,
 } from "@/features/parent/server/demoCoupon.service";
+import { demoBookingOrderSchema } from "@/lib/schemas/payment";
+import { parseJsonBody } from "@/lib/validation";
 
 /**
  * POST
@@ -24,26 +26,18 @@ export async function POST(req: Request) {
       return parent.error;
     }
 
-    const input: CreateDemoBookingInput & { paymentMethod?: string } = await req.json();
+    const parsed = await parseJsonBody(req, demoBookingOrderSchema);
 
-    if (!input.studentId || !input.teacherId || !input.courseId) {
-      return NextResponse.json(
-        { error: "studentId, teacherId, and courseId are required." },
-        { status: 400 },
-      );
+    if ("error" in parsed) {
+      return parsed.error;
     }
 
-    if (!input.scheduledAt) {
-      return NextResponse.json(
-        { error: "Pick a date and time for the demo before booking." },
-        { status: 400 },
-      );
-    }
+    const input = parsed.data as CreateDemoBookingInput & { paymentMethod?: unknown };
 
     const { order, amount, pricing } = await createDemoBookingOrder(
       parent.parentId,
       input,
-      parsePaymentMethod(input.paymentMethod),
+      parsePaymentMethod(input.paymentMethod as string | undefined),
     );
 
     return NextResponse.json({

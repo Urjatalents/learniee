@@ -19,7 +19,7 @@ import { logClientActivity } from "@/features/shared/utils/logClientActivity";
  * to match Admin (Dec 2026): 60px top bar, 260px sidebar from 1024px up and a
  * bottom bar below that. Mounted once by `src/app/hr/layout.tsx` and
  * `src/app/it/layout.tsx`, so pages render content only. Route protection
- * stays in `middleware.ts` and each page's own `requireHr()` / `requireIt()`.
+ * stays in `proxy.ts` and each page's own `requireHr()` / `requireIt()`.
  *
  * No notification bell: `requireNotificationRecipient` does not resolve HR or
  * IT logins yet (06-OPEN-DECISIONS.md #32).

@@ -7,6 +7,8 @@ import {
   createDemoCouponPurchaseOrder,
   DemoBookingError,
 } from "@/features/parent/server/demoCoupon.service";
+import { demoCouponOrderSchema } from "@/lib/schemas/payment";
+import { parseJsonBody } from "@/lib/validation";
 
 /**
  * POST
@@ -31,13 +33,18 @@ export async function POST(req: Request) {
       return parent.error;
     }
 
-    const body = await req.json();
-    const quantity = Number(body?.quantity);
+    const parsed = await parseJsonBody(req, demoCouponOrderSchema);
+
+    if ("error" in parsed) {
+      return parsed.error;
+    }
+
+    const { quantity } = parsed.data;
 
     const { order, amount } = await createDemoCouponPurchaseOrder(
       parent.parentId,
       quantity,
-      parsePaymentMethod(body?.paymentMethod),
+      parsePaymentMethod(parsed.data.paymentMethod as string | undefined),
     );
 
     return NextResponse.json({

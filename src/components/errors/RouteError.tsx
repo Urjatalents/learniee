@@ -1,5 +1,6 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect } from "react";
@@ -35,6 +36,7 @@ export default function RouteError({
   useEffect(() => {
     // Server errors arrive with the message stripped; `digest` matches the server log.
     console.error("Route error:", error);
+    Sentry.captureException(error);
   }, [error]);
 
   function retry() {

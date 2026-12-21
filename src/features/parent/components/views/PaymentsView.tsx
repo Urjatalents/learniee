@@ -25,7 +25,7 @@ import { useParentRefundRequests, type ParentRefundRequest } from "@/features/re
  * /api/parent/refund-requests (both already live-refreshing hooks).
  */
 export default function PaymentsView() {
-  const { invoices, loading, error } = useInvoices();
+  const { invoices, loading, error, hasMore, loadingMore, loadMore } = useInvoices();
   const { requests, error: refundError, submitting, submit, cancel } = useParentRefundRequests();
   const { toast, toastNode } = usePdToast();
   const [viewing, setViewing] = useState<InvoiceView | null>(null);
@@ -187,6 +187,14 @@ export default function PaymentsView() {
                 );
               })}
             </div>
+
+            {hasMore && (
+              <div className="flex justify-center border-t border-pd-line p-4">
+                <button type="button" className={PD_BTN_TXT} onClick={loadMore} disabled={loadingMore}>
+                  {loadingMore ? "Loading…" : "Load more invoices"}
+                </button>
+              </div>
+            )}
           </>
         )}
       </div>

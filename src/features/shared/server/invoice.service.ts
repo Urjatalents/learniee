@@ -3,6 +3,7 @@ import "server-only";
 import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { InvoiceType, InvoicePayerRole } from "@prisma/client";
+import { pageArgs, toPage, type PageParams } from "@/lib/pagination";
 
 /**
  * Invoices (Sep 11, 2026). See the `Invoice` model's doc-comment in
@@ -92,11 +93,15 @@ export async function generateInvoiceForPayment(input: GenerateInvoiceInput) {
 }
 
 /** The logged-in Parent's own invoices, newest first — `/parent/payments`. */
-export async function listInvoicesForParent(parentId: string) {
-  return prisma.invoice.findMany({
+export async function listInvoicesForParent(parentId: string, page: PageParams = {}) {
+  const rows = await prisma.invoice.findMany({
     where: { payerId: parentId, payerRole: InvoicePayerRole.PARENT },
-    orderBy: { createdAt: "desc" },
+    // `id` as the tie-breaker keeps the order (and so the cursor) stable.
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    ...pageArgs(page),
   });
+
+  return toPage(rows, page);
 }
 
 export interface ParentInvoiceView {

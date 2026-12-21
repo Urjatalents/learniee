@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { requireVerifiedParentId } from "@/features/parent/server/verifiedAuth";
 import { verifyWalletTopup, WalletError } from "@/features/shared/server/wallet.service";
 import { logActivity } from "@/features/shared/server/activityLog.service";
+import { walletVerifySchema } from "@/lib/schemas/payment";
+import { parseJsonBody } from "@/lib/validation";
 
 /**
  * POST
@@ -23,15 +25,13 @@ export async function POST(req: Request) {
       return parent.error;
     }
 
-    const body = await req.json();
-    const { razorpayOrderId, razorpayPaymentId, razorpaySignature } = body ?? {};
+    const parsed = await parseJsonBody(req, walletVerifySchema);
 
-    if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
-      return NextResponse.json(
-        { error: "Missing payment verification details." },
-        { status: 400 },
-      );
+    if ("error" in parsed) {
+      return parsed.error;
     }
+
+    const { razorpayOrderId, razorpayPaymentId, razorpaySignature } = parsed.data;
 
     const transaction = await verifyWalletTopup(parent.parentId, {
       razorpayOrderId,

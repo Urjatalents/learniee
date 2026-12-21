@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { requireVerifiedParentId } from "@/features/parent/server/verifiedAuth";
 import { renewWithWallet, RenewalError } from "@/features/parent/server/renewal.service";
 import { WalletError } from "@/features/shared/server/wallet.service";
+import { renewalWalletSchema } from "@/lib/schemas/payment";
+import { parseOptionalJsonBody } from "@/lib/validation";
 
 /**
  * POST
@@ -26,14 +28,13 @@ export async function POST(
     }
 
     const { enrollmentId } = await params;
-    const body = await req.json().catch(() => ({}));
+    const parsed = await parseOptionalJsonBody(req, renewalWalletSchema);
 
-    const { cycle } = await renewWithWallet(enrollmentId, parent.parentId, {
-      requestId: body.requestId,
-      scheduleDays: body.scheduleDays,
-      scheduleTime: body.scheduleTime,
-      customDates: body.customDates,
-    });
+    if ("error" in parsed) {
+      return parsed.error;
+    }
+
+    const { cycle } = await renewWithWallet(enrollmentId, parent.parentId, parsed.data);
 
     return NextResponse.json({ success: true, cycle });
   } catch (error) {

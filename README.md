@@ -11,22 +11,40 @@ running locally.
 
 ## Tech Stack
 
-- **Frontend:** React + Next.js 16 (App Router, TypeScript, Server
+- **Frontend:** React 19 + Next.js 16 (App Router, TypeScript, Server
   Components by default), Tailwind CSS + shadcn/ui (Base UI
   primitives, Nova preset)
 - **State:** Zustand (client), React Query (server/async)
-- **Auth:** AWS Cognito
+- **Auth:** AWS Cognito (server-side sign-in with an app client
+  secret, tokens in httpOnly cookies). `src/proxy.ts` verifies the
+  token signature before any role page loads; every API route also
+  verifies it itself. Details: `docs/COGNITO-TRADITIONAL-WEB-APP.md`
 - **Database:** AWS RDS PostgreSQL, via Prisma 7 (`@prisma/adapter-pg`)
 - **File storage:** Amazon S3 (private bucket, presigned URLs -
   browser-to-S3 direct upload, files never pass through the server)
-- **Hosting / CI-CD:** Vercel, auto-deploy on push to `master`
-- **Payments:** Razorpay (decided, not yet integrated)
+- **Hosting / deploy:** AWS - EC2 running Docker Compose (two `app`
+  containers, a `scheduler` for the cron routes, Caddy for HTTPS),
+  RDS, S3, SES, Cloudflare DNS. See `Dockerfile`,
+  `docker-compose.yml`, `Caddyfile`, `deploy.sh` and
+  `docs/RAZORPAYX-AND-SCHEDULER-SETUP.md`. Vercel is no longer used
+  (`vercel.json` is historical).
+- **Payments:** Razorpay - live in the code for enrollments, renewals,
+  demo bookings, demo coupons, Wallet top-ups and paid communities
+  (order -> verify -> signature-checked webhook). `RAZORPAY_MODE`
+  (`test` / `live`) picks keys and webhook secret. Teacher payouts
+  go through RazorpayX, built but switched off until
+  `RAZORPAYX_ENABLED=true`.
 - **Video meetings:** Google Meet (Workspace organizer account via a
   service account with domain-wide delegation, auto-recorded; enabled
   with `GOOGLE_MEET_ENABLED`, see `src/lib/googleMeet.ts`)
-- **SMS / OTP:** Fast2SMS (decided, not yet wired; Cognito's email
-  OTP is what signup confirmation and password reset actually use
-  today)
+- **SMS / OTP:** Fast2SMS (DLT-approved) sends the signup phone OTP
+  (+91 numbers) and the staff-account OTP. **Email:** AWS SES
+  (staff OTP, notifications; Cognito signup / reset emails too)
+- **Input checks:** zod. `src/lib/validation.ts` (`parseJsonBody`)
+  plus schemas in `src/lib/schemas/` (auth and payment routes so far)
+- **Error tracking:** Sentry (`@sentry/nextjs`), off until
+  `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` are set. Cookies, headers
+  and request bodies are never sent (`src/lib/sentryOptions.ts`)
 
 ## Git remotes
 
@@ -95,14 +113,15 @@ immediately rather than just removing it from the code.
 ## Tests
 
 ```bash
-npm test
+npm test                    # unit tests + the API security sweeps
+npm run test:integration    # against a throwaway test database only
 ```
 
-A minimal Vitest setup — currently covers the pure helpers in
-`src/lib/utils.ts` (e.g. `parseAge`). Not comprehensive; add
-coverage as new business logic (Enrollment, Wallet, the Profits
-calculation) gets built, since that's exactly the kind of money-
-adjacent logic that's expensive to get wrong silently.
+Vitest. The integration suite writes to a real database and refuses to
+run against anything that looks like production (`tests/setup.ts`) -
+point it at a local Docker Postgres, never at RDS. Run
+`npx prisma migrate deploy` and `npx prisma generate` against the test
+database first.
 
 ## Database (Prisma)
 
@@ -116,6 +135,18 @@ Prisma 7 + `@prisma/adapter-pg` setup - use a disposable Node script
 instead if you need to inspect data directly (see
 `src/lib/prisma.ts` for the client setup pattern to reuse in one).
 
+In production, migrations run through the one-off `migrate` compose
+service (it has its own image - rebuild it first):
+
+```bash
+docker compose build app
+docker compose --profile tools build migrate
+docker compose --profile tools run --rm migrate
+docker compose up -d
+```
+
+Never run `prisma migrate reset` against a live database.
+
 **Before pushing any change that touches Prisma-writing code, run a
 real production build, not just `npm run dev`:**
 
@@ -127,6 +158,19 @@ npm run build
 lets through silently (an unconverted `Decimal` field has bitten
 this project before - always wrap numeric form values in
 `Number(...)` before a Prisma `create`/`update`).
+
+## Error tracking (Sentry)
+
+Optional. To switch it on, create a Next.js project in Sentry and set:
+
+- `SENTRY_DSN` - read by the server at runtime
+- `NEXT_PUBLIC_SENTRY_DSN` - baked into the browser code at build time
+  (rebuild the image after changing it; `docker-compose.yml` passes it
+  as a build arg)
+- `SENTRY_ENVIRONMENT` - e.g. `production` or `test`
+
+Optional source maps: set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and
+`SENTRY_PROJECT` at build time. Without them the build works as before.
 
 ## S3 bucket setup (file uploads)
 

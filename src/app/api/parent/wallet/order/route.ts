@@ -4,6 +4,8 @@ import { NextResponse } from "next/server";
 import { requireVerifiedParentId } from "@/features/parent/server/verifiedAuth";
 import { getRazorpayKeyId } from "@/lib/razorpay";
 import { createWalletTopupOrder, WalletError } from "@/features/shared/server/wallet.service";
+import { walletOrderSchema } from "@/lib/schemas/payment";
+import { parseJsonBody } from "@/lib/validation";
 
 /**
  * POST
@@ -25,13 +27,18 @@ export async function POST(req: Request) {
       return parent.error;
     }
 
-    const body = await req.json();
-    const amount = Number(body?.amount);
+    const parsed = await parseJsonBody(req, walletOrderSchema);
+
+    if ("error" in parsed) {
+      return parsed.error;
+    }
+
+    const { amount } = parsed.data;
 
     const { order, pricing, transactionCharge } = await createWalletTopupOrder(
       parent.parentId,
       amount,
-      parsePaymentMethod(body?.paymentMethod),
+      parsePaymentMethod(parsed.data.paymentMethod as string | undefined),
     );
 
     return NextResponse.json({

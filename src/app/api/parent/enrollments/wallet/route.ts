@@ -7,6 +7,8 @@ import {
   type WalletEnrollmentInput,
 } from "@/features/parent/server/enrollment.service";
 import { WalletError } from "@/features/shared/server/wallet.service";
+import { enrollmentWalletSchema } from "@/lib/schemas/payment";
+import { parseJsonBody } from "@/lib/validation";
 
 /**
  * POST
@@ -24,21 +26,13 @@ export async function POST(req: Request) {
       return parent.error;
     }
 
-    const input: WalletEnrollmentInput = await req.json();
+    const parsed = await parseJsonBody(req, enrollmentWalletSchema);
 
-    if (!input.studentId || !input.teacherId || !input.courseId) {
-      return NextResponse.json(
-        { error: "studentId, teacherId, and courseId are required." },
-        { status: 400 },
-      );
+    if ("error" in parsed) {
+      return parsed.error;
     }
 
-    if (!input.scheduleDays?.length || !input.scheduleTime) {
-      return NextResponse.json(
-        { error: "Pick which days and what time classes should happen." },
-        { status: 400 },
-      );
-    }
+    const input = parsed.data as WalletEnrollmentInput;
 
     const enrollment = await payEnrollmentWithWallet(parent.parentId, input);
 

@@ -3,15 +3,16 @@ import { NextResponse } from "next/server";
 import { ACCESS_TOKEN_COOKIE, readCookie } from "@/lib/authCookies";
 import { requireVerifiedCognitoAuth } from "@/lib/verifiedCognitoAuth";
 import { changeUserPassword, cognitoErrorResponse } from "@/lib/cognitoServer";
+import { changePasswordSchema } from "@/lib/schemas/auth";
+import { parseJsonBody } from "@/lib/validation";
 
 /**
  * POST { currentPassword, newPassword }
  *
  * Password change for the logged-in user (Parent / Teacher settings). Needs a
  * valid session (verified ID token) plus the access token cookie Cognito
- * wants for this call; middleware renews both when they have expired.
+ * wants for this call; proxy renews both when they have expired.
  */
-const PASSWORD_RULES = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
 export async function POST(req: Request) {
   const auth = await requireVerifiedCognitoAuth(req);
@@ -29,23 +30,9 @@ export async function POST(req: Request) {
     );
   }
 
-  const body = await req.json().catch(() => null);
-  const currentPassword = typeof body?.currentPassword === "string" ? body.currentPassword : "";
-  const newPassword = typeof body?.newPassword === "string" ? body.newPassword : "";
-
-  if (!currentPassword) {
-    return NextResponse.json({ error: "Enter your current password." }, { status: 400 });
-  }
-
-  if (!PASSWORD_RULES.test(newPassword)) {
-    return NextResponse.json(
-      {
-        error:
-          "New password must be at least 8 characters with an uppercase letter, a lowercase letter and a number.",
-      },
-      { status: 400 },
-    );
-  }
+  const parsed = await parseJsonBody(req, changePasswordSchema);
+  if ("error" in parsed) return parsed.error;
+  const { currentPassword, newPassword } = parsed.data;
 
   try {
     await changeUserPassword({ accessToken, currentPassword, newPassword });

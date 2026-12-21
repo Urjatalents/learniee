@@ -2,15 +2,14 @@ import { NextResponse } from "next/server";
 
 import { cognitoErrorResponse, resendSignUpCode } from "@/lib/cognitoServer";
 import { authRateLimit } from "@/lib/rateLimitDb";
+import { resendCodeSchema } from "@/lib/schemas/auth";
+import { parseJsonBody } from "@/lib/validation";
 
 /** POST { email } - sends a new sign-up verification code. */
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => null);
-  const email = typeof body?.email === "string" ? body.email.trim() : "";
-
-  if (!email) {
-    return NextResponse.json({ error: "Email is required." }, { status: 400 });
-  }
+  const parsed = await parseJsonBody(req, resendCodeSchema);
+  if ("error" in parsed) return parsed.error;
+  const { email } = parsed.data;
 
   const limited = await authRateLimit(req, "resend-code", email, { perIp: 10 });
   if (limited) return limited;

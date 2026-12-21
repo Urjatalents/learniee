@@ -8,6 +8,8 @@ import {
   EnrollmentError,
   type CreateEnrollmentInput,
 } from "@/features/parent/server/enrollment.service";
+import { enrollmentOrderSchema } from "@/lib/schemas/payment";
+import { parseJsonBody } from "@/lib/validation";
 
 /**
  * POST
@@ -26,29 +28,20 @@ export async function POST(req: Request) {
       return parent.error;
     }
 
-    const input: CreateEnrollmentInput & { useWallet?: boolean; paymentMethod?: string } =
-      await req.json();
+    const parsed = await parseJsonBody(req, enrollmentOrderSchema);
 
-    if (!input.studentId || !input.teacherId || !input.courseId) {
-      return NextResponse.json(
-        { error: "studentId, teacherId, and courseId are required." },
-        { status: 400 },
-      );
+    if ("error" in parsed) {
+      return parsed.error;
     }
 
-    if (!input.scheduleDays?.length || !input.scheduleTime) {
-      return NextResponse.json(
-        { error: "Pick which days and what time classes should happen." },
-        { status: 400 },
-      );
-    }
+    const input = parsed.data as CreateEnrollmentInput & { useWallet?: boolean; paymentMethod?: unknown };
 
     const { order, pricing } = await createEnrollmentOrder(
       parent.parentId,
       input,
       {
         useWallet: input.useWallet === true,
-        paymentMethod: parsePaymentMethod(input.paymentMethod),
+        paymentMethod: parsePaymentMethod(input.paymentMethod as string | undefined),
       },
     );
 
