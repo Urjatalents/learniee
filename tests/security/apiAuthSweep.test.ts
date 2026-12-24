@@ -59,7 +59,7 @@ const routes = Object.entries(loaders)
 const area = (label: string) => label.split("/")[1];
 
 /** Public by design: no login needed. */
-const PUBLIC_AREAS = new Set(["blog-images"]);
+const PUBLIC_AREAS = new Set(["blog-images", "health"]);
 
 /**
  * Public by design: login, sign-up, password reset and logout must work for someone who is not
