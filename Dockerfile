@@ -4,6 +4,13 @@ RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists
 COPY package*.json ./
 RUN npm ci --ignore-scripts
 
+# Tests. Built only on request (deploy.sh: --target test) and starts from "deps",
+# so no production settings reach the tests. A failing test fails the build.
+FROM deps AS test
+COPY . .
+ENV DATABASE_URL="postgresql://x:x@localhost:5432/build_test" DATABASE_SSL=false TZ=UTC
+RUN npx prisma generate && npm test
+
 FROM node:22-slim AS builder
 WORKDIR /app
 RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
@@ -45,9 +52,12 @@ FROM node:22-slim AS runner
 WORKDIR /app
 RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production TZ=UTC
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
+# Owned by "node" because the server writes its page and image cache under .next.
+COPY --from=builder --chown=node:node /app/.next/standalone ./
+COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/certs ./certs
+# Run as the unprivileged user that ships with the Node image, never as root.
+USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

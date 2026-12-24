@@ -19,9 +19,18 @@ wait_healthy() {
   return 1
 }
 
-git pull --ff-only
-docker compose build app
-docker compose --profile tools build migrate
+# Pull first, then restart this script so the newest version of it is what runs.
+if [ "${1:-}" != "--pulled" ]; then
+  git pull --ff-only
+  exec bash deploy.sh --pulled
+fi
+
+# --pull fetches the newest Node.js base image on every deploy.
+# Tests run first: if one fails, "set -e" stops here and nothing is changed.
+docker build --pull --target test -t learniee-test .
+docker compose build --pull app
+docker compose --profile tools build --pull migrate
+docker compose build --pull scheduler
 docker compose --profile tools run --rm migrate
 docker compose up -d --no-deps app
 wait_healthy app

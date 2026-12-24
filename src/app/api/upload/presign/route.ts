@@ -8,6 +8,7 @@ import {
   createPresignedUploadUrl,
 } from "@/lib/s3";
 import { resolveUploadOwnerId } from "@/lib/uploadOwnerResolver";
+import { requireVerifiedCognitoAuth } from "@/lib/verifiedCognitoAuth";
 import { BLOG_IMAGE_MIME_TYPES } from "@/features/blog/utils/blogImages";
 
 const FOLDER_VALUES = Object.values(UPLOAD_FOLDERS);
@@ -18,6 +19,9 @@ function isUploadFolder(value: unknown): value is UploadFolder {
 
 /**
  * Issues a short-lived presigned S3 PUT URL.
+ *
+ * Login is checked first, before the request body is read, so a logged-out
+ * caller always gets 401 and learns nothing about the upload rules.
  *
  * Supported folders:
  *
@@ -37,7 +41,12 @@ function isUploadFolder(value: unknown): value is UploadFolder {
  */
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const auth = await requireVerifiedCognitoAuth(req);
+    if ("error" in auth) {
+      return auth.error;
+    }
+
+    const body = await req.json().catch(() => null);
     const { folder, fileName, contentType, size } = body ?? {};
 
     if (!isUploadFolder(folder)) {
@@ -81,7 +90,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const owner = await resolveUploadOwnerId(folder, req);
+    const owner = await resolveUploadOwnerId(folder, auth.payload);
     if ("error" in owner) {
       return owner.error;
     }

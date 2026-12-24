@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireVerifiedCognitoAuth } from "@/lib/verifiedCognitoAuth";
+import type { CognitoTokenPayload } from "@/lib/api-auth";
 import { UPLOAD_FOLDERS, type UploadFolder } from "@/lib/s3";
 
 type OwnerResolution = { ownerId: string } | { error: NextResponse };
@@ -8,7 +8,8 @@ type OwnerResolution = { ownerId: string } | { error: NextResponse };
 /**
  * Resolves the S3 "owner" ID (used to scope the upload key) for a
  * presigned-upload request, based on the caller's verified Cognito
- * session — never from client-supplied input.
+ * session — never from client-supplied input. The caller must have
+ * verified the token already (requireVerifiedCognitoAuth).
  *
  * TEACHER_DOCUMENTS and COURSE_MEDIA both resolve to the requesting
  * Teacher's id via an identical lookup; this used to be two
@@ -27,23 +28,18 @@ type OwnerResolution = { ownerId: string } | { error: NextResponse };
  */
 export async function resolveUploadOwnerId(
   folder: UploadFolder,
-  req: NextRequest,
+  payload: CognitoTokenPayload,
 ): Promise<OwnerResolution> {
-  const auth = await requireVerifiedCognitoAuth(req);
-  if ("error" in auth) {
-    return { error: auth.error };
-  }
-
   // COMMUNITY_FILES is Admin-only (Community, Dec 2026): the key is namespaced
   // under the Admin's own Cognito sub, taken from the verified token.
   if (folder === UPLOAD_FOLDERS.COMMUNITY_FILES) {
-    if (auth.payload["custom:role"] !== "admin") {
+    if (payload["custom:role"] !== "admin") {
       return {
         error: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
       };
     }
 
-    return { ownerId: auth.payload.sub };
+    return { ownerId: payload.sub };
   }
 
   const resolvesToTeacher =
@@ -51,11 +47,11 @@ export async function resolveUploadOwnerId(
     folder === UPLOAD_FOLDERS.COURSE_MEDIA ||
     folder === UPLOAD_FOLDERS.RESOURCES ||
     folder === UPLOAD_FOLDERS.BLOG_IMAGES ||
-    (folder === UPLOAD_FOLDERS.HOMEWORK && auth.payload["custom:role"] === "teacher");
+    (folder === UPLOAD_FOLDERS.HOMEWORK && payload["custom:role"] === "teacher");
 
   if (resolvesToTeacher) {
     const teacher = await prisma.teacher.findUnique({
-      where: { cognitoId: auth.payload.sub },
+      where: { cognitoId: payload.sub },
       select: { id: true },
     });
 
@@ -71,7 +67,7 @@ export async function resolveUploadOwnerId(
   // CHILD_PHOTOS, and HOMEWORK submissions: parent is identified
   // through Cognito auth, not client input.
   const parent = await prisma.parentProfile.findUnique({
-    where: { cognitoSub: auth.payload.sub },
+    where: { cognitoSub: payload.sub },
   });
 
   if (!parent) {

@@ -9,6 +9,8 @@ x-logging: &logging
 # (the .env file itself is not copied into the image, see .dockerignore).
 x-build: &build
   context: .
+  # Always fetch the newest base image (latest Node.js 22 security release).
+  pull: true
   args:
     NEXT_PUBLIC_REALTIME: ${NEXT_PUBLIC_REALTIME:-}
     NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
@@ -36,8 +38,14 @@ x-app-healthcheck: &app-healthcheck
   retries: 3
   start_period: 40s
 
+# The app and scheduler need no special Linux powers.
+x-limited: &limited
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
 services:
   app:
+    <<: *limited
     build: *build
     # Fixed name, shared by app and app2 (do not rely on the folder name).
     image: learniee-app
@@ -46,6 +54,7 @@ services:
     healthcheck: *app-healthcheck
     logging: *logging
   app2:
+    <<: *limited
     image: learniee-app
     restart: unless-stopped
     env_file: .env
@@ -53,7 +62,10 @@ services:
     healthcheck: *app-healthcheck
     logging: *logging
   scheduler:
-    build: ./scheduler
+    <<: *limited
+    build:
+      context: ./scheduler
+      pull: true
     restart: unless-stopped
     environment:
       APP_URL: http://app:3000
