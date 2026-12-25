@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { applyApprovedLeaveToSessions } from "@/features/shared/server/leaveShift.service";
 import { createLeaveRequest, respondToLeaveRequest } from "@/features/shared/server/leaveRequest.service";
-import { createParentLeave } from "@/features/shared/server/parentLeave.service";
+import { createParentLeave, respondToParentLeave } from "@/features/shared/server/parentLeave.service";
 import { resolveSession } from "@/features/shared/server/sessionResolve/resolve";
 import { COUNTED_SESSION_STATUSES } from "@/features/shared/utils/sessionOutcome";
 import { SESSION_POLICY } from "@/lib/platformConfig";
@@ -86,6 +86,13 @@ const parentLeaveInput = (f: Fixture, from: number, to: number) => ({
   endDate: key(to),
   reason: "Family trip",
 });
+
+/** Parent asks, then Admin approves: classes move only on approval. */
+async function approvedParentLeave(f: Fixture) {
+  const { leave } = await createParentLeave(parentLeaveInput(f, 3, 3));
+  await respondToParentLeave({ leaveId: leave.id, decision: "APPROVE" });
+  return leave;
+}
 
 /** Checks a class now sits in the first free week after the plan's last day, same weekday and time. */
 async function expectMovedToEnd(f: Fixture) {
@@ -255,22 +262,19 @@ describe("parent leave follows the same rules", () => {
   it("weekly-plan classes move to the end at the same time", async () => {
     const f = await weeklyClass();
 
-    const result = await createParentLeave(parentLeaveInput(f, 3, 3));
+    await approvedParentLeave(f);
 
-    expect(result).toMatchObject({ moved: 1, held: 0 });
     await expectMovedToEnd(f);
   });
 
   it("hand-picked-date classes wait for the parent to pick dates", async () => {
     const f = await handPickedClass();
 
-    const result = await createParentLeave(parentLeaveInput(f, 3, 3));
-
-    expect(result).toMatchObject({ moved: 0, held: 1 });
+    const leave = await approvedParentLeave(f);
 
     const held = await getSession(f.session.id);
     expect(held.status).toBe("PENDING_RESCHEDULE");
-    expect(held.heldForParentLeaveId).toBe(result.leave.id);
+    expect(held.heldForParentLeaveId).toBe(leave.id);
     expect(held.heldForLeaveId).toBeNull();
   });
 
@@ -290,10 +294,9 @@ describe("parent leave: group classes", () => {
     await prisma.course.update({ where: { id: f.course.id }, data: { type: "Group" } });
     const before = await getSession(f.session.id);
 
-    const result = await createParentLeave(parentLeaveInput(f, 3, 3));
+    await approvedParentLeave(f);
 
-    // Saved, but the group class stays exactly where it was.
-    expect(result).toMatchObject({ moved: 0, held: 0 });
+    // Approved, but the group class stays exactly where it was.
     const untouched = await getSession(f.session.id);
     expect(untouched.status).toBe("SCHEDULED");
     expect(untouched.scheduledDate.getTime()).toBe(before.scheduledDate.getTime());

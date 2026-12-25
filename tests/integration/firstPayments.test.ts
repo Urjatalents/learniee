@@ -57,6 +57,8 @@ const nextPay = () => `pay_fp_${++seq}`;
 /** A parent, student, approved teacher and an APPROVED priced course, ready to be enrolled in. */
 async function enrollable() {
   const f = await createSessionFixture({});
+  // One open enrollment per child per course: finish the fixture's own so this child can enroll.
+  await prisma.enrollment.update({ where: { id: f.enrollment.id }, data: { status: "COMPLETED" } });
   await prisma.course.update({
     where: { id: f.course.id },
     data: { status: "APPROVED", price: 500, duration: "1 Hour", subject: "Maths", grade: "5" },
