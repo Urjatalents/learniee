@@ -27,7 +27,7 @@ fi
 
 # --pull fetches the newest Node.js base image on every deploy.
 # Tests run first: if one fails, "set -e" stops here and nothing is changed.
-docker build --pull --target test -t learniee-test .
+docker build --pull --target test --output type=cacheonly .
 docker compose build --pull app
 docker compose --profile tools build --pull migrate
 docker compose build --pull scheduler
