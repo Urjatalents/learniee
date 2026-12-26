@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
-import { sentryDataCollection } from "./src/lib/sentryOptions";
+import { scrubConsoleArguments, sentryDataCollection } from "./src/lib/sentryOptions";
 
 // Off unless SENTRY_DSN is set, so local dev and CI builds send nothing.
 Sentry.init({
@@ -9,4 +9,7 @@ Sentry.init({
   // Errors only; no performance tracing. See sentryOptions.ts for what is NOT sent.
   tracesSampleRate: 0,
   dataCollection: sentryDataCollection,
+  // Most routes catch their errors and only log them; report those logs too.
+  integrations: [Sentry.captureConsoleIntegration({ levels: ["error"] })],
+  beforeSend: scrubConsoleArguments,
 });
